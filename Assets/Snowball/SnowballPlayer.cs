@@ -14,10 +14,13 @@ namespace Snowball
         private const float DigInterval = 0.14f;
 
         [SerializeField] private Shader snowShader;
+        [SerializeField] private Transform shovelGrip;
 
         private SnowVolume snow;
         private AudioSource audioSource;
         private AudioClip crunch;
+        private Vector3 shovelRestPosition;
+        private Quaternion shovelRestRotation;
         private float pitch, yaw, nextDig;
         private bool canDig;
         private GUIStyle titleStyle, controlsStyle;
@@ -41,6 +44,8 @@ namespace Snowball
 
             audioSource = GetComponent<AudioSource>();
             crunch = MakeCrunch();
+            if (shovelGrip != null)
+                shovelGrip.GetLocalPositionAndRotation(out shovelRestPosition, out shovelRestRotation);
             snow = new SnowVolume(snowShader);
             ResetPlayer();
             SetCursor(true);
@@ -97,6 +102,18 @@ namespace Snowball
             nextDig = Time.time + DigInterval;
             audioSource.pitch = Random.Range(0.89f, 1.12f);
             audioSource.PlayOneShot(crunch, 0.25f);
+        }
+
+        private void LateUpdate()
+        {
+            if (shovelGrip == null)
+                return;
+
+            float phase = Mathf.Clamp01(1f - (nextDig - Time.time) / DigInterval);
+            float stroke = 4f * phase * (1f - phase);
+            Vector3 position = shovelRestPosition + new Vector3(-0.008f, 0.004f, 0.018f) * stroke;
+            Quaternion rotation = shovelRestRotation * Quaternion.Euler(9f * stroke, -5f * stroke, 0f);
+            shovelGrip.SetLocalPositionAndRotation(position, rotation);
         }
 
         private void Move(Vector3 motion)
