@@ -2,20 +2,27 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Random = UnityEngine.Random;
 
 namespace Snowball
 {
     internal sealed class SnowVolume : IDisposable
     {
         public const float Radius = 13f;
-        public const float PocketRadius = 2.45f;
-        private const float Step = 0.4f;
-        private const int ChunkSize = 12;
+        private const float SpawnPocketRadius = 2.45f;
+        private const int PocketCount = 9;
+        private const float PocketSeparation = 1.1f;
+        private const float OuterShell = 1.4f;
+        private const float Step = 0.6f;
+        private const int ChunkSize = 8;
         private const int ChunkCount = 6;
         private const int Cells = ChunkSize * ChunkCount;
         private const int Samples = Cells + 1;
+        private const int CachedCells = ChunkSize + 1;
         private const float HalfExtent = Cells * Step * 0.5f;
+        private const float IsoValue = -0.0001f;
         private static readonly Vector3 Origin = -Vector3.one * HalfExtent;
+        private static readonly Vector3Int[] Axes = { Vector3Int.right, Vector3Int.up, new(0, 0, 1) };
 
         private static readonly Vector3Int[] Corners =
         {
@@ -23,11 +30,11 @@ namespace Snowball
             new(0, 0, 1), new(1, 0, 1), new(1, 1, 1), new(0, 1, 1)
         };
 
-        // The same diagonal on shared cube faces keeps neighboring chunks watertight.
-        private static readonly int[,] Tetrahedra =
+        private static readonly (int A, int B)[] CellEdges =
         {
-            { 0, 5, 1, 6 }, { 0, 1, 2, 6 }, { 0, 2, 3, 6 },
-            { 0, 3, 7, 6 }, { 0, 7, 4, 6 }, { 0, 4, 5, 6 }
+            (0, 1), (1, 2), (2, 3), (3, 0),
+            (4, 5), (5, 6), (6, 7), (7, 4),
+            (0, 4), (1, 5), (2, 6), (3, 7)
         };
 
         private readonly float[,,] field = new float[Samples, Samples, Samples];
@@ -37,11 +44,25 @@ namespace Snowball
         private readonly List<Vector3> vertices = new();
         private readonly List<Vector3> normals = new();
         private readonly List<int> triangles = new();
-        private readonly Vector3Int[] cube = new Vector3Int[8];
         private readonly float[] density = new float[8];
-        private readonly int[] inside = new int[4];
-        private readonly int[] outside = new int[4];
-        private readonly int[,] edgeVertices = new int[8, 8];
+        private readonly int[] cellVertices = new int[CachedCells * CachedCells * CachedCells];
+        private readonly List<Pocket> pockets = GeneratePockets();
+
+        private readonly struct Pocket
+        {
+            public readonly Vector3 Center;
+            public readonly Vector3 HalfAxis;
+            public readonly float Radius;
+
+            public Pocket(Vector3 center, Vector3 halfAxis, float radius)
+            {
+                Center = center;
+                HalfAxis = halfAxis;
+                Radius = radius;
+            }
+
+            public float Extent => HalfAxis.magnitude + Radius;
+        }
 
         public SnowVolume(Shader shader)
         {
@@ -58,10 +79,49 @@ namespace Snowball
                 Vector3 p = Position(new Vector3Int(x, y, z));
                 float radius = p.magnitude;
                 float ripple = Mathf.Sin(p.x * 0.83f) * Mathf.Sin(p.y * 1.07f) * Mathf.Sin(p.z * 0.91f);
-                field[x, y, z] = Mathf.Max(radius - Radius - ripple * 0.19f, PocketRadius - radius);
+                field[x, y, z] = Mathf.Max(radius - Radius - ripple * 0.19f, SpawnPocketRadius - radius);
             }
 
+            foreach (Pocket pocket in pockets)
+                CutSnow(pocket.Center - pocket.HalfAxis, pocket.Center + pocket.HalfAxis, pocket.Radius, out _, out _);
+
             Rebuild(Vector3Int.zero, Vector3Int.one * (ChunkCount - 1));
+        }
+
+        private static List<Pocket> GeneratePockets()
+        {
+            // Put one pocket within a short dig from the initial view.
+            Vector2 offset = Random.insideUnitCircle * 0.65f;
+            var result = new List<Pocket>(PocketCount)
+            {
+                new(new Vector3(offset.x, offset.y, Random.Range(5.8f, 6.2f)),
+                    Random.onUnitSphere * 0.4f, Random.Range(1.4f, 1.65f))
+            };
+
+            for (int attempt = 0; result.Count < PocketCount && attempt < 160; attempt++)
+            {
+                float radius = Random.Range(1.25f, 1.85f);
+                float halfLength = Random.Range(0.15f, 0.85f);
+                float extent = radius + halfLength;
+                Vector3 center = Random.insideUnitSphere * (Radius - OuterShell - extent);
+                if (center.magnitude < SpawnPocketRadius + PocketSeparation + extent)
+                    continue;
+
+                bool overlaps = false;
+                foreach (Pocket other in result)
+                {
+                    if (Vector3.Distance(center, other.Center) < extent + other.Extent + PocketSeparation)
+                    {
+                        overlaps = true;
+                        break;
+                    }
+                }
+
+                if (!overlaps)
+                    result.Add(new Pocket(center, Random.onUnitSphere * halfLength, radius));
+            }
+
+            return result;
         }
 
         public float Sample(Vector3 p)
@@ -83,22 +143,23 @@ namespace Snowball
             return Mathf.Lerp(front, back, t.z);
         }
 
-        public bool FindSnow(Vector3 start, Vector3 direction, float reach, out Vector3 hit)
+        public bool FindObstruction(Vector3 start, Vector3 direction, float reach, float clearance, out Vector3 hit)
         {
-            const float stride = Step / 4f;
+            // A tunnel can open into a pocket before the opening is wide enough for the player.
+            const float stride = 0.1f;
             int steps = Mathf.CeilToInt(reach / stride);
             for (int i = 1; i <= steps; i++)
             {
                 float distance = Mathf.Min(reach, i * stride);
                 hit = start + direction * distance;
-                if (Sample(hit) >= 0f)
+                if (Sample(hit) >= clearance)
                     continue;
 
                 float near = (i - 1) * stride;
                 for (int refine = 0; refine < 5; refine++)
                 {
                     float middle = (near + distance) * 0.5f;
-                    if (Sample(start + direction * middle) < 0f)
+                    if (Sample(start + direction * middle) < clearance)
                         distance = middle;
                     else
                         near = middle;
@@ -114,6 +175,19 @@ namespace Snowball
 
         public void Carve(Vector3 start, Vector3 end, float radius)
         {
+            CutSnow(start, end, radius, out Vector3Int firstChange, out Vector3Int lastChange);
+            if (lastChange.x < 0)
+                return;
+
+            // A face can use cells on either side of a chunk boundary, including their gradient samples.
+            Vector3Int halo = Vector3Int.one * 2;
+            Vector3Int firstChunk = Vector3Int.Max(Vector3Int.zero, (firstChange - halo) / ChunkSize);
+            Vector3Int lastChunk = Vector3Int.Min(Vector3Int.one * (ChunkCount - 1), (lastChange + halo) / ChunkSize);
+            Rebuild(firstChunk, lastChunk);
+        }
+
+        private void CutSnow(Vector3 start, Vector3 end, float radius, out Vector3Int firstChange, out Vector3Int lastChange)
+        {
             Vector3 padding = Vector3.one * radius;
             Vector3Int min = Vector3Int.Max(Vector3Int.zero,
                 Vector3Int.FloorToInt((Vector3.Min(start, end) - padding - Origin) / Step));
@@ -121,8 +195,8 @@ namespace Snowball
                 Vector3Int.CeilToInt((Vector3.Max(start, end) + padding - Origin) / Step));
             Vector3 segment = end - start;
             float inverseLengthSquared = 1f / Mathf.Max(segment.sqrMagnitude, 0.0001f);
-            Vector3Int firstChange = Vector3Int.one * Cells;
-            Vector3Int lastChange = Vector3Int.one * -1;
+            firstChange = Vector3Int.one * Cells;
+            lastChange = Vector3Int.one * -1;
 
             for (int z = min.z; z <= max.z; z++)
             for (int y = min.y; y <= max.y; y++)
@@ -139,14 +213,6 @@ namespace Snowball
                 firstChange = Vector3Int.Min(firstChange, index);
                 lastChange = Vector3Int.Max(lastChange, index);
             }
-
-            if (lastChange.x < 0)
-                return;
-
-            // Include the adjacent cells and the samples used by their normal gradients.
-            Vector3Int firstChunk = Vector3Int.Max(Vector3Int.zero, (firstChange - Vector3Int.one * 2) / ChunkSize);
-            Vector3Int lastChunk = Vector3Int.Min(Vector3Int.one * (ChunkCount - 1), (lastChange + Vector3Int.one) / ChunkSize);
-            Rebuild(firstChunk, lastChunk);
         }
 
         private void Rebuild(Vector3Int min, Vector3Int max)
@@ -162,12 +228,14 @@ namespace Snowball
             vertices.Clear();
             normals.Clear();
             triangles.Clear();
+            Array.Clear(cellVertices, 0, cellVertices.Length);
             Vector3Int first = new Vector3Int(chunkX, chunkY, chunkZ) * ChunkSize;
+            Vector3Int cacheOrigin = first - Vector3Int.one;
 
             for (int z = first.z; z < first.z + ChunkSize; z++)
             for (int y = first.y; y < first.y + ChunkSize; y++)
             for (int x = first.x; x < first.x + ChunkSize; x++)
-                Polygonize(new Vector3Int(x, y, z));
+                AddSurfaceFaces(new Vector3Int(x, y, z), cacheOrigin);
 
             Mesh mesh = meshes[chunkX, chunkY, chunkZ];
             if (mesh != null)
@@ -191,79 +259,72 @@ namespace Snowball
             mesh.SetTriangles(triangles, 0);
         }
 
-        private void Polygonize(Vector3Int cell)
+        private void AddSurfaceFaces(Vector3Int point, Vector3Int cacheOrigin)
         {
-            int solid = 0;
-            for (int i = 0; i < Corners.Length; i++)
+            bool solid = At(point) < IsoValue;
+            for (int direction = 0; direction < Axes.Length; direction++)
             {
-                cube[i] = cell + Corners[i];
-                // Offset exact zero slightly so the surface cannot collapse onto a grid vertex.
-                density[i] = At(cube[i]) + 0.0001f;
-                if (density[i] < 0f)
-                    solid++;
-            }
-
-            if (solid == 0 || solid == Corners.Length)
-                return;
-
-            for (int a = 0; a < 8; a++)
-            for (int b = a + 1; b < 8; b++)
-                edgeVertices[a, b] = -1;
-
-            for (int tetra = 0; tetra < Tetrahedra.GetLength(0); tetra++)
-            {
-                int solidCount = 0, airCount = 0;
-                for (int i = 0; i < 4; i++)
-                {
-                    int corner = Tetrahedra[tetra, i];
-                    if (density[corner] < 0f)
-                        inside[solidCount++] = corner;
-                    else
-                        outside[airCount++] = corner;
-                }
-
-                if (solidCount == 0 || airCount == 0)
+                if ((At(point + Axes[direction]) < IsoValue) == solid)
                     continue;
 
-                // This edge always points into air, even where smoothed normals cross a sharp bend.
-                Vector3 outward = cube[outside[0]] - cube[inside[0]];
-                if (solidCount == 1)
-                    AddTriangle(Edge(inside[0], outside[0]), Edge(inside[0], outside[1]), Edge(inside[0], outside[2]), outward);
-                else if (solidCount == 3)
-                    AddTriangle(Edge(outside[0], inside[0]), Edge(outside[0], inside[1]), Edge(outside[0], inside[2]), outward);
+                // Each crossed lattice edge owns one quad formed by its four incident cells.
+                Vector3Int across = Axes[(direction + 1) % Axes.Length];
+                Vector3Int along = Axes[(direction + 2) % Axes.Length];
+                int a = CellVertex(point, cacheOrigin);
+                int b = CellVertex(point - across, cacheOrigin);
+                int c = CellVertex(point - across - along, cacheOrigin);
+                int d = CellVertex(point - along, cacheOrigin);
+                if (!solid)
+                    (b, d) = (d, b);
+
+                if ((vertices[a] - vertices[c]).sqrMagnitude <= (vertices[b] - vertices[d]).sqrMagnitude)
+                {
+                    AddTriangle(a, b, c);
+                    AddTriangle(a, c, d);
+                }
                 else
                 {
-                    int a = Edge(inside[0], outside[0]);
-                    int b = Edge(inside[0], outside[1]);
-                    int c = Edge(inside[1], outside[0]);
-                    int d = Edge(inside[1], outside[1]);
-                    AddTriangle(a, b, c, outward);
-                    AddTriangle(b, d, c, outward);
+                    AddTriangle(a, b, d);
+                    AddTriangle(b, c, d);
                 }
             }
         }
 
-        private int Edge(int a, int b)
+        private int CellVertex(Vector3Int cell, Vector3Int cacheOrigin)
         {
-            if (a > b)
-                (a, b) = (b, a);
-            int existing = edgeVertices[a, b];
-            if (existing >= 0)
-                return existing;
+            Vector3Int local = cell - cacheOrigin;
+            int cacheIndex = local.x + CachedCells * (local.y + CachedCells * local.z);
+            int cached = cellVertices[cacheIndex];
+            if (cached != 0)
+                return cached - 1;
 
-            float t = density[a] / (density[a] - density[b]);
+            for (int i = 0; i < Corners.Length; i++)
+                density[i] = At(cell + Corners[i]);
+
+            Vector3 position = Vector3.zero;
+            Vector3 normal = Vector3.zero;
+            int crossings = 0;
+            foreach (var (a, b) in CellEdges)
+            {
+                if ((density[a] < IsoValue) == (density[b] < IsoValue))
+                    continue;
+
+                float t = (density[a] - IsoValue) / (density[a] - density[b]);
+                position += Vector3.LerpUnclamped(Corners[a], Corners[b], t);
+                normal += Vector3.LerpUnclamped(Gradient(cell + Corners[a]), Gradient(cell + Corners[b]), t);
+                crossings++;
+            }
+
+            // Averaging crossings rounds the surface with one vertex per cell.
             int index = vertices.Count;
-            vertices.Add(Vector3.LerpUnclamped(Position(cube[a]), Position(cube[b]), t));
-            normals.Add(Vector3.LerpUnclamped(Gradient(cube[a]), Gradient(cube[b]), t).normalized);
-            edgeVertices[a, b] = index;
+            vertices.Add(Position(cell) + position * (Step / crossings));
+            normals.Add(normal.normalized);
+            cellVertices[cacheIndex] = index + 1;
             return index;
         }
 
-        private void AddTriangle(int a, int b, int c, Vector3 outward)
+        private void AddTriangle(int a, int b, int c)
         {
-            Vector3 cross = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]);
-            if (Vector3.Dot(cross, outward) < 0f)
-                (b, c) = (c, b);
             triangles.Add(a);
             triangles.Add(b);
             triangles.Add(c);
@@ -272,7 +333,7 @@ namespace Snowball
         private Vector3 Gradient(Vector3Int p) => new(
             At(p + Vector3Int.right) - At(p - Vector3Int.right),
             At(p + Vector3Int.up) - At(p - Vector3Int.up),
-            At(p + new Vector3Int(0, 0, 1)) - At(p + new Vector3Int(0, 0, -1)));
+            At(p + Axes[2]) - At(p - Axes[2]));
 
         private float At(Vector3Int p) => field[p.x, p.y, p.z];
         private static Vector3 Position(Vector3Int p) => Origin + (Vector3)p * Step;

@@ -9,6 +9,7 @@ Shader "Snowball/Packed Snow"
             Tags { "LightMode" = "SRPDefaultUnlit" }
 
             HLSLPROGRAM
+            #pragma require derivatives
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -58,24 +59,26 @@ Shader "Snowball/Packed Snow"
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 p = input.positionWS;
-                float3 n = normalize(input.normalWS);
+                // Light the triangle as a single face. The vertex normal only sets its orientation.
+                float3 face = cross(ddy(p), ddx(p));
+                float3 n = dot(face, face) > 1e-20 ? normalize(face) : normalize(input.normalWS);
+                n *= dot(n, input.normalWS) < 0.0 ? -1.0 : 1.0;
                 float3 toEye = GetCameraPositionWS() - p;
                 float distanceToEye = length(toEye);
-                float facing = saturate(dot(n, normalize(toEye)));
-                float overhead = saturate(dot(n, normalize(float3(-0.4, 0.85, 0.34))));
-                float exterior = smoothstep(12.4, 13.15, length(p)) * saturate(0.5 + dot(n, normalize(p)));
-                float drift = Noise(p * 1.4);
-                float grain = Noise(p * 34.0);
-                grain = lerp(grain, 0.5, smoothstep(3.0, 8.0, distanceToEye));
-                float layers = 0.5 + 0.5 * sin(p.y * 6.5 + drift * 2.7 + p.x * 0.32);
-                float crystal = smoothstep(0.77, 0.97, grain);
-                float lamp = (0.25 + 0.75 * facing) / (1.0 + 0.13 * distanceToEye * distanceToEye);
-                float shade = 0.13 + overhead * 0.15 + lamp * 0.73;
-                shade = lerp(shade, 0.39 + 0.58 * overhead, exterior * 0.85);
-                float3 ice = lerp(float3(0.21, 0.43, 0.68), float3(0.83, 0.94, 1.0),
-                                  0.42 * layers + 0.27 * drift + 0.31 * grain);
-                ice = lerp(ice, float3(0.82, 0.92, 0.99), exterior * 0.6);
-                return half4(ice * shade + crystal * 0.24 * lamp, 1.0);
+                float overhead = 0.5 + 0.5 * dot(n, normalize(float3(-0.48, 0.78, 0.40)));
+                float exterior = smoothstep(12.4, 13.15, length(p))
+                    * saturate(0.5 + dot(normalize(input.normalWS), normalize(p)));
+                float lamp = rcp(1.0 + 0.11 * distanceToEye * distanceToEye);
+                float shade = lerp(0.18 + 0.47 * overhead + 0.29 * lamp, 0.32 + 0.68 * overhead, exterior);
+                shade = floor(shade * 13.0 + 0.5) / 13.0;
+
+                float3 texel = floor(p * 14.0);
+                float patches = Noise((texel + 0.5) * 0.16);
+                float grain = (Hash(texel) - 0.5) * saturate(1.25 - distanceToEye * 0.16);
+                float snow = floor(saturate(0.28 + 0.62 * patches + 0.17 * grain) * 7.0) / 7.0;
+                float3 albedo = lerp(float3(0.41, 0.50, 0.64), float3(0.82, 0.89, 0.95), snow);
+                albedo = lerp(albedo, float3(0.77, 0.84, 0.90), exterior * 0.45);
+                return half4(albedo * shade, 1.0);
             }
             ENDHLSL
         }

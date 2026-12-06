@@ -78,7 +78,7 @@ namespace Snowball
             pitch = Mathf.Clamp(pitch - look.y, -89.9f, 89.9f);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
 
-            canDig = snow.FindSnow(transform.position, transform.forward, Reach, out Vector3 hit);
+            canDig = snow.FindObstruction(transform.position, transform.forward, Reach, Clearance, out Vector3 hit);
             if (canDig && mouse.leftButton.isPressed && Time.time >= nextDig)
                 Dig(hit);
 
