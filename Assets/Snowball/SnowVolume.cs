@@ -2,26 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Random = UnityEngine.Random;
 
 namespace Snowball
 {
     internal sealed class SnowVolume : IDisposable
     {
-        public const float Radius = 13f;
-        private const float SpawnPocketRadius = 2.45f;
-        private const int PocketCount = 9;
-        private const float PocketSeparation = 1.1f;
-        private const float OuterShell = 1.4f;
-        private const float Step = 0.6f;
+        private const float Step = 0.4f;
         private const int ChunkSize = 8;
-        private const int ChunkCount = 6;
-        private const int Cells = ChunkSize * ChunkCount;
-        private const int Samples = Cells + 1;
         private const int CachedCells = ChunkSize + 1;
-        private const float HalfExtent = Cells * Step * 0.5f;
         private const float IsoValue = -0.0001f;
-        private static readonly Vector3 Origin = -Vector3.one * HalfExtent;
         private static readonly Vector3Int[] Axes = { Vector3Int.right, Vector3Int.up, new(0, 0, 1) };
 
         private static readonly Vector3Int[] Corners =
@@ -37,100 +26,167 @@ namespace Snowball
             (0, 4), (1, 5), (2, 6), (3, 7)
         };
 
-        private readonly float[,,] field = new float[Samples, Samples, Samples];
-        private readonly Mesh[,,] meshes = new Mesh[ChunkCount, ChunkCount, ChunkCount];
-        private readonly GameObject root = new("Snow volume");
+        private readonly float[,,] field;
+        private readonly float[,,] initialField;
+        private readonly Mesh[,,] meshes;
+        private readonly MeshCollider[,,] colliders;
+        private readonly Collider[] nearby = new Collider[48];
+        private readonly Collider[] ice;
+        private readonly Transform geometry;
+        private readonly GameObject root;
         private readonly Material material;
+        private readonly Vector3 origin;
+        private readonly Vector3Int cells;
+        private readonly Vector3Int lastChunk;
         private readonly List<Vector3> vertices = new();
         private readonly List<Vector3> normals = new();
         private readonly List<int> triangles = new();
         private readonly float[] density = new float[8];
         private readonly int[] cellVertices = new int[CachedCells * CachedCells * CachedCells];
-        private readonly List<Pocket> pockets = GeneratePockets();
 
-        private readonly struct Pocket
+        private readonly struct Block
         {
-            public readonly Vector3 Center;
-            public readonly Vector3 HalfAxis;
-            public readonly float Radius;
+            private readonly Vector3 center;
+            private readonly Vector3 halfSize;
+            private readonly Quaternion rotationInverse;
 
-            public Pocket(Vector3 center, Vector3 halfAxis, float radius)
+            public readonly Bounds Bounds;
+
+            public Block(BoxCollider collider)
             {
-                Center = center;
-                HalfAxis = halfAxis;
-                Radius = radius;
+                Transform transform = collider.transform;
+                center = transform.TransformPoint(collider.center);
+                halfSize = Vector3.Scale(collider.size, Abs(transform.lossyScale)) * 0.5f;
+                Quaternion rotation = transform.rotation;
+                rotationInverse = Quaternion.Inverse(rotation);
+                // Use the authored transform even before Unity syncs its physics bounds.
+                Vector3 extent = Abs(rotation * (Vector3.right * halfSize.x))
+                    + Abs(rotation * (Vector3.up * halfSize.y))
+                    + Abs(rotation * (Vector3.forward * halfSize.z));
+                Bounds = new Bounds(center, extent * 2f);
             }
 
-            public float Extent => HalfAxis.magnitude + Radius;
+            public float Sample(Vector3 position)
+            {
+                Vector3 local = rotationInverse * (position - center);
+                Vector3 offset = Abs(local) - halfSize;
+                float outside = Vector3.Max(offset, Vector3.zero).magnitude;
+                float inside = Mathf.Min(Mathf.Max(offset.x, Mathf.Max(offset.y, offset.z)), 0f);
+                return outside + inside;
+            }
+
+            private static Vector3 Abs(Vector3 value) =>
+                new(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
         }
 
-        public SnowVolume(Shader shader)
+        private readonly struct Sphere
         {
-            material = new Material(shader) { name = "Packed snow" };
+            private readonly Vector3 center;
+            private readonly float radius;
+
+            public Bounds Bounds => new(center, Vector3.one * (radius * 2f));
+
+            public Sphere(SphereCollider collider)
+            {
+                Transform transform = collider.transform;
+                center = transform.TransformPoint(collider.center);
+                Vector3 scale = transform.lossyScale;
+                radius = collider.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+            }
+
+            public float Sample(Vector3 position) => Vector3.Distance(position, center) - radius;
+        }
+
+        public SnowVolume(Transform geometry, Transform cavities, Material material, Collider[] ice)
+        {
+            this.geometry = geometry;
+            this.material = material;
+            this.ice = ice;
+            root = new GameObject("Carved snow");
+            root.SetActive(false);
+
+            var boxes = new List<Block>();
+            var solids = new List<Sphere>();
+            var voids = new List<Sphere>();
+            Bounds? solidBounds = null;
+            foreach (BoxCollider collider in geometry.GetComponentsInChildren<BoxCollider>())
+            {
+                if (!collider.enabled || collider.transform.IsChildOf(cavities))
+                    continue;
+
+                var shape = new Block(collider);
+                IncludeSolid(shape.Bounds);
+                boxes.Add(shape);
+            }
+
+            foreach (SphereCollider collider in geometry.GetComponentsInChildren<SphereCollider>())
+            {
+                if (!collider.enabled)
+                    continue;
+
+                var shape = new Sphere(collider);
+                if (collider.transform.IsChildOf(cavities))
+                {
+                    voids.Add(shape);
+                    continue;
+                }
+
+                IncludeSolid(shape.Bounds);
+                solids.Add(shape);
+            }
+
+            // Leave room for the neighboring samples used by the mesher at the edge.
+            Bounds bounds = solidBounds ?? new Bounds(geometry.position, Vector3.zero);
+            bounds.Expand(Step * 6f);
+            origin = bounds.min;
+            Vector3Int chunks = Vector3Int.Max(Vector3Int.one,
+                Vector3Int.CeilToInt(bounds.size / (Step * ChunkSize)));
+            lastChunk = chunks - Vector3Int.one;
+            cells = chunks * ChunkSize;
+            meshes = new Mesh[chunks.x, chunks.y, chunks.z];
+            colliders = new MeshCollider[chunks.x, chunks.y, chunks.z];
+            field = new float[cells.x + 1, cells.y + 1, cells.z + 1];
+            initialField = new float[cells.x + 1, cells.y + 1, cells.z + 1];
+
+            for (int z = 0; z <= cells.z; z++)
+            for (int y = 0; y <= cells.y; y++)
+            for (int x = 0; x <= cells.x; x++)
+            {
+                Vector3 position = Position(new Vector3Int(x, y, z));
+                float distance = Step * 4f;
+                foreach (Block shape in boxes)
+                    distance = Mathf.Min(distance, shape.Sample(position));
+                foreach (Sphere shape in solids)
+                    distance = Mathf.Min(distance, shape.Sample(position));
+                foreach (Sphere cavity in voids)
+                    distance = Mathf.Max(distance, -cavity.Sample(position));
+                initialField[x, y, z] = distance;
+            }
             Reset();
+
+            void IncludeSolid(Bounds shape)
+            {
+                Bounds combined = solidBounds ?? shape;
+                combined.Encapsulate(shape);
+                solidBounds = combined;
+            }
         }
 
         public void Reset()
         {
-            for (int z = 0; z < Samples; z++)
-            for (int y = 0; y < Samples; y++)
-            for (int x = 0; x < Samples; x++)
-            {
-                Vector3 p = Position(new Vector3Int(x, y, z));
-                float radius = p.magnitude;
-                float ripple = Mathf.Sin(p.x * 0.83f) * Mathf.Sin(p.y * 1.07f) * Mathf.Sin(p.z * 0.91f);
-                field[x, y, z] = Mathf.Max(radius - Radius - ripple * 0.19f, SpawnPocketRadius - radius);
-            }
-
-            foreach (Pocket pocket in pockets)
-                CutSnow(pocket.Center - pocket.HalfAxis, pocket.Center + pocket.HalfAxis, pocket.Radius, out _, out _);
-
-            Rebuild(Vector3Int.zero, Vector3Int.one * (ChunkCount - 1));
-        }
-
-        private static List<Pocket> GeneratePockets()
-        {
-            // Put one pocket within a short dig from the initial view.
-            Vector2 offset = Random.insideUnitCircle * 0.65f;
-            var result = new List<Pocket>(PocketCount)
-            {
-                new(new Vector3(offset.x, offset.y, Random.Range(5.8f, 6.2f)),
-                    Random.onUnitSphere * 0.4f, Random.Range(1.4f, 1.65f))
-            };
-
-            for (int attempt = 0; result.Count < PocketCount && attempt < 160; attempt++)
-            {
-                float radius = Random.Range(1.25f, 1.85f);
-                float halfLength = Random.Range(0.15f, 0.85f);
-                float extent = radius + halfLength;
-                Vector3 center = Random.insideUnitSphere * (Radius - OuterShell - extent);
-                if (center.magnitude < SpawnPocketRadius + PocketSeparation + extent)
-                    continue;
-
-                bool overlaps = false;
-                foreach (Pocket other in result)
-                {
-                    if (Vector3.Distance(center, other.Center) < extent + other.Extent + PocketSeparation)
-                    {
-                        overlaps = true;
-                        break;
-                    }
-                }
-
-                if (!overlaps)
-                    result.Add(new Pocket(center, Random.onUnitSphere * halfLength, radius));
-            }
-
-            return result;
+            Array.Copy(initialField, field, initialField.Length);
+            geometry.gameObject.SetActive(false);
+            Rebuild(Vector3Int.zero, lastChunk);
+            root.SetActive(true);
         }
 
         public float Sample(Vector3 p)
         {
-            Vector3 grid = (p - Origin) / Step;
+            Vector3 grid = (p - origin) / Step;
             Vector3Int cell = Vector3Int.FloorToInt(grid);
             if (cell.x < 0 || cell.y < 0 || cell.z < 0 ||
-                cell.x >= Cells || cell.y >= Cells || cell.z >= Cells)
-                return p.magnitude - Radius;
+                cell.x >= cells.x || cell.y >= cells.y || cell.z >= cells.z)
+                return Step * 4f;
 
             int x = cell.x, y = cell.y, z = cell.z;
             Vector3 t = grid - cell;
@@ -173,6 +229,48 @@ namespace Snowball
             return false;
         }
 
+        public bool FindDiggableObstruction(Vector3 start, Vector3 direction, float reach, float clearance, out Vector3 hit)
+        {
+            float iceDistance = IceDistance(start, direction, reach);
+            // Clearance can detect snow beside the ray. Before ice, require solid snow on the ray as well.
+            if (iceDistance < reach && !FindObstruction(start, direction, iceDistance, 0f, out _))
+            {
+                hit = default;
+                return false;
+            }
+
+            return FindObstruction(start, direction, iceDistance, clearance, out hit);
+        }
+
+        public bool HitsIce(Vector3 start, Vector3 direction, float reach) => IceDistance(start, direction, reach) < reach;
+
+        public bool MovesIntoIce(Vector3 position, Vector3 next, float radius)
+        {
+            foreach (Collider surface in ice)
+            {
+                if (surface == null || !surface.enabled || !surface.gameObject.activeInHierarchy ||
+                    surface is MeshCollider { convex: false })
+                    continue;
+
+                float nextDistance = (surface.ClosestPoint(next) - next).sqrMagnitude;
+                if (nextDistance < radius * radius && nextDistance < (surface.ClosestPoint(position) - position).sqrMagnitude)
+                    return true;
+            }
+            return false;
+        }
+
+        private float IceDistance(Vector3 start, Vector3 direction, float reach)
+        {
+            var ray = new Ray(start, direction);
+            foreach (Collider surface in ice)
+            {
+                if (surface != null && surface.enabled && surface.gameObject.activeInHierarchy
+                    && surface.Raycast(ray, out RaycastHit hit, reach))
+                    reach = Mathf.Min(reach, hit.distance);
+            }
+            return reach;
+        }
+
         public void Carve(Vector3 start, Vector3 end, float radius)
         {
             CutSnow(start, end, radius, out Vector3Int firstChange, out Vector3Int lastChange);
@@ -182,20 +280,28 @@ namespace Snowball
             // A face can use cells on either side of a chunk boundary, including their gradient samples.
             Vector3Int halo = Vector3Int.one * 2;
             Vector3Int firstChunk = Vector3Int.Max(Vector3Int.zero, (firstChange - halo) / ChunkSize);
-            Vector3Int lastChunk = Vector3Int.Min(Vector3Int.one * (ChunkCount - 1), (lastChange + halo) / ChunkSize);
-            Rebuild(firstChunk, lastChunk);
+            Vector3Int endChunk = Vector3Int.Min(lastChunk, (lastChange + halo) / ChunkSize);
+            Rebuild(firstChunk, endChunk);
+            int count = Physics.OverlapCapsuleNonAlloc(start, end, radius + .5f, nearby,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Rigidbody body = nearby[i].attachedRigidbody;
+                if (body != null && !body.isKinematic)
+                    body.WakeUp();
+            }
         }
 
         private void CutSnow(Vector3 start, Vector3 end, float radius, out Vector3Int firstChange, out Vector3Int lastChange)
         {
             Vector3 padding = Vector3.one * radius;
             Vector3Int min = Vector3Int.Max(Vector3Int.zero,
-                Vector3Int.FloorToInt((Vector3.Min(start, end) - padding - Origin) / Step));
-            Vector3Int max = Vector3Int.Min(Vector3Int.one * Cells,
-                Vector3Int.CeilToInt((Vector3.Max(start, end) + padding - Origin) / Step));
+                Vector3Int.FloorToInt((Vector3.Min(start, end) - padding - origin) / Step));
+            Vector3Int max = Vector3Int.Min(cells,
+                Vector3Int.CeilToInt((Vector3.Max(start, end) + padding - origin) / Step));
             Vector3 segment = end - start;
             float inverseLengthSquared = 1f / Mathf.Max(segment.sqrMagnitude, 0.0001f);
-            firstChange = Vector3Int.one * Cells;
+            firstChange = cells;
             lastChange = Vector3Int.one * -1;
 
             for (int z = min.z; z <= max.z; z++)
@@ -238,17 +344,26 @@ namespace Snowball
                 AddSurfaceFaces(new Vector3Int(x, y, z), cacheOrigin);
 
             Mesh mesh = meshes[chunkX, chunkY, chunkZ];
+            MeshCollider collider = colliders[chunkX, chunkY, chunkZ];
             if (mesh != null)
+            {
+                collider.sharedMesh = null;
                 mesh.Clear();
+            }
             else if (triangles.Count != 0)
             {
                 var part = new GameObject($"Snow {chunkX},{chunkY},{chunkZ}");
                 part.transform.SetParent(root.transform, false);
                 mesh = new Mesh { name = part.name, indexFormat = IndexFormat.UInt32 };
                 mesh.MarkDynamic();
+                // Unity automatically adopts an existing MeshFilter mesh when a collider is added.
+                collider = part.AddComponent<MeshCollider>();
+                collider.cookingOptions = MeshColliderCookingOptions.EnableMeshCleaning
+                    | MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.UseFastMidphase;
                 part.AddComponent<MeshFilter>().sharedMesh = mesh;
                 part.AddComponent<MeshRenderer>().sharedMaterial = material;
                 meshes[chunkX, chunkY, chunkZ] = mesh;
+                colliders[chunkX, chunkY, chunkZ] = collider;
             }
 
             if (triangles.Count == 0)
@@ -257,6 +372,7 @@ namespace Snowball
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetTriangles(triangles, 0);
+            collider.sharedMesh = mesh;
         }
 
         private void AddSurfaceFaces(Vector3Int point, Vector3Int cacheOrigin)
@@ -336,7 +452,7 @@ namespace Snowball
             At(p + Axes[2]) - At(p - Axes[2]));
 
         private float At(Vector3Int p) => field[p.x, p.y, p.z];
-        private static Vector3 Position(Vector3Int p) => Origin + (Vector3)p * Step;
+        private Vector3 Position(Vector3Int p) => origin + (Vector3)p * Step;
 
         public void Dispose()
         {
@@ -344,7 +460,8 @@ namespace Snowball
                 if (mesh != null)
                     UnityEngine.Object.Destroy(mesh);
 
-            UnityEngine.Object.Destroy(material);
+            if (geometry != null)
+                geometry.gameObject.SetActive(true);
             UnityEngine.Object.Destroy(root);
         }
     }

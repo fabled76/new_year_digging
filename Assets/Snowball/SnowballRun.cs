@@ -1,0 +1,408 @@
+using UnityEngine;
+
+namespace Snowball
+{
+    internal sealed class SnowballRun
+    {
+        public const int SlotCount = 3;
+        public const int ShovelSlot = 0;
+        private readonly float duration;
+        private const float WakeAt = 25f;
+        private const float InteractReach = 2.1f;
+        private static readonly Vector3 CarryPosition = new(-0.3f, -0.25f, 0.65f);
+
+        private enum Result { Running, Won, Midnight }
+
+        private sealed class Ornament
+        {
+            public readonly Transform Item;
+            public readonly Transform Socket;
+            public readonly string Name;
+            public readonly BoxCollider CollisionBox;
+            private readonly Transform startParent;
+            private readonly Vector3 startPosition;
+            private readonly Quaternion startRotation;
+            private readonly Vector3 startScale;
+            private readonly Rigidbody body;
+            private readonly RigidbodyInterpolation looseInterpolation;
+            public bool Hung { get; private set; }
+            public bool Stored { get; private set; }
+
+            public Ornament(Transform item, Transform socket)
+            {
+                Item = item;
+                Socket = socket;
+                const string prefix = "Ornament - ";
+                Name = (item.name.StartsWith(prefix, System.StringComparison.Ordinal)
+                    ? item.name.Substring(prefix.Length) : item.name).ToUpperInvariant();
+                body = item.GetComponent<Rigidbody>();
+                looseInterpolation = body != null ? body.interpolation : RigidbodyInterpolation.None;
+                CollisionBox = item.GetComponent<BoxCollider>();
+                startParent = item.parent;
+                item.GetLocalPositionAndRotation(out startPosition, out startRotation);
+                startScale = item.localScale;
+            }
+
+            public void Reset()
+            {
+                Hung = false;
+                Stored = false;
+                Place(startParent, startPosition, startRotation);
+                Item.gameObject.SetActive(true);
+                SetLoose(Item.position, Item.rotation);
+            }
+
+            public void Drop(Vector3 position, Quaternion rotation)
+            {
+                Stored = false;
+                Item.SetParent(startParent, false);
+                Item.SetPositionAndRotation(position, rotation);
+                Item.localScale = startScale;
+                Item.gameObject.SetActive(true);
+                SetLoose(position, rotation);
+            }
+
+            private void SetLoose(Vector3 position, Quaternion rotation)
+            {
+                if (body != null)
+                {
+                    body.position = position;
+                    body.rotation = rotation;
+                    body.isKinematic = false;
+                    body.detectCollisions = true;
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                    body.interpolation = looseInterpolation;
+                    body.WakeUp();
+                }
+            }
+
+            public void Hang()
+            {
+                Hung = true;
+                Stored = false;
+                Place(Socket, Vector3.zero, Quaternion.identity);
+                Item.gameObject.SetActive(true);
+            }
+
+            public void Store(Transform parent, bool visible)
+            {
+                Stored = true;
+                Place(parent, CarryPosition, Quaternion.identity);
+                Item.gameObject.SetActive(visible);
+            }
+
+            private void Place(Transform parent, Vector3 position, Quaternion rotation)
+            {
+                if (body != null)
+                {
+                    // While attached, the parent transform drives the pose every frame.
+                    body.interpolation = RigidbodyInterpolation.None;
+                    body.detectCollisions = false;
+                    body.isKinematic = true;
+                }
+                Item.SetParent(parent, false);
+                Item.SetLocalPositionAndRotation(position, rotation);
+                Item.localScale = startScale;
+            }
+        }
+
+        private readonly SnowVolume snow;
+        private readonly Transform player;
+        private readonly CharacterController controller;
+        private readonly Transform ornamentSocket;
+        private readonly Ornament[] ornaments;
+        private readonly SnowDigger enemy;
+        private readonly Rigidbody droppedShovel;
+        private readonly BoxCollider shovelCollisionBox;
+        private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
+        private readonly GameObject[] stages;
+        private readonly Ornament[] slots = new Ornament[SlotCount];
+        private Result result;
+        private int currentStage = -1;
+
+        public bool IsOver => result != Result.Running;
+        public bool HasWon => result == Result.Won;
+        public bool TreeAttacked => result == Result.Midnight;
+        public bool IsCarrying => System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null) >= 0;
+        public int ActiveSlot { get; private set; }
+        public bool ShovelEquipped => ActiveSlot == ShovelSlot && HasShovel;
+        public bool HasShovel => !droppedShovel.gameObject.activeSelf;
+        public string RadarLabel => !HasShovel ? "SHOVEL" : IsCarrying ? "TREE" : "ORNAMENT";
+        public Vector3 TreeTarget => ornamentSocket.position;
+        public float Remaining { get; private set; }
+        public int Quota => ornaments.Length;
+        public int Hung { get; private set; }
+
+        public SnowballRun(SnowVolume snow, Transform player, Transform ornament, Transform ornamentSocket,
+            Transform[] additionalOrnaments, Transform[] additionalSockets, GameObject[] stages, Transform enemy,
+            Transform enemySnowball, CharacterController controller, Rigidbody droppedShovel)
+        {
+            this.snow = snow;
+            this.player = player;
+            this.controller = controller;
+            this.ornamentSocket = ornamentSocket;
+            this.stages = stages;
+            this.enemy = new SnowDigger(enemy, enemySnowball, controller);
+            this.droppedShovel = droppedShovel;
+            shovelCollisionBox = droppedShovel.GetComponent<BoxCollider>();
+            ornaments = new Ornament[additionalOrnaments.Length + 1];
+            ornaments[0] = new Ornament(ornament, ornamentSocket);
+            for (int i = 0; i < additionalOrnaments.Length; i++)
+                ornaments[i + 1] = new Ornament(additionalOrnaments[i], additionalSockets[i]);
+            duration = 90f + (ornaments.Length - 1) * 25f;
+            Reset();
+        }
+
+        public void Reset()
+        {
+            Remaining = duration;
+            result = Result.Running;
+            System.Array.Clear(slots, 0, slots.Length);
+            ActiveSlot = ShovelSlot;
+            Hung = 0;
+            droppedShovel.gameObject.SetActive(false);
+            foreach (Ornament item in ornaments)
+                item.Reset();
+            SetStage(0);
+            enemy.Reset();
+        }
+
+        public void Tick(float delta)
+        {
+            if (IsOver)
+                return;
+
+            Remaining = Mathf.Max(0f, Remaining - delta);
+            if (Remaining == 0f)
+            {
+                result = Hung >= Quota ? Result.Won : Result.Midnight;
+                SetStage(result == Result.Won ? 0 : 2);
+                enemy.StopBall();
+                return;
+            }
+
+            if (Remaining <= WakeAt)
+                SetStage(1);
+
+            if (enemy.Tick(snow, delta))
+                KnockHeldItem();
+        }
+
+        private void KnockHeldItem()
+        {
+            Ornament held = slots[ActiveSlot];
+            if (!ShovelEquipped && held == null)
+                return;
+
+            BoxCollider box = held == null ? shovelCollisionBox : held.CollisionBox;
+            if (box == null || !TryFindDropPose(box, held == null, out Pose drop))
+                return;
+
+            if (held != null)
+            {
+                held.Drop(drop.position, drop.rotation);
+                slots[ActiveSlot] = null;
+                return;
+            }
+
+            droppedShovel.transform.SetPositionAndRotation(drop.position, drop.rotation);
+            droppedShovel.gameObject.SetActive(true);
+            droppedShovel.position = drop.position;
+            droppedShovel.rotation = drop.rotation;
+            droppedShovel.linearVelocity = Vector3.zero;
+            droppedShovel.angularVelocity = Vector3.zero;
+            droppedShovel.WakeUp();
+        }
+
+        private bool TryFindDropPose(BoxCollider box, bool isShovel, out Pose pose)
+        {
+            const float floorBelowFeet = .45f;
+            const float dropAboveFloor = .08f;
+            Bounds playerBounds = controller.bounds;
+            float yaw = player.eulerAngles.y;
+            Vector3 scale = box.transform.lossyScale;
+            Vector3 halfSize = Vector3.Scale(box.size, scale) * .5f;
+            float probeDepth = playerBounds.extents.y + floorBelowFeet - halfSize.y;
+            for (int i = 0; i < 16; i++)
+            {
+                Quaternion side = Quaternion.Euler(0f, yaw + i % 8 * 45f, 0f);
+                Vector3 direction = side * Vector3.forward;
+                Quaternion rotation = isShovel ? side * Quaternion.Euler(0f, 90f, 0f) : side;
+                float radius = i < 8 ? .62f : .95f;
+                Vector3 start = playerBounds.center + direction * radius;
+                if (Physics.CheckBox(start, halfSize, rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || !Physics.BoxCast(start, halfSize, Vector3.down, out RaycastHit floor, rotation,
+                        probeDepth, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || floor.normal.y < .75f || floor.collider.attachedRigidbody != null)
+                    continue;
+
+                Vector3 center = start + Vector3.down * Mathf.Max(0f, floor.distance - dropAboveFloor);
+                Vector3 offset = center - player.position;
+                if (offset.sqrMagnitude > InteractReach * InteractReach
+                    || snow.FindObstruction(player.position, offset.normalized, offset.magnitude, 0f, out _)
+                    || IsDropPathBlocked(offset))
+                    continue;
+
+                pose = new Pose(center - rotation * Vector3.Scale(box.center, scale), rotation);
+                return true;
+            }
+
+            pose = default;
+            return false;
+        }
+
+        private bool IsDropPathBlocked(Vector3 offset)
+        {
+            int count = Physics.RaycastNonAlloc(player.position, offset.normalized, dropSightHits, offset.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (dropSightHits[i].collider != controller)
+                    return true;
+            return false;
+        }
+
+        public void Interact()
+        {
+            if (IsOver)
+                return;
+
+            if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f))
+            {
+                droppedShovel.gameObject.SetActive(false);
+                SelectSlot(ShovelSlot);
+                return;
+            }
+
+            if (IsCarrying && CanReach(TreeTarget, .65f))
+            {
+                int slot = slots[ActiveSlot] != null ? ActiveSlot :
+                    System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
+                slots[slot].Hang();
+                slots[slot] = null;
+                Hung++;
+                if (ActiveSlot == slot)
+                    SelectSlot(ShovelSlot);
+                return;
+            }
+
+            int free = FreeSlot();
+            if (free < 0)
+                return;
+
+            Ornament pickedUp = FindReachableOrnament();
+            if (pickedUp == null)
+                return;
+
+            slots[free] = pickedUp;
+            pickedUp.Store(player, ActiveSlot == free);
+        }
+
+        public void SelectSlot(int slot)
+        {
+            if (IsOver || (uint)slot >= SlotCount || slot == ActiveSlot)
+                return;
+
+            slots[ActiveSlot]?.Item.gameObject.SetActive(false);
+            ActiveSlot = slot;
+            slots[ActiveSlot]?.Item.gameObject.SetActive(true);
+        }
+
+        public string SlotName(int slot) => slot == ShovelSlot && HasShovel ? "SHOVEL" : slots[slot]?.Name ?? string.Empty;
+
+        private int FreeSlot() => ActiveSlot != ShovelSlot && slots[ActiveSlot] == null
+            ? ActiveSlot : System.Array.IndexOf(slots, null, ShovelSlot + 1);
+
+        public bool TryGetRadarTarget(out Vector3 target)
+        {
+            target = TreeTarget;
+            if (IsOver)
+                return false;
+            if (!HasShovel)
+            {
+                target = droppedShovel.worldCenterOfMass;
+                return true;
+            }
+            if (Hung == Quota)
+                return false;
+            if (IsCarrying)
+                return true;
+
+            float closest = float.PositiveInfinity;
+            foreach (Ornament item in ornaments)
+            {
+                if (item.Hung || item.Stored)
+                    continue;
+
+                Vector3 position = item.Item.position;
+                float distance = (position - player.position).sqrMagnitude;
+                if (distance < closest)
+                {
+                    closest = distance;
+                    target = position;
+                }
+            }
+            return true;
+        }
+
+        public string ActionHint
+        {
+            get
+            {
+                if (IsOver)
+                    return string.Empty;
+                if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f))
+                    return "E   PICK UP SHOVEL";
+                if (IsCarrying && CanReach(TreeTarget, .65f))
+                    return "E   DECORATE";
+                if (FindReachableOrnament() == null)
+                    return string.Empty;
+                return FreeSlot() < 0 ? "INVENTORY FULL" : "E   PICK UP";
+            }
+        }
+
+        private Ornament FindReachableOrnament()
+        {
+            Ornament best = null;
+            float closestAim = float.PositiveInfinity;
+            foreach (Ornament item in ornaments)
+            {
+                if (item.Hung || item.Stored)
+                    continue;
+
+                Vector3 offset = item.Item.position - player.position;
+                float alignment = Vector3.Dot(offset.normalized, player.forward);
+                if (1f - alignment < closestAim && CanReach(item.Item.position, .3f))
+                {
+                    closestAim = 1f - alignment;
+                    best = item;
+                }
+            }
+            return best;
+        }
+
+        private bool CanReach(Vector3 target, float aimRadius)
+        {
+            Vector3 offset = target - player.position;
+            if (offset.sqrMagnitude > InteractReach * InteractReach)
+                return false;
+
+            float along = Vector3.Dot(offset, player.forward);
+            if (along < 0f || (offset - player.forward * along).sqrMagnitude > aimRadius * aimRadius)
+                return false;
+
+            return !snow.HitsIce(player.position, offset.normalized, offset.magnitude)
+                && !snow.FindObstruction(player.position, offset.normalized, offset.magnitude, 0f, out _);
+        }
+
+        private void SetStage(int index)
+        {
+            if (currentStage == index)
+                return;
+
+            for (int i = 0; i < stages.Length; i++)
+                stages[i].SetActive(i == index);
+            currentStage = index;
+        }
+    }
+}
