@@ -112,3 +112,14 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local third-party asset packs
+/Assets/ThirdParty/
+/Assets/ThirdParty.meta
+/Art/ThirdParty/
+/Assets/TextMesh Pro/
+/Assets/TextMesh Pro.meta
+/references/
+
+# Local Unity AI Assistant preferences
+/ProjectSettings/Packages/com.unity.ai.assistant/Settings.json
