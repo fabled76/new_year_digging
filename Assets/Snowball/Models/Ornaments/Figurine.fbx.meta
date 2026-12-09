@@ -19,6 +19,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Ivory Enamel
     second: {fileID: 2100000, guid: 7dea45acfda34bb49b4b3d42180fe9ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ornament Atlas
+    second: {fileID: 2100000, guid: 5de38b3f7c85d30408b27f9944120748, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

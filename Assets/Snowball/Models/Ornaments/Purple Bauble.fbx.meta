@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 717a654f333afb442a50833b7e6835e0
+guid: 42b15a7639eb400448d3c16a1ad8f5d5
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -7,13 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Antique Gold
-    second: {fileID: 2100000, guid: 68d7530762fc4714988c3f60cf61665a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Ice Silver
-    second: {fileID: 2100000, guid: 852910287e0808246ae9e4496a5395ec, type: 2}
+      name: Ornament Atlas
+    second: {fileID: 2100000, guid: 5de38b3f7c85d30408b27f9944120748, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -89,7 +84,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 0
+  importAnimation: 1
   humanDescription:
     serializedVersion: 3
     human: []

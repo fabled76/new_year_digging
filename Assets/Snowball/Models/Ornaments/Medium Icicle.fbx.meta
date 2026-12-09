@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 4a4d91e75a73b794b9b0415ec1a745d9
+guid: 717a654f333afb442a50833b7e6835e0
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -12,8 +12,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Ruby Glass
-    second: {fileID: 2100000, guid: 3948426bde3b9c34abc179001959c5da, type: 2}
+      name: Ice Silver
+    second: {fileID: 2100000, guid: 852910287e0808246ae9e4496a5395ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ornament Atlas
+    second: {fileID: 2100000, guid: 5de38b3f7c85d30408b27f9944120748, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
