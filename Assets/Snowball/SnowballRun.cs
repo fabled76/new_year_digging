@@ -6,10 +6,20 @@ namespace Snowball
     {
         public const int SlotCount = 3;
         public const int ShovelSlot = 0;
+        private const int MinutesPerDay = 24 * 60;
+        private const int SecondStageAt = 21 * 60 + 30;
+        private const int FinalStageAt = 23 * 60 + 30;
         private readonly float duration;
-        private const float WakeAt = 25f;
         private const float InteractReach = 2.1f;
+        private const float StrikeReach = 1.65f;
         private static readonly Vector3 CarryPosition = new(-0.3f, -0.25f, 0.65f);
+        private static readonly int[] TreeStates =
+        {
+            Animator.StringToHash("Base Layer.Sleep"),
+            Animator.StringToHash("Base Layer.WakeUp"),
+            Animator.StringToHash("Base Layer.Enrage")
+        };
+        private static readonly int TreeAttack = Animator.StringToHash("Base Layer.Eat");
 
         private enum Result { Running, Won, Midnight }
 
@@ -116,7 +126,7 @@ namespace Snowball
         private readonly Rigidbody droppedShovel;
         private readonly BoxCollider shovelCollisionBox;
         private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
-        private readonly GameObject[] stages;
+        private readonly Animator treeAnimator;
         private readonly Ornament[] slots = new Ornament[SlotCount];
         private Result result;
         private int currentStage = -1;
@@ -128,21 +138,25 @@ namespace Snowball
         public int ActiveSlot { get; private set; }
         public bool ShovelEquipped => ActiveSlot == ShovelSlot && HasShovel;
         public bool HasShovel => !droppedShovel.gameObject.activeSelf;
+        public bool CanDropHeldItem => ShovelEquipped || slots[ActiveSlot] != null;
         public string RadarLabel => !HasShovel ? "SHOVEL" : IsCarrying ? "TREE" : "ORNAMENT";
         public Vector3 TreeTarget => ornamentSocket.position;
         public float Remaining { get; private set; }
+        // Each real second advances the game clock by one minute.
+        public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining) % MinutesPerDay) % MinutesPerDay;
+        public bool IsNearMidnight => Remaining <= MinutesPerDay - FinalStageAt;
         public int Quota => ornaments.Length;
         public int Hung { get; private set; }
 
         public SnowballRun(SnowVolume snow, Transform player, Transform ornament, Transform ornamentSocket,
-            Transform[] additionalOrnaments, Transform[] additionalSockets, GameObject[] stages, Transform enemy,
+            Transform[] additionalOrnaments, Transform[] additionalSockets, Animator treeAnimator, Transform enemy,
             Transform enemySnowball, CharacterController controller, Rigidbody droppedShovel)
         {
             this.snow = snow;
             this.player = player;
             this.controller = controller;
             this.ornamentSocket = ornamentSocket;
-            this.stages = stages;
+            this.treeAnimator = treeAnimator;
             this.enemy = new SnowDigger(enemy, enemySnowball, controller);
             this.droppedShovel = droppedShovel;
             shovelCollisionBox = droppedShovel.GetComponent<BoxCollider>();
@@ -178,23 +192,25 @@ namespace Snowball
             {
                 result = Hung >= Quota ? Result.Won : Result.Midnight;
                 SetStage(result == Result.Won ? 0 : 2);
+                if (result == Result.Midnight)
+                    treeAnimator.Play(TreeAttack, 0, 0f);
                 enemy.StopBall();
                 return;
             }
 
-            if (Remaining <= WakeAt)
-                SetStage(1);
+            int clock = ClockMinutes;
+            SetStage(clock >= FinalStageAt ? 2 : clock >= SecondStageAt ? 1 : 0);
 
             if (enemy.Tick(snow, delta))
-                KnockHeldItem();
+                DropHeldItem();
         }
 
-        private void KnockHeldItem()
+        public void DropHeldItem()
         {
-            Ornament held = slots[ActiveSlot];
-            if (!ShovelEquipped && held == null)
+            if (IsOver || !CanDropHeldItem)
                 return;
 
+            Ornament held = slots[ActiveSlot];
             BoxCollider box = held == null ? shovelCollisionBox : held.CollisionBox;
             if (box == null || !TryFindDropPose(box, held == null, out Pose drop))
                 return;
@@ -214,6 +230,16 @@ namespace Snowball
             droppedShovel.angularVelocity = Vector3.zero;
             droppedShovel.WakeUp();
         }
+
+        public bool CanStrikeSnowman(Ray ray)
+        {
+            if (IsOver || !ShovelEquipped || !enemy.TryFindStrike(ray, StrikeReach, out RaycastHit hit))
+                return false;
+            return !snow.FindObstruction(ray.origin, ray.direction, hit.distance, 0f, out _) &&
+                !IsPathBlocked(ray.origin, ray.direction * hit.distance);
+        }
+
+        public void StrikeSnowman() => enemy.Strike(snow, player.position);
 
         private bool TryFindDropPose(BoxCollider box, bool isShovel, out Pose pose)
         {
@@ -241,7 +267,7 @@ namespace Snowball
                 Vector3 offset = center - player.position;
                 if (offset.sqrMagnitude > InteractReach * InteractReach
                     || snow.FindObstruction(player.position, offset.normalized, offset.magnitude, 0f, out _)
-                    || IsDropPathBlocked(offset))
+                    || IsPathBlocked(player.position, offset))
                     continue;
 
                 pose = new Pose(center - rotation * Vector3.Scale(box.center, scale), rotation);
@@ -252,9 +278,9 @@ namespace Snowball
             return false;
         }
 
-        private bool IsDropPathBlocked(Vector3 offset)
+        private bool IsPathBlocked(Vector3 origin, Vector3 offset)
         {
-            int count = Physics.RaycastNonAlloc(player.position, offset.normalized, dropSightHits, offset.magnitude,
+            int count = Physics.RaycastNonAlloc(origin, offset.normalized, dropSightHits, offset.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (dropSightHits[i].collider != controller)
@@ -313,36 +339,57 @@ namespace Snowball
         private int FreeSlot() => ActiveSlot != ShovelSlot && slots[ActiveSlot] == null
             ? ActiveSlot : System.Array.IndexOf(slots, null, ShovelSlot + 1);
 
-        public bool TryGetRadarTarget(out Vector3 target)
+        public bool TryGetRadarReading(out Vector3 offset, out float distance)
         {
-            target = TreeTarget;
-            if (IsOver)
+            offset = default;
+            distance = 0f;
+            if (IsOver || (HasShovel && Hung == Quota))
                 return false;
+
+            Bounds playerBounds = controller.bounds;
             if (!HasShovel)
             {
-                target = droppedShovel.worldCenterOfMass;
+                distance = MeasureRadarDistance(playerBounds, droppedShovel.worldCenterOfMass,
+                    shovelCollisionBox, out offset);
                 return true;
             }
-            if (Hung == Quota)
-                return false;
             if (IsCarrying)
+            {
+                distance = MeasureRadarDistance(playerBounds, TreeTarget, null, out offset);
                 return true;
+            }
 
-            float closest = float.PositiveInfinity;
+            distance = float.PositiveInfinity;
             foreach (Ornament item in ornaments)
             {
                 if (item.Hung || item.Stored)
                     continue;
 
-                Vector3 position = item.Item.position;
-                float distance = (position - player.position).sqrMagnitude;
-                if (distance < closest)
+                BoxCollider box = item.CollisionBox;
+                Vector3 target = box != null ? box.bounds.center : item.Item.position;
+                float candidate = MeasureRadarDistance(playerBounds, target, box, out Vector3 bearing);
+                if (candidate < distance)
                 {
-                    closest = distance;
-                    target = position;
+                    distance = candidate;
+                    offset = bearing;
                 }
             }
-            return true;
+            return !float.IsPositiveInfinity(distance);
+        }
+
+        private static float MeasureRadarDistance(Bounds player, Vector3 target, Collider targetCollider, out Vector3 offset)
+        {
+            float radius = Mathf.Min(player.extents.x, player.extents.z);
+            float axisBottom = player.min.y + radius;
+            float axisTop = player.max.y - radius;
+            Vector3 axisPoint = player.center;
+            axisPoint.y = Mathf.Clamp(target.y, axisBottom, axisTop);
+            Vector3 nearest = targetCollider != null ? targetCollider.ClosestPoint(axisPoint) : target;
+            axisPoint.y = Mathf.Clamp(nearest.y, axisBottom, axisTop);
+
+            offset = target - player.center;
+            offset.y = nearest.y - Mathf.Clamp(nearest.y, player.min.y, player.max.y);
+            return Mathf.Max(0f, Vector3.Distance(axisPoint, nearest) - radius);
         }
 
         public string ActionHint
@@ -400,8 +447,7 @@ namespace Snowball
             if (currentStage == index)
                 return;
 
-            for (int i = 0; i < stages.Length; i++)
-                stages[i].SetActive(i == index);
+            treeAnimator.Play(TreeStates[index], 0, 0f);
             currentStage = index;
         }
     }

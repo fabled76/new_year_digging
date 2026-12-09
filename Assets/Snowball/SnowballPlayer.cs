@@ -7,10 +7,11 @@ namespace Snowball
     [DisallowMultipleComponent]
     public sealed class SnowballPlayer : MonoBehaviour
     {
-        private const float Clearance = 0.38f;
-        private const float Reach = 3.1f;
-        private const float DigRadius = 1.25f;
-        private const float DigInterval = 0.14f;
+        private const float Clearance = .26f;
+        private const float Reach = 2.45f;
+        private const float DigRadius = .92f;
+        private const float CrouchDigRadius = .67f;
+        private const float DigInterval = .36f;
 
         [SerializeField] private Transform shovelGrip;
         [SerializeField] private GameObject shovelView;
@@ -24,7 +25,7 @@ namespace Snowball
         [SerializeField] private Transform[] additionalOrnaments = System.Array.Empty<Transform>();
         [SerializeField] private Transform ornamentSocket;
         [SerializeField] private Transform[] additionalOrnamentSockets = System.Array.Empty<Transform>();
-        [SerializeField] private GameObject[] treeStages = new GameObject[3];
+        [SerializeField] private Animator treeAnimator;
         [SerializeField] private Transform enemy;
         [SerializeField] private Transform enemySnowball;
         [SerializeField] private Rigidbody droppedShovel;
@@ -39,17 +40,19 @@ namespace Snowball
         private Quaternion shovelRestRotation;
         private Vector3 startPosition;
         private Vector3 startBodyPosition;
+        private Vector3 standingViewPosition;
         private Pose[] propStarts;
         private Quaternion startRotation;
         private float pitch, yaw, nextDig;
         private bool canDig;
+        private bool striking;
 
         private void Start()
         {
             if (motor == null || snowBlocks == null || snowCavities == null || !snowCavities.IsChildOf(snowBlocks)
                 || snowMaterial == null || ornament == null || ornamentSocket == null
                 || enemy == null || enemySnowball == null || droppedShovel == null
-                || treeStages.Length != 3 || System.Array.Exists(treeStages, stage => stage == null)
+                || treeAnimator == null || treeAnimator.runtimeAnimatorController == null
                 || additionalOrnaments.Length != additionalOrnamentSockets.Length
                 || System.Array.Exists(additionalOrnaments, item => item == null)
                 || System.Array.Exists(additionalOrnamentSockets, socket => socket == null))
@@ -64,11 +67,12 @@ namespace Snowball
             if (shovelGrip != null)
                 shovelGrip.GetLocalPositionAndRotation(out shovelRestPosition, out shovelRestRotation);
             transform.GetPositionAndRotation(out startPosition, out startRotation);
+            standingViewPosition = transform.localPosition;
             startBodyPosition = motor.transform.position;
             propStarts = System.Array.ConvertAll(sceneProps, body => body != null ? new Pose(body.position, body.rotation) : default);
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations);
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
-                additionalOrnamentSockets, treeStages, enemy, enemySnowball, motor.GetComponent<CharacterController>(), droppedShovel);
+                additionalOrnamentSockets, treeAnimator, enemy, enemySnowball, motor.GetComponent<CharacterController>(), droppedShovel);
             ResetPlayer();
             SetCursor(true);
         }
@@ -109,6 +113,7 @@ namespace Snowball
             if (run.IsOver)
                 return;
 
+            int previousSlot = run.ActiveSlot;
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
                 run.SelectSlot(0);
             else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
@@ -116,11 +121,32 @@ namespace Snowball
             else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
                 run.SelectSlot(2);
 
+            if (run.ActiveSlot != previousSlot && run.CanDropHeldItem)
+                hud?.ShowDropHint(run.ActiveSlot);
+
+            if (keyboard.qKey.wasPressedThisFrame)
+                run.DropHeldItem();
+
+            motor.UpdateCrouch(keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
+            Vector3 eye = standingViewPosition - Vector3.up * motor.ViewDrop;
+            transform.localPosition = Vector3.MoveTowards(transform.localPosition, eye, 6f * Time.deltaTime);
+
             Vector3 hit = default;
-            canDig = run.ShovelEquipped &&
-                snow.FindDiggableObstruction(transform.position, transform.forward, Reach, Clearance, out hit);
-            if (canDig && mouse.leftButton.isPressed && Time.time >= nextDig)
-                Dig(hit);
+            Ray shovelRay = new(transform.position, transform.forward);
+            bool canStrike = run.ShovelEquipped && run.CanStrikeSnowman(shovelRay);
+            canDig = canStrike || (run.ShovelEquipped &&
+                snow.FindDiggableObstruction(shovelRay.origin, shovelRay.direction, Reach, Clearance, out hit));
+            bool swing = canStrike ? mouse.leftButton.wasPressedThisFrame : mouse.leftButton.isPressed;
+            if (canDig && swing && Time.time >= nextDig)
+            {
+                if (canStrike)
+                {
+                    run.StrikeSnowman();
+                    SwingShovel(true);
+                }
+                else
+                    Dig(hit);
+            }
 
             float forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
             float strafe = Axis(keyboard.dKey.isPressed, keyboard.aKey.isPressed);
@@ -150,11 +176,18 @@ namespace Snowball
         private void Dig(Vector3 hit)
         {
             Vector3 direction = transform.forward;
-            float back = Mathf.Min(0.72f, Vector3.Distance(transform.position, hit));
-            Vector3 shoulderOffset = Vector3.down * .36f;
-            snow.Carve(hit - direction * back + shoulderOffset, hit + direction * .52f + shoulderOffset, DigRadius);
+            float back = Mathf.Min(.46f, Vector3.Distance(transform.position, hit));
+            Vector3 shoulderOffset = Vector3.down * (motor.IsCrouching ? .24f : .56f);
+            float radius = motor.IsCrouching ? CrouchDigRadius : DigRadius;
+            snow.Carve(hit - direction * back + shoulderOffset, hit + direction * .30f + shoulderOffset, radius);
+            SwingShovel(false);
+        }
+
+        private void SwingShovel(bool hitSnowman)
+        {
+            striking = hitSnowman;
             nextDig = Time.time + DigInterval;
-            audioSource.pitch = Random.Range(0.89f, 1.12f);
+            audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
             audioSource.PlayOneShot(crunch, 0.25f);
         }
 
@@ -170,14 +203,17 @@ namespace Snowball
 
             float phase = Mathf.Clamp01(1f - (nextDig - Time.time) / DigInterval);
             float stroke = 4f * phase * (1f - phase);
-            Vector3 position = shovelRestPosition + new Vector3(-0.008f, 0.004f, 0.018f) * stroke;
-            Quaternion rotation = shovelRestRotation * Quaternion.Euler(9f * stroke, -5f * stroke, 0f);
+            Vector3 swing = striking ? new(-.028f, -.024f, .056f) : new(-.008f, .004f, .018f);
+            Vector3 position = shovelRestPosition + swing * stroke;
+            Quaternion rotation = shovelRestRotation * Quaternion.Euler((striking ? 23f : 9f) * stroke, -5f * stroke, 0f);
             shovelGrip.SetLocalPositionAndRotation(position, rotation);
         }
 
         private void ResetPlayer()
         {
             motor.ResetPosition(startBodyPosition);
+            motor.ResetCrouch();
+            transform.localPosition = standingViewPosition;
             transform.rotation = startRotation;
             pitch = Mathf.DeltaAngle(0f, startRotation.eulerAngles.x);
             yaw = startRotation.eulerAngles.y;
@@ -190,6 +226,7 @@ namespace Snowball
             snow.Reset();
             ResetPlayer();
             run.Reset();
+            hud?.ClearDropHint();
             for (int i = 0; i < sceneProps.Length; i++)
             {
                 Rigidbody body = sceneProps[i];

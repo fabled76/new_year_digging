@@ -24,7 +24,7 @@ namespace Snowball
         };
         private static readonly Vector3 ChestOffset = Vector3.up * .42f;
 
-        private enum Mode { Patrol, Aim, Flee, Rest }
+        private enum Mode { Patrol, Aim, Stumble, Flee, Rest }
 
         private readonly Transform body;
         private readonly Transform ball;
@@ -41,6 +41,7 @@ namespace Snowball
         private float digCooldown;
         private float flightTime;
         private float movementSpeed;
+        private bool CanBeStruck => mode != Mode.Stumble && rig != null && rig.CanBeStruck;
 
         public SnowDigger(Transform body, Transform ball, CharacterController player)
         {
@@ -79,6 +80,15 @@ namespace Snowball
                 case Mode.Aim:
                     Aim(snow, target, delta);
                     break;
+                case Mode.Stumble:
+                    Turn(target - body.position, delta);
+                    rig.Stumble(target, SnowmanRig.StumbleTime - timeInMode);
+                    if (timeInMode <= 0f)
+                    {
+                        rig.ReattachHead();
+                        BeginFlee(target);
+                    }
+                    break;
                 case Mode.Flee:
                     if (timeInMode <= 0f || Vector3.ProjectOnPlane(body.position - fleeTarget, Vector3.up).sqrMagnitude < .24f)
                     {
@@ -106,6 +116,24 @@ namespace Snowball
         {
             flightTime = 0f;
             ball.gameObject.SetActive(false);
+        }
+
+        public bool TryFindStrike(Ray ray, float reach, out RaycastHit hit)
+        {
+            hit = default;
+            return CanBeStruck && rig.Raycast(ray, reach, out hit);
+        }
+
+        public void Strike(SnowVolume snow, Vector3 attacker)
+        {
+            if (!CanBeStruck)
+                return;
+
+            StopBall();
+            movementSpeed = 0f;
+            rig.BeginStumble(snow, attacker);
+            mode = Mode.Stumble;
+            timeInMode = SnowmanRig.StumbleTime;
         }
 
         private void Patrol(SnowVolume snow, Vector3 target, float delta)
@@ -158,7 +186,14 @@ namespace Snowball
 
             ballVelocity = (target - ball.position).normalized * 8.5f;
             flightTime = 1.35f;
+            BeginFlee(target);
+        }
+
+        private void BeginFlee(Vector3 target)
+        {
             Vector3 away = Vector3.ProjectOnPlane(body.position - target, Vector3.up).normalized;
+            if (away.sqrMagnitude < .01f)
+                away = -body.forward;
             fleeTarget = startPosition + Vector3.ClampMagnitude(body.position - startPosition + away * 3f, 4f);
             mode = Mode.Flee;
             timeInMode = 2.3f;

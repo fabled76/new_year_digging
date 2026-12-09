@@ -26,20 +26,34 @@ namespace Snowball
         [SerializeField] private TMP_Text resultDetail;
         [SerializeField] private Image[] slots = System.Array.Empty<Image>();
         [SerializeField] private TMP_Text[] slotItems = System.Array.Empty<TMP_Text>();
+        [SerializeField] private TMP_Text dropHint;
         [SerializeField] private Sprite slotIdle;
         [SerializeField] private Sprite slotSelected;
 
-        private int displayedSeconds = -1;
+        private int displayedClockMinutes = -1;
         private int displayedOrnaments = -1;
+        private int dropHintSlot = -1;
+        private float dropHintUntil;
+        private Vector2 arrowRestPosition;
+
+        private void Awake() => arrowRestPosition = arrow.anchoredPosition;
+
+        internal void ShowDropHint(int slot)
+        {
+            dropHintSlot = slot;
+            dropHintUntil = Time.unscaledTime + 2f;
+        }
+
+        internal void ClearDropHint() => dropHintSlot = -1;
 
         internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging)
         {
-            int seconds = Mathf.CeilToInt(run.Remaining);
-            if (displayedSeconds != seconds)
+            int clockMinutes = run.ClockMinutes;
+            if (displayedClockMinutes != clockMinutes)
             {
-                displayedSeconds = seconds;
-                clock.text = $"{seconds / 60:00}:{seconds % 60:00}";
-                clock.color = seconds <= 25 ? WarningColor : Color.white;
+                displayedClockMinutes = clockMinutes;
+                clock.text = $"{clockMinutes / 60:00}:{clockMinutes % 60:00}";
+                clock.color = run.IsNearMidnight ? WarningColor : Color.white;
             }
 
             if (displayedOrnaments != run.Hung)
@@ -48,8 +62,13 @@ namespace Snowball
                 ornaments.SetText("{0}/{1}", displayedOrnaments, run.Quota);
             }
 
-            UpdateRadar(run, view);
+            UpdateRadar(run, view, Time.unscaledTime);
             UpdateHotbar(run);
+            if (!captured || run.IsOver || run.ActiveSlot != dropHintSlot ||
+                !run.CanDropHeldItem || Time.unscaledTime >= dropHintUntil)
+                ClearDropHint();
+            if (dropHint != null)
+                dropHint.gameObject.SetActive(dropHintSlot >= 0);
             reticle.SetActive(captured && !run.IsOver);
             if (reticle.activeSelf)
                 UpdateReticle(canDig, digging);
@@ -81,27 +100,33 @@ namespace Snowball
             }
         }
 
-        private void UpdateRadar(SnowballRun run, Transform view)
+        private void UpdateRadar(SnowballRun run, Transform view, float animationTime)
         {
-            bool visible = run.TryGetRadarTarget(out Vector3 target);
+            bool visible = run.TryGetRadarReading(out Vector3 offset, out float distance);
             radar.gameObject.SetActive(visible);
             if (!visible)
                 return;
 
-            Vector3 offset = target - view.position;
             Vector3 bearing = Quaternion.Inverse(Quaternion.Euler(0f, view.eulerAngles.y, 0f)) * offset;
             float horizontal = new Vector2(bearing.x, bearing.z).magnitude;
-            float angle = horizontal < 0.1f ? (offset.y < 0f ? 180f : 0f) :
-                Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg;
-            arrow.localRotation = Quaternion.Euler(0f, 0f, 90f - angle);
+            if (Mathf.Abs(offset.y) > Mathf.Max(.45f, horizontal))
+            {
+                float direction = Mathf.Sign(offset.y);
+                float pulse = (1f - Mathf.Cos(animationTime * 10f)) * 3f;
+                arrow.localRotation = Quaternion.Euler(0f, 0f, direction * 90f);
+                arrow.anchoredPosition = arrowRestPosition + Vector2.up * (direction * pulse);
+            }
+            else
+            {
+                float angle = horizontal < .1f ? 0f : Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg;
+                arrow.localRotation = Quaternion.Euler(0f, 0f, 90f - angle);
+                arrow.anchoredPosition = arrowRestPosition;
+            }
 
             string label = run.RadarLabel;
             if (radarTarget.text != label)
                 radarTarget.text = label;
-            if (Mathf.Abs(offset.y) > Mathf.Max(0.75f, horizontal))
-                radarDistance.SetText(offset.y > 0f ? "{0:1} M UP" : "{0:1} M DN", offset.magnitude);
-            else
-                radarDistance.SetText("{0:1} M", offset.magnitude);
+            radarDistance.SetText("{0:1} M", distance);
         }
 
         private void UpdateReticle(bool canDig, bool digging)
