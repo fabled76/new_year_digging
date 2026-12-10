@@ -33,6 +33,7 @@ namespace Snowball
         [SerializeField] private Rigidbody droppedShovel;
         [SerializeField] private Rigidbody[] sceneProps = System.Array.Empty<Rigidbody>();
         [SerializeField] private Collider[] iceFoundations = System.Array.Empty<Collider>();
+        [SerializeField] private RoundLayout roundLayout = new();
 
         private SnowVolume snow;
         private SnowballRun run;
@@ -75,7 +76,7 @@ namespace Snowball
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations);
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
                 additionalOrnamentSockets, treeAnimator, enemy, enemySnowball, motor.GetComponent<CharacterController>(),
-                droppedShovel, nutcracker, gifts);
+                droppedShovel, nutcracker, gifts, roundLayout);
             ResetPlayer();
             SetCursor(true);
         }
@@ -138,7 +139,7 @@ namespace Snowball
             Ray shovelRay = new(transform.position, transform.forward);
             bool canStrike = run.ShovelEquipped && run.CanStrikeSnowman(shovelRay);
             canDig = canStrike || (run.ShovelEquipped &&
-                snow.FindDiggableObstruction(shovelRay.origin, shovelRay.direction, Reach, Clearance, out hit));
+                snow.FindPlayerDig(shovelRay, Reach, Clearance, motor.transform, out hit));
             bool swing = canStrike ? mouse.leftButton.wasPressedThisFrame : mouse.leftButton.isPressed;
             if (canDig && swing && Time.time >= nextDig)
             {
@@ -184,7 +185,8 @@ namespace Snowball
             float back = Mathf.Min(.46f, Vector3.Distance(transform.position, hit));
             Vector3 shoulderOffset = Vector3.down * (motor.IsCrouching ? .24f : .56f);
             float radius = motor.IsCrouching ? CrouchDigRadius : DigRadius;
-            snow.Carve(hit - direction * back + shoulderOffset, hit + direction * .30f + shoulderOffset, radius);
+            snow.CarveFromView(hit - direction * back + shoulderOffset,
+                hit + direction * .30f + shoulderOffset, radius, transform.position, motor.transform);
             SwingShovel(false);
         }
 

@@ -18,6 +18,7 @@ namespace Snowball
         private const float RetreatTime = 4.5f;
         private const float RecoveryTime = .85f;
         private const float TimeBetweenAttacks = 2.8f;
+        private const float RewindInterval = 24f;
         private const float AttackDelayAfterEating = 3.8f;
         private const float TurnRate = 450f;
         private const float ChaseSpeed = 2.25f;
@@ -39,6 +40,7 @@ namespace Snowball
         private float clipTime;
         private float nextEscapeAttempt;
         private float attackCooldown;
+        private float timeToRewind;
         private float sightGrace;
         private Vector3 lastSeenPosition;
         private Vector3 steeringHeading;
@@ -102,6 +104,8 @@ namespace Snowball
                 faceForward = -faceForward;
         }
 
+        internal void SetHome(Pose spawn) => home = spawn;
+
         internal void ResetEncounter()
         {
             body.enabled = false;
@@ -109,6 +113,7 @@ namespace Snowball
             motion.Reset();
             nextEscapeAttempt = 0f;
             attackCooldown = 0f;
+            timeToRewind = RewindInterval;
             sightGrace = 0f;
             lastSeenPosition = home.position;
             steeringHold = 0f;
@@ -136,6 +141,8 @@ namespace Snowball
         {
             float step = Mathf.Min(delta, .05f);
             attackCooldown = Mathf.Max(0f, attackCooldown - delta);
+            if (state != State.Buried && state != State.WindUp)
+                timeToRewind = Mathf.Max(0f, timeToRewind - delta);
             Vector3 offset = player.center - transform.position;
             Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
             float sightRange = state == State.Buried ? AlertRange : PursuitRange;
@@ -174,6 +181,11 @@ namespace Snowball
                         Enter(State.Guard, "Idle");
                     break;
                 case State.Guard:
+                    if (timeToRewind <= 0f && motion.CanPlan)
+                    {
+                        Enter(State.WindUp, "WindUp", 1.15f);
+                        break;
+                    }
                     if (canSee && inAttackRange &&
                         HasClearView(snow, player.center, AttackRange + .4f))
                     {
@@ -510,6 +522,8 @@ namespace Snowball
         {
             if (next == State.Recover && state != State.Recover)
                 attackCooldown = state == State.Bite ? AttackDelayAfterEating : TimeBetweenAttacks;
+            if (next == State.WindUp)
+                timeToRewind = RewindInterval;
             state = next;
             timeInState = 0f;
             acted = false;

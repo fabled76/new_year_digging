@@ -15,6 +15,8 @@ namespace Snowball
         private static readonly Color32 WarningColor = new(255, 138, 105, 255);
 
         [SerializeField] private TMP_Text clock;
+        [SerializeField] private GameObject phaseHintPanel;
+        [SerializeField] private TMP_Text phaseHint;
         [SerializeField] private TMP_Text ornaments;
         [SerializeField] private PsxHealthMonitor health;
         [SerializeField] private RectTransform radar;
@@ -35,6 +37,8 @@ namespace Snowball
         [SerializeField] private Sprite slotSelected;
 
         private int displayedClockMinutes = -1;
+        private int displayedTreeStage;
+        private float phaseHintUntil;
         private int displayedOrnaments = -1;
         private int displayedHealth = -1;
         private int dropHintSlot = -1;
@@ -82,6 +86,7 @@ namespace Snowball
                 ornaments.SetText("{0}/{1}", displayedOrnaments, run.Quota);
             }
 
+            UpdatePhaseHint(run);
             if (health != null && displayedHealth != run.Health)
             {
                 displayedHealth = run.Health;
@@ -111,6 +116,21 @@ namespace Snowball
             resultTitle.text = run.HasWon ? "YOU SURVIVED" : "GAME OVER";
             resultTitle.color = run.HasWon ? DigColor : WarningColor;
             resultDetail.text = run.HasWon ? "TREE DECORATED" : run.IsDefeated ? "OUT OF HEALTH" : "THE TREE WOKE UP";
+        }
+
+        private void UpdatePhaseHint(SnowballRun run)
+        {
+            if (phaseHintPanel == null || phaseHint == null)
+                return;
+
+            if (displayedTreeStage != run.TreeStage)
+            {
+                displayedTreeStage = run.TreeStage;
+                phaseHintUntil = displayedTreeStage > 0 ? Time.unscaledTime + 4f : 0f;
+                phaseHint.text = displayedTreeStage == 1 ? "THE TREE IS WAKING" : "THE TREE IS ENRAGED";
+                phaseHint.color = displayedTreeStage == 1 ? DigColor : WarningColor;
+            }
+            phaseHintPanel.SetActive(!run.IsOver && Time.unscaledTime < phaseHintUntil);
         }
 
         private void UpdateHotbar(SnowballRun run)

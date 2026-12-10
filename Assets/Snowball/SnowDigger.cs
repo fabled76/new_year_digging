@@ -6,14 +6,13 @@ namespace Snowball
     {
         private const float PatrolSpeed = 1.05f;
         private const float FleeSpeed = 2.85f;
-        private const float Clearance = .19f;
+        private const float Clearance = .22f;
         private const float DigRadius = .52f;
         private const float DigReach = .58f;
         private const float DigInterval = .58f;
         private const float Acceleration = 2.8f;
         private const float Braking = 8.5f;
         private const float TurnRate = 225f;
-        private const float SightRange = 4.25f;
         private const float Windup = .55f;
         private const float Cooldown = 9f;
         private const float BallRadius = .095f;
@@ -23,6 +22,8 @@ namespace Snowball
             new(.30f, 0f, 2.45f), new(-2.10f, 0f, .85f), new(-1.75f, 0f, -1.60f)
         };
         private static readonly Vector3 ChestOffset = Vector3.up * .42f;
+        private const float BodyRadius = .22f;
+        private const float StepUp = .14f;
 
         private enum Mode { Patrol, Aim, Stumble, Flee, Rest }
 
@@ -32,6 +33,8 @@ namespace Snowball
         private readonly SnowmanRig rig;
         private readonly Vector3 startPosition;
         private readonly Quaternion startRotation;
+        private readonly RaycastHit[] sweepHits = new RaycastHit[32];
+        private Vector3 patrolOrigin;
         private Vector3 fleeTarget;
         private Vector3 ballVelocity;
         private Mode mode;
@@ -41,6 +44,7 @@ namespace Snowball
         private float digCooldown;
         private float flightTime;
         private float movementSpeed;
+        private float fallSpeed;
         private bool CanBeStruck => mode != Mode.Stumble && rig != null && rig.CanBeStruck;
         internal SnowmanRig Rig => rig;
 
@@ -53,9 +57,10 @@ namespace Snowball
             body.GetPositionAndRotation(out startPosition, out startRotation);
         }
 
-        public void Reset()
+        public void Reset(Transform spawn = null)
         {
-            body.SetPositionAndRotation(startPosition, startRotation);
+            patrolOrigin = spawn != null ? spawn.position : startPosition;
+            body.SetPositionAndRotation(patrolOrigin, spawn != null ? spawn.rotation : startRotation);
             StopBall();
             mode = Mode.Patrol;
             waypoint = 0;
@@ -63,6 +68,7 @@ namespace Snowball
             nextScan = 2.4f;
             digCooldown = 0f;
             movementSpeed = 0f;
+            fallSpeed = 0f;
             rig?.ResetPose();
         }
 
@@ -108,6 +114,7 @@ namespace Snowball
                     }
                     break;
             }
+            Settle(Mathf.Min(delta, .05f));
             if (mode != Mode.Aim)
                 rig?.Roll(body.position - previousPosition, delta);
             return hit;
@@ -157,7 +164,7 @@ namespace Snowball
             if (timeInMode > 0f)
                 return;
 
-            Vector3 destination = startPosition + Route[waypoint];
+            Vector3 destination = patrolOrigin + Route[waypoint];
             if (Vector3.ProjectOnPlane(body.position - destination, Vector3.up).sqrMagnitude < .16f)
             {
                 waypoint = (waypoint + 1) % Route.Length;
@@ -185,8 +192,9 @@ namespace Snowball
             if (timeInMode > 0f)
                 return;
 
-            ballVelocity = (target - ball.position).normalized * 8.5f;
-            flightTime = 1.35f;
+            Vector3 throwOffset = target - ball.position;
+            ballVelocity = throwOffset.normalized * 8.5f;
+            flightTime = Mathf.Max(1.35f, throwOffset.magnitude / 8.5f + .18f);
             BeginFlee(target);
         }
 
@@ -195,7 +203,7 @@ namespace Snowball
             Vector3 away = Vector3.ProjectOnPlane(body.position - target, Vector3.up).normalized;
             if (away.sqrMagnitude < .01f)
                 away = -body.forward;
-            fleeTarget = startPosition + Vector3.ClampMagnitude(body.position - startPosition + away * 3f, 4f);
+            fleeTarget = body.position + away * 3f;
             mode = Mode.Flee;
             timeInMode = 2.3f;
         }
@@ -214,14 +222,13 @@ namespace Snowball
             Vector3 origin = rig != null ? body.position + ChestOffset : body.position;
             Vector3 offset = target - origin;
             float distance = offset.magnitude;
-            if (distance < .5f || distance > SightRange)
+            if (distance < .05f)
                 return false;
             Vector3 direction = offset / distance;
             if (snow.HitsIce(origin, direction, distance) ||
                 snow.FindObstruction(origin, direction, distance, 0f, out _))
                 return false;
-            return !Physics.Raycast(origin, direction, out RaycastHit hit, distance,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider == player;
+            return !snow.RaycastSolid(origin, direction, distance, body, out RaycastHit hit) || hit.collider == player;
         }
 
         private bool StepBall(float delta)
@@ -232,11 +239,16 @@ namespace Snowball
             float step = Mathf.Min(flightTime, delta);
             Vector3 travel = ballVelocity * step;
             flightTime -= step;
-            if (Physics.SphereCast(ball.position, BallRadius, travel.normalized, out RaycastHit hit,
-                travel.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            int count = Physics.SphereCastNonAlloc(ball.position, BallRadius, travel.normalized, sweepHits,
+                travel.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int nearest = -1;
+            for (int i = 0; i < count; i++)
+                if (!IsOwn(sweepHits[i].collider) && (nearest < 0 || sweepHits[i].distance < sweepHits[nearest].distance))
+                    nearest = i;
+            if (nearest >= 0)
             {
                 StopBall();
-                return hit.collider == player;
+                return sweepHits[nearest].collider == player;
             }
             ball.position += travel;
             if (flightTime <= 0f)
@@ -264,10 +276,11 @@ namespace Snowball
             float step = Mathf.Min(offset.magnitude, movementSpeed * dt);
             Vector3 direction = body.forward;
             Vector3 next = position + direction * step;
+            if (TryFloor(next, StepUp + SnowmanRig.RollingRadius, out float floor))
+                next.y = Mathf.Max(next.y, floor + SnowmanRig.RollingRadius);
             if (snow.MovesIntoIce(position, next, Clearance)
                 || snow.MovesIntoIce(position + ChestOffset, next + ChestOffset, Clearance)
-                || snow.HitsIce(position, direction, step + Clearance)
-                || snow.HitsIce(position + ChestOffset, direction, step + Clearance))
+                || Blocked(snow, position, next))
             {
                 movementSpeed = 0f;
                 return false;
@@ -276,27 +289,64 @@ namespace Snowball
             if (!HasClearance(snow, next) && digCooldown <= 0f)
             {
                 Vector3 lower = position + Vector3.up * .13f;
-                snow.Carve(lower, lower + direction * DigReach, DigRadius);
+                snow.CarveFromView(lower, lower + direction * DigReach, DigRadius, lower, body);
                 Vector3 upper = position + ChestOffset;
-                snow.Carve(upper, upper + direction * DigReach, DigRadius);
+                snow.CarveFromView(upper, upper + direction * DigReach, DigRadius, upper, body);
                 digCooldown = DigInterval;
             }
             if (HasClearance(snow, next))
-            {
-                Vector3 probe = next + Vector3.up * .06f;
-                if (snow.FindObstruction(probe, Vector3.down, .53f, 0f, out Vector3 floor))
-                {
-                    Vector3 grounded = next;
-                    grounded.y = Mathf.MoveTowards(next.y, floor.y + SnowmanRig.RollingRadius, dt * 1.4f);
-                    if (HasClearance(snow, grounded))
-                        next = grounded;
-                }
                 body.position = next;
-            }
             else
                 movementSpeed = 0f;
             return true;
         }
+
+        private bool Blocked(SnowVolume snow, Vector3 start, Vector3 end)
+        {
+            Vector3 travel = end - start;
+            int count = Physics.CapsuleCastNonAlloc(start, start + Vector3.up * .52f, BodyRadius,
+                travel.normalized, sweepHits, travel.magnitude + .015f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = sweepHits[i];
+                if (!IsOwn(hit.collider) && !snow.OwnsCollider(hit.collider) && hit.normal.y < .65f)
+                    return true;
+            }
+            return false;
+        }
+
+        private void Settle(float delta)
+        {
+            fallSpeed += -Physics.gravity.y * delta;
+            float drop = fallSpeed * delta;
+            Vector3 position = body.position;
+            if (TryFloor(position, SnowmanRig.RollingRadius + drop + .06f, out float floor))
+            {
+                position.y = floor + SnowmanRig.RollingRadius;
+                fallSpeed = 0f;
+            }
+            else
+                position.y -= drop;
+            body.position = position;
+        }
+
+        private bool TryFloor(Vector3 position, float depth, out float floor)
+        {
+            floor = float.NegativeInfinity;
+            int count = Physics.RaycastNonAlloc(position + Vector3.up * StepUp, Vector3.down, sweepHits,
+                depth + StepUp, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = sweepHits[i];
+                if (!IsOwn(hit.collider) && hit.collider != player && hit.normal.y > .45f)
+                    floor = Mathf.Max(floor, hit.point.y);
+            }
+            return floor > position.y - depth && floor + SnowmanRig.RollingRadius <= position.y + StepUp;
+        }
+
+        private bool IsOwn(Collider collider) => collider.transform.IsChildOf(body) ||
+            collider.transform.IsChildOf(ball);
 
         private static bool HasClearance(SnowVolume snow, Vector3 position) =>
             snow.Sample(position) >= Clearance && snow.Sample(position + ChestOffset) >= Clearance;

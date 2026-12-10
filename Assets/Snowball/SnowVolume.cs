@@ -11,6 +11,7 @@ namespace Snowball
         private const int ChunkSize = 8;
         private const int CachedCells = ChunkSize + 1;
         private const float IsoValue = -0.0001f;
+        private const float FieldBand = Step * 4f;
         private static readonly Vector3Int[] Axes = { Vector3Int.right, Vector3Int.up, new(0, 0, 1) };
 
         private static readonly Vector3Int[] Corners =
@@ -31,6 +32,7 @@ namespace Snowball
         private readonly Mesh[,,] meshes;
         private readonly MeshCollider[,,] colliders;
         private readonly Collider[] nearby = new Collider[48];
+        private readonly RaycastHit[] solidHits = new RaycastHit[48];
         private readonly Collider[] ice;
         private readonly Transform geometry;
         private readonly GameObject root;
@@ -106,15 +108,21 @@ namespace Snowball
             root.SetActive(false);
 
             var boxes = new List<Block>();
+            var hollowBoxes = new List<Block>();
             var solids = new List<Sphere>();
             var voids = new List<Sphere>();
             Bounds? solidBounds = null;
             foreach (BoxCollider collider in geometry.GetComponentsInChildren<BoxCollider>())
             {
-                if (!collider.enabled || collider.transform.IsChildOf(cavities))
+                if (!collider.enabled)
                     continue;
 
                 var shape = new Block(collider);
+                if (collider.transform.IsChildOf(cavities))
+                {
+                    hollowBoxes.Add(shape);
+                    continue;
+                }
                 IncludeSolid(shape.Bounds);
                 boxes.Add(shape);
             }
@@ -148,18 +156,25 @@ namespace Snowball
             field = new float[cells.x + 1, cells.y + 1, cells.z + 1];
             initialField = new float[cells.x + 1, cells.y + 1, cells.z + 1];
 
+            Bounds[] sphereBands = voids.ConvertAll(cavity => ExpandedBand(cavity.Bounds)).ToArray();
+            Bounds[] boxBands = hollowBoxes.ConvertAll(cavity => ExpandedBand(cavity.Bounds)).ToArray();
             for (int z = 0; z <= cells.z; z++)
             for (int y = 0; y <= cells.y; y++)
             for (int x = 0; x <= cells.x; x++)
             {
                 Vector3 position = Position(new Vector3Int(x, y, z));
-                float distance = Step * 4f;
+                float distance = FieldBand;
                 foreach (Block shape in boxes)
                     distance = Mathf.Min(distance, shape.Sample(position));
                 foreach (Sphere shape in solids)
                     distance = Mathf.Min(distance, shape.Sample(position));
-                foreach (Sphere cavity in voids)
-                    distance = Mathf.Max(distance, -cavity.Sample(position));
+                distance = Mathf.Max(distance, -FieldBand);
+                for (int i = 0; i < voids.Count; i++)
+                    if (sphereBands[i].Contains(position))
+                        distance = Mathf.Max(distance, -voids[i].Sample(position));
+                for (int i = 0; i < hollowBoxes.Count; i++)
+                    if (boxBands[i].Contains(position))
+                        distance = Mathf.Max(distance, -hollowBoxes[i].Sample(position));
                 initialField[x, y, z] = distance;
             }
             Reset();
@@ -170,6 +185,12 @@ namespace Snowball
                 combined.Encapsulate(shape);
                 solidBounds = combined;
             }
+        }
+
+        private static Bounds ExpandedBand(Bounds bounds)
+        {
+            bounds.Expand(FieldBand * 2f);
+            return bounds;
         }
 
         public void Reset()
@@ -242,6 +263,39 @@ namespace Snowball
             return FindObstruction(start, direction, iceDistance, clearance, out hit);
         }
 
+        internal bool FindPlayerDig(Ray ray, float reach, float clearance, Transform owner, out Vector3 hit)
+        {
+            if (RaycastSolid(ray.origin, ray.direction, reach, owner, out RaycastHit obstacle))
+            {
+                reach = obstacle.distance;
+                // A margin beside the ray must not select snow hidden by the object.
+                if (!FindObstruction(ray.origin, ray.direction, reach, 0f, out _))
+                {
+                    hit = default;
+                    return false;
+                }
+            }
+            return FindDiggableObstruction(ray.origin, ray.direction, reach, clearance, out hit);
+        }
+
+        internal bool RaycastSolid(Vector3 origin, Vector3 direction, float reach, Transform owner, out RaycastHit nearest)
+        {
+            nearest = default;
+            bool found = false;
+            int count = Physics.RaycastNonAlloc(origin, direction, solidHits, reach, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = solidHits[i];
+                if (OwnsCollider(hit.collider) || (owner != null && hit.transform.IsChildOf(owner)) ||
+                    (found && hit.distance >= nearest.distance))
+                    continue;
+                nearest = hit;
+                found = true;
+            }
+            return found;
+        }
+
         public bool HitsIce(Vector3 start, Vector3 direction, float reach) => IceDistance(start, direction, reach) < reach;
 
         internal bool OwnsCollider(Collider collider) => collider.transform.parent == root.transform;
@@ -273,9 +327,15 @@ namespace Snowball
             return reach;
         }
 
-        public void Carve(Vector3 start, Vector3 end, float radius)
+        public void Carve(Vector3 start, Vector3 end, float radius) =>
+            ApplyCarve(start, end, radius, null, null);
+
+        internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner) =>
+            ApplyCarve(start, end, radius, view, owner);
+
+        private void ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner)
         {
-            CutSnow(start, end, radius, out Vector3Int firstChange, out Vector3Int lastChange);
+            CutSnow(start, end, radius, view, owner, out Vector3Int firstChange, out Vector3Int lastChange);
             if (lastChange.x < 0)
                 return;
 
@@ -294,7 +354,8 @@ namespace Snowball
             }
         }
 
-        private void CutSnow(Vector3 start, Vector3 end, float radius, out Vector3Int firstChange, out Vector3Int lastChange)
+        private void CutSnow(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner,
+            out Vector3Int firstChange, out Vector3Int lastChange)
         {
             Vector3 padding = Vector3.one * radius;
             Vector3Int min = Vector3Int.Max(Vector3Int.zero,
@@ -311,11 +372,20 @@ namespace Snowball
             for (int x = min.x; x <= max.x; x++)
             {
                 Vector3Int index = new(x, y, z);
-                Vector3 offset = Position(index) - start;
+                Vector3 point = Position(index);
+                Vector3 offset = point - start;
                 float along = Mathf.Clamp01(Vector3.Dot(offset, segment) * inverseLengthSquared);
                 float clearance = radius - (offset - segment * along).magnitude;
                 if (clearance < -Step || clearance <= field[x, y, z])
                     continue;
+
+                if (view.HasValue)
+                {
+                    Vector3 ray = point - view.Value;
+                    float distance = ray.magnitude;
+                    if (distance > .01f && RaycastSolid(view.Value, ray / distance, distance, owner, out _))
+                        continue;
+                }
 
                 field[x, y, z] = clearance;
                 firstChange = Vector3Int.Min(firstChange, index);
