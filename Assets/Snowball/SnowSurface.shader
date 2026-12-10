@@ -1,5 +1,11 @@
 Shader "Snowball/Packed Snow"
 {
+    Properties
+    {
+        [HideInInspector] _Cull("Cull", Float) = 2
+        _ShellRadius("Shell Radius", Float) = 15.5
+    }
+
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
@@ -9,13 +15,22 @@ Shader "Snowball/Packed Snow"
             Tags { "LightMode" = "UniversalForwardOnly" }
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma require derivatives
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _ShellRadius;
+            CBUFFER_END
 
             struct Attributes
             {
@@ -29,6 +44,9 @@ Shader "Snowball/Packed Snow"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 half fogFactor : TEXCOORD3;
+                #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                    half3 localLighting : TEXCOORD4;
+                #endif
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
                     float4 shadowCoord : TEXCOORD2;
                 #endif
@@ -41,6 +59,9 @@ Shader "Snowball/Packed Snow"
                 output.positionWS = position.positionWS;
                 output.positionCS = position.positionCS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                    output.localLighting = VertexLighting(output.positionWS, output.normalWS);
+                #endif
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
                     output.shadowCoord = GetShadowCoord(position);
                 #endif
@@ -68,6 +89,12 @@ Shader "Snowball/Packed Snow"
                 return lerp(lerp(row.x, row.y, t.y), lerp(row.z, row.w, t.y), t.z);
             }
 
+            half3 SnowLight(Light light, float3 normal)
+            {
+                half facing = saturate(dot(normal, light.direction));
+                return light.color * facing * light.distanceAttenuation * light.shadowAttenuation;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 p = input.positionWS;
@@ -75,7 +102,7 @@ Shader "Snowball/Packed Snow"
                 float3 face = cross(ddy(p), ddx(p));
                 float3 n = dot(face, face) > 1e-20 ? normalize(face) : normalize(input.normalWS);
                 n *= dot(n, input.normalWS) < 0.0 ? -1.0 : 1.0;
-                float exterior = smoothstep(12.4, 13.15, length(p))
+                float exterior = smoothstep(_ShellRadius - 2.4, _ShellRadius - 1.65, length(p))
                     * saturate(0.5 + dot(normalize(input.normalWS), normalize(p)));
                 float4 shadowCoord = 0;
                 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
@@ -86,7 +113,29 @@ Shader "Snowball/Packed Snow"
                 Light key = GetMainLight(shadowCoord);
                 float direct = saturate(dot(n, key.direction)) * key.shadowAttenuation;
                 direct = floor(direct * 9.0 + 0.5) / 9.0;
-                half3 lighting = max(SampleSH(n), half3(0.26, 0.32, 0.43)) + key.color * direct * 0.46;
+                InputData inputData = (InputData)0;
+                inputData.positionWS = p;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
+                half3 localLighting = 0;
+                #if defined(_ADDITIONAL_LIGHTS)
+                    const half4 shadowMask = half4(1, 1, 1, 1);
+                    #if USE_CLUSTER_LIGHT_LOOP
+                        UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
+                        {
+                            localLighting += SnowLight(GetAdditionalLight(lightIndex, p, shadowMask), n);
+                        }
+                    #endif
+                    uint lightCount = GetAdditionalLightsCount();
+                    LIGHT_LOOP_BEGIN(lightCount)
+                        localLighting += SnowLight(GetAdditionalLight(lightIndex, p, shadowMask), n);
+                    LIGHT_LOOP_END
+                #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
+                    localLighting = input.localLighting;
+                #endif
+                half3 ambient = max(SampleSH(n), half3(0.23, 0.29, 0.39));
+                half3 lighting = ambient * ao.indirectAmbientOcclusion
+                    + (key.color * direct * 0.46 + localLighting * 0.46) * ao.directAmbientOcclusion;
 
                 float3 texel = floor(p * 14.0);
                 float patches = Noise((texel + 0.5) * 0.16);
@@ -98,5 +147,9 @@ Shader "Snowball/Packed Snow"
             }
             ENDHLSL
         }
+
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/DepthNormals"
     }
 }
