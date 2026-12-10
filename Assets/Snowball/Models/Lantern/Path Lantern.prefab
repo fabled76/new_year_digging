@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1552837352839774361}
   - component: {fileID: 6087809393881004021}
   - component: {fileID: 7864951218396316547}
+  - component: {fileID: 2652562063904371231}
   m_Layer: 0
   m_Name: Path Lantern
   m_TagString: Untagged
@@ -77,6 +78,28 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.29, y: 0.42, z: 0.29}
   m_Center: {x: 0, y: 0.61, z: 0}
+--- !u!95 &2652562063904371231
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3668179663446594988}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: cbfa6c23dc75b6848bc9f890c4115286, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &7866917662041930943
 GameObject:
   m_ObjectHideFlags: 0
