@@ -214,6 +214,7 @@ namespace Snowball
         public bool TreeAttacked => result == Result.Midnight;
         public bool IsDefeated => result == Result.Defeated;
         public int Health { get; private set; }
+        internal bool IsPlayerCollider(Collider collider) => collider == controller;
         internal bool CanStealToy => TryGetTheftTarget(out _);
         internal bool HasStolenToy => stolenToy != null;
         public bool IsCarrying => System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null) >= 0;

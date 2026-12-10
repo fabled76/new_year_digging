@@ -15,6 +15,10 @@ namespace Snowball
         private const float SearchTime = 5.5f;
         private const float AttackRange = 1.42f;
         private const float AttackHeight = .85f;
+        private const float SwingReach = 1.90f;
+        private const float SwingHeight = 1.08f;
+        private const float SwingHalfAngle = 62f;
+        private const float ChestHeight = .86f;
         private const float RetreatTime = 4.5f;
         private const float RecoveryTime = .85f;
         private const float TimeBetweenAttacks = 2.8f;
@@ -151,7 +155,7 @@ namespace Snowball
             bool seesHead = withinSight && state != State.Buried && HasClearView(snow, headTarget, sightRange);
             bool canSee = seesHead || (withinSight && HasClearView(snow, player.center, sightRange));
             bool inAttackRange = flat.sqrMagnitude <= AttackRange * AttackRange &&
-                Mathf.Abs(offset.y - .86f) <= AttackHeight;
+                Mathf.Abs(offset.y - ChestHeight) <= AttackHeight;
             hasGazeTarget = canSee && state != State.Buried;
             gazeTarget = seesHead ? headTarget : player.center;
             sightGrace = canSee ? SearchTime : Mathf.Max(0f, sightGrace - delta);
@@ -229,9 +233,7 @@ namespace Snowball
                     if (!acted && timeInState >= clipTime * .44f)
                     {
                         acted = true;
-                        if (canSee && inAttackRange &&
-                            HasClearView(snow, player.center, AttackRange + .4f) &&
-                            Vector3.Angle(transform.forward, flat) <= 52f)
+                        if (CanLandSwing(snow, run, player.center, flat))
                             run.ReceiveNutcrackerHit();
                     }
                     if (state == State.Attack && timeInState >= clipTime)
@@ -398,9 +400,25 @@ namespace Snowball
             return false;
         }
 
+        private bool CanLandSwing(SnowVolume snow, SnowballRun run, Vector3 target, Vector3 flat)
+        {
+            Vector3 chest = transform.position + Vector3.up * ChestHeight;
+            Vector3 offset = target - chest;
+            if (flat.sqrMagnitude > SwingReach * SwingReach || Mathf.Abs(offset.y) > SwingHeight ||
+                Vector3.Angle(transform.forward, flat) > SwingHalfAngle)
+                return false;
+
+            float distance = offset.magnitude;
+            if (!HasClearView(snow, target, distance))
+                return false;
+
+            return !snow.RaycastSolid(chest, offset.normalized, distance, transform, out RaycastHit hit) ||
+                run.IsPlayerCollider(hit.collider);
+        }
+
         private bool HasClearView(SnowVolume snow, Vector3 target, float reach = AlertRange)
         {
-            Vector3 chest = transform.position + Vector3.up * .86f;
+            Vector3 chest = transform.position + Vector3.up * ChestHeight;
             Vector3 offset = target - chest;
             float distance = offset.magnitude;
             if (distance > reach)
