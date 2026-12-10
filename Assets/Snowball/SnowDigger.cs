@@ -42,6 +42,7 @@ namespace Snowball
         private float flightTime;
         private float movementSpeed;
         private bool CanBeStruck => mode != Mode.Stumble && rig != null && rig.CanBeStruck;
+        internal SnowmanRig Rig => rig;
 
         public SnowDigger(Transform body, Transform ball, CharacterController player)
         {

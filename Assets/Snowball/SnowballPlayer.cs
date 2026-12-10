@@ -25,9 +25,11 @@ namespace Snowball
         [SerializeField] private Transform[] additionalOrnaments = System.Array.Empty<Transform>();
         [SerializeField] private Transform ornamentSocket;
         [SerializeField] private Transform[] additionalOrnamentSockets = System.Array.Empty<Transform>();
+        [SerializeField] private GiftBox[] gifts = System.Array.Empty<GiftBox>();
         [SerializeField] private Animator treeAnimator;
         [SerializeField] private Transform enemy;
         [SerializeField] private Transform enemySnowball;
+        [SerializeField] private Nutcracker nutcracker;
         [SerializeField] private Rigidbody droppedShovel;
         [SerializeField] private Rigidbody[] sceneProps = System.Array.Empty<Rigidbody>();
         [SerializeField] private Collider[] iceFoundations = System.Array.Empty<Collider>();
@@ -72,7 +74,8 @@ namespace Snowball
             propStarts = System.Array.ConvertAll(sceneProps, body => body != null ? new Pose(body.position, body.rotation) : default);
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations);
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
-                additionalOrnamentSockets, treeAnimator, enemy, enemySnowball, motor.GetComponent<CharacterController>(), droppedShovel);
+                additionalOrnamentSockets, treeAnimator, enemy, enemySnowball, motor.GetComponent<CharacterController>(),
+                droppedShovel, nutcracker, gifts);
             ResetPlayer();
             SetCursor(true);
         }
@@ -161,6 +164,8 @@ namespace Snowball
 
             if (keyboard.eKey.wasPressedThisFrame)
                 run.Interact();
+            if (keyboard.bKey.wasPressedThisFrame)
+                run.RemoveBucket();
 
             run.Tick(Time.deltaTime);
             if (run.TreeAttacked)

@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,12 +8,15 @@ namespace Snowball
     [DisallowMultipleComponent]
     public sealed class SnowballHud : MonoBehaviour
     {
+        private const float SlotHeightIncrease = 30f;
+        private const float SlotIconSize = 40f;
         private static readonly Color32 DigColor = new(238, 193, 139, 255);
         private static readonly Color32 ReticleColor = new(244, 237, 222, 230);
         private static readonly Color32 WarningColor = new(255, 138, 105, 255);
 
         [SerializeField] private TMP_Text clock;
         [SerializeField] private TMP_Text ornaments;
+        [SerializeField] private PsxHealthMonitor health;
         [SerializeField] private RectTransform radar;
         [SerializeField] private RectTransform arrow;
         [SerializeField] private TMP_Text radarTarget;
@@ -32,11 +36,27 @@ namespace Snowball
 
         private int displayedClockMinutes = -1;
         private int displayedOrnaments = -1;
+        private int displayedHealth = -1;
         private int dropHintSlot = -1;
         private float dropHintUntil;
         private Vector2 arrowRestPosition;
+        private Image[] slotIcons;
+        private Sprite[] itemIcons;
 
-        private void Awake() => arrowRestPosition = arrow.anchoredPosition;
+        private void Awake()
+        {
+            arrowRestPosition = arrow.anchoredPosition;
+            if (slots.Length > 0)
+                radar.anchoredPosition += Vector2.up * SlotHeightIncrease;
+
+            itemIcons = Resources.LoadAll<Sprite>("Inventory Icons");
+            slotIcons = new Image[slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slotIcons[i] = CreateSlotIcon(slots[i].rectTransform, slotItems[i].rectTransform);
+                UpdateSlotIcon(i, slotItems[i].text);
+            }
+        }
 
         internal void ShowDropHint(int slot)
         {
@@ -62,6 +82,12 @@ namespace Snowball
                 ornaments.SetText("{0}/{1}", displayedOrnaments, run.Quota);
             }
 
+            if (health != null && displayedHealth != run.Health)
+            {
+                displayedHealth = run.Health;
+                health.SetHealth(displayedHealth, SnowballRun.MaxHealth);
+            }
+
             UpdateRadar(run, view, Time.unscaledTime);
             UpdateHotbar(run);
             if (!captured || run.IsOver || run.ActiveSlot != dropHintSlot ||
@@ -84,7 +110,7 @@ namespace Snowball
 
             resultTitle.text = run.HasWon ? "YOU SURVIVED" : "GAME OVER";
             resultTitle.color = run.HasWon ? DigColor : WarningColor;
-            resultDetail.text = run.HasWon ? "TREE DECORATED" : "THE TREE WOKE UP";
+            resultDetail.text = run.HasWon ? "TREE DECORATED" : run.IsDefeated ? "OUT OF HEALTH" : "THE TREE WOKE UP";
         }
 
         private void UpdateHotbar(SnowballRun run)
@@ -96,8 +122,51 @@ namespace Snowball
                     slots[i].sprite = frame;
                 string item = run.SlotName(i);
                 if (slotItems[i].text != item)
+                {
                     slotItems[i].text = item;
+                    UpdateSlotIcon(i, item);
+                }
             }
+        }
+
+        private static Image CreateSlotIcon(RectTransform slot, RectTransform label)
+        {
+            float halfIncrease = SlotHeightIncrease * 0.5f;
+            slot.sizeDelta += Vector2.up * SlotHeightIncrease;
+            slot.anchoredPosition += Vector2.up * halfIncrease;
+            label.anchoredPosition = new Vector2(label.anchoredPosition.x, -27f);
+            if (slot.Find("Key") is RectTransform key)
+                key.anchoredPosition += Vector2.up * halfIncrease;
+
+            var icon = new GameObject("Item Icon", typeof(RectTransform), typeof(UnityEngine.UI.Image))
+                .GetComponent<UnityEngine.UI.Image>();
+            icon.gameObject.layer = slot.gameObject.layer;
+            icon.rectTransform.SetParent(slot, false);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = Vector2.one * 0.5f;
+            icon.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            icon.rectTransform.sizeDelta = Vector2.one * SlotIconSize;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            return icon;
+        }
+
+        private void UpdateSlotIcon(int slot, string item)
+        {
+            Sprite icon = null;
+            if (!string.IsNullOrEmpty(item))
+            {
+                foreach (Sprite candidate in itemIcons)
+                {
+                    if (!string.Equals(candidate.name, item, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    icon = candidate;
+                    break;
+                }
+            }
+
+            slotIcons[slot].sprite = icon;
+            slotIcons[slot].enabled = icon != null;
         }
 
         private void UpdateRadar(SnowballRun run, Transform view, float animationTime)

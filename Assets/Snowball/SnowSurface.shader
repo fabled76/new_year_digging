@@ -6,13 +6,16 @@ Shader "Snowball/Packed Snow"
         Pass
         {
             Name "Snow Surface"
-            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Tags { "LightMode" = "UniversalForwardOnly" }
 
             HLSLPROGRAM
             #pragma require derivatives
             #pragma vertex Vert
             #pragma fragment Frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes
             {
@@ -25,14 +28,23 @@ Shader "Snowball/Packed Snow"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
+                half fogFactor : TEXCOORD3;
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                    float4 shadowCoord : TEXCOORD2;
+                #endif
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
+                output.positionWS = position.positionWS;
+                output.positionCS = position.positionCS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                    output.shadowCoord = GetShadowCoord(position);
+                #endif
+                output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 return output;
             }
 
@@ -63,22 +75,26 @@ Shader "Snowball/Packed Snow"
                 float3 face = cross(ddy(p), ddx(p));
                 float3 n = dot(face, face) > 1e-20 ? normalize(face) : normalize(input.normalWS);
                 n *= dot(n, input.normalWS) < 0.0 ? -1.0 : 1.0;
-                float3 toEye = GetCameraPositionWS() - p;
-                float distanceToEye = length(toEye);
-                float overhead = 0.5 + 0.5 * dot(n, normalize(float3(-0.48, 0.78, 0.40)));
                 float exterior = smoothstep(12.4, 13.15, length(p))
                     * saturate(0.5 + dot(normalize(input.normalWS), normalize(p)));
-                float lamp = rcp(1.0 + 0.11 * distanceToEye * distanceToEye);
-                float shade = lerp(0.18 + 0.47 * overhead + 0.29 * lamp, 0.32 + 0.68 * overhead, exterior);
-                shade = floor(shade * 13.0 + 0.5) / 13.0;
+                float4 shadowCoord = 0;
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                    shadowCoord = input.shadowCoord;
+                #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+                    shadowCoord = TransformWorldToShadowCoord(p);
+                #endif
+                Light key = GetMainLight(shadowCoord);
+                float direct = saturate(dot(n, key.direction)) * key.shadowAttenuation;
+                direct = floor(direct * 9.0 + 0.5) / 9.0;
+                half3 lighting = max(SampleSH(n), half3(0.26, 0.32, 0.43)) + key.color * direct * 0.46;
 
                 float3 texel = floor(p * 14.0);
                 float patches = Noise((texel + 0.5) * 0.16);
-                float grain = (Hash(texel) - 0.5) * saturate(1.25 - distanceToEye * 0.16);
+                float grain = Hash(texel) - 0.5;
                 float snow = floor(saturate(0.28 + 0.62 * patches + 0.17 * grain) * 7.0) / 7.0;
                 float3 albedo = lerp(float3(0.41, 0.50, 0.64), float3(0.82, 0.89, 0.95), snow);
                 albedo = lerp(albedo, float3(0.77, 0.84, 0.90), exterior * 0.45);
-                return half4(albedo * shade, 1.0);
+                return half4(MixFog(albedo * lighting, input.fogFactor), 1.0);
             }
             ENDHLSL
         }

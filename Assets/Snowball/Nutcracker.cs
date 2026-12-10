@@ -1,0 +1,582 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Snowball
+{
+    [RequireComponent(typeof(CharacterController))]
+    [DisallowMultipleComponent]
+    internal sealed class Nutcracker : MonoBehaviour
+    {
+        private const float AlertRange = 4.8f;
+        private const float PursuitRange = 6.8f;
+        private const float HearingLeash = 10.5f;
+        private const float BreachHearingRange = 2.4f;
+        private const float SearchTime = 5.5f;
+        private const float AttackRange = 1.42f;
+        private const float AttackHeight = .85f;
+        private const float RetreatTime = 4.5f;
+        private const float RecoveryTime = .85f;
+        private const float TimeBetweenAttacks = 2.8f;
+        private const float AttackDelayAfterEating = 3.8f;
+        private const float TurnRate = 450f;
+        private const float ChaseSpeed = 2.25f;
+        private const float WalkProbe = .40f;
+        private enum State { Buried, WindUp, Guard, Attack, Grab, Retreat, Bite, Recover }
+
+        [SerializeField] private Animator animator;
+        [SerializeField] private Transform grip;
+        [SerializeField] private Transform mouth;
+        [SerializeField] private Transform carrySocket;
+        [SerializeField] private Transform lure;
+
+        private CharacterController body;
+        private NutcrackerMovement motion;
+        private Pose home;
+        private State state;
+        private string currentClip;
+        private float timeInState;
+        private float clipTime;
+        private float nextEscapeAttempt;
+        private float attackCooldown;
+        private float sightGrace;
+        private Vector3 lastSeenPosition;
+        private Vector3 steeringHeading;
+        private Vector3 blockedHeading;
+        private float steeringHold;
+        private float blockedFor;
+        private float blockedCooldown;
+        private int bypassSide;
+        private float bypassCommit;
+        private readonly List<Vector3> walkingRoute = new();
+        private int walkingWaypoint;
+        private Vector3 routeTarget;
+        private float routeBestDistance;
+        private float timeWithoutProgress;
+        private bool acted;
+        private Vector3 retreatDirection;
+        private Transform leftPupil;
+        private Transform rightPupil;
+        private Transform face;
+        private Vector3 leftPupilRest;
+        private Vector3 rightPupilRest;
+        private Vector3 faceRight;
+        private Vector3 faceUp;
+        private Vector3 faceForward;
+        private Vector3 gazeTarget;
+        private bool hasGazeTarget;
+        private Vector2 pupilShift;
+
+        internal Transform Lure => lure;
+
+        private void Awake()
+        {
+            body = GetComponent<CharacterController>();
+            motion = new NutcrackerMovement(body);
+            home = new Pose(transform.position, transform.rotation);
+            FindPupils();
+        }
+
+        private void FindPupils()
+        {
+            if (animator == null)
+                return;
+
+            foreach (Transform bone in animator.GetComponentsInChildren<Transform>(true))
+            {
+                if (bone.name == "Pupil.L")
+                    leftPupil = bone;
+                else if (bone.name == "Pupil.R")
+                    rightPupil = bone;
+            }
+            if (leftPupil == null || rightPupil == null || leftPupil.parent != rightPupil.parent)
+                return;
+
+            face = leftPupil.parent;
+            leftPupilRest = leftPupil.localPosition;
+            rightPupilRest = rightPupil.localPosition;
+            faceRight = (rightPupilRest - leftPupilRest).normalized;
+            faceUp = Vector3.ProjectOnPlane(face.InverseTransformDirection(transform.up), faceRight).normalized;
+            faceForward = Vector3.Cross(faceRight, faceUp);
+            if (Vector3.Dot(faceForward, face.InverseTransformDirection(transform.forward)) < 0f)
+                faceForward = -faceForward;
+        }
+
+        internal void ResetEncounter()
+        {
+            body.enabled = false;
+            transform.SetPositionAndRotation(home.position, home.rotation);
+            motion.Reset();
+            nextEscapeAttempt = 0f;
+            attackCooldown = 0f;
+            sightGrace = 0f;
+            lastSeenPosition = home.position;
+            steeringHold = 0f;
+            blockedFor = 0f;
+            blockedCooldown = 0f;
+            bypassSide = 1;
+            bypassCommit = 0f;
+            walkingRoute.Clear();
+            timeWithoutProgress = 0f;
+            routeBestDistance = float.PositiveInfinity;
+            currentClip = null;
+            hasGazeTarget = false;
+            pupilShift = Vector2.zero;
+            PlacePupils();
+            Enter(State.Buried, "Idle");
+        }
+
+        internal void Stop()
+        {
+            hasGazeTarget = false;
+            Enter(State.Recover, "Idle");
+        }
+
+        internal void Tick(SnowVolume snow, Bounds player, SnowballRun run, float delta)
+        {
+            float step = Mathf.Min(delta, .05f);
+            attackCooldown = Mathf.Max(0f, attackCooldown - delta);
+            Vector3 offset = player.center - transform.position;
+            Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float sightRange = state == State.Buried ? AlertRange : PursuitRange;
+            Vector3 headTarget = player.center + Vector3.up * (.65f * player.extents.y);
+            bool withinSight = offset.sqrMagnitude < sightRange * sightRange;
+            bool seesHead = withinSight && state != State.Buried && HasClearView(snow, headTarget, sightRange);
+            bool canSee = seesHead || (withinSight && HasClearView(snow, player.center, sightRange));
+            bool inAttackRange = flat.sqrMagnitude <= AttackRange * AttackRange &&
+                Mathf.Abs(offset.y - .86f) <= AttackHeight;
+            hasGazeTarget = canSee && state != State.Buried;
+            gazeTarget = seesHead ? headTarget : player.center;
+            sightGrace = canSee ? SearchTime : Mathf.Max(0f, sightGrace - delta);
+            if (canSee)
+                lastSeenPosition = player.center;
+            if (motion.IsTraversing || TryEscapePit(snow, step))
+            {
+                StepMotion(snow, run, Vector3.zero, step);
+                return;
+            }
+
+            timeInState += delta;
+            Vector3 movement = Vector3.zero;
+            switch (state)
+            {
+                case State.Buried:
+                    if (canSee)
+                    {
+                        body.enabled = true;
+                        Turn(flat, 1f);
+                        Enter(State.WindUp, "WindUp", 1.35f);
+                    }
+                    return;
+                case State.WindUp:
+                    Turn(flat, step);
+                    if (timeInState >= clipTime)
+                        Enter(State.Guard, "Idle");
+                    break;
+                case State.Guard:
+                    if (canSee && inAttackRange &&
+                        HasClearView(snow, player.center, AttackRange + .4f))
+                    {
+                        Turn(flat, step);
+                        if (attackCooldown <= 0f && Vector3.Angle(transform.forward, flat) <= 24f)
+                            Enter(State.Attack, "Attack");
+                    }
+                    else
+                    {
+                        bool closeBehindSnow = !canSee && flat.sqrMagnitude < BreachHearingRange * BreachHearingRange &&
+                            (transform.position - home.position).sqrMagnitude < HearingLeash * HearingLeash &&
+                            motion.CanBreakThinSnow(snow, flat.normalized);
+                        if (canSee || closeBehindSnow || sightGrace > 0f)
+                        {
+                            Vector3 target = canSee || closeBehindSnow ? player.center : lastSeenPosition;
+                            Vector3 heading = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
+                            Vector3 targetFeet = target - Vector3.up * player.extents.y;
+                            if (TryFollowWalkingRoute(snow, targetFeet, step, out movement))
+                                break;
+
+                            if (motion.TryFollowDrop(snow, targetFeet, out Vector3 approach) ||
+                                motion.TryReachRaisedFloor(snow, targetFeet, out approach))
+                            {
+                                if (motion.IsTraversing)
+                                {
+                                    steeringHold = 0f;
+                                    blockedFor = 0f;
+                                    blockedCooldown = 0f;
+                                }
+                                else if (approach.sqrMagnitude > .0036f)
+                                    movement = ChooseStep(snow, approach, ChaseSpeed, step);
+                            }
+                            else if (heading.sqrMagnitude > .12f)
+                                movement = ChooseStep(snow, heading, ChaseSpeed, step);
+                        }
+                    }
+                    break;
+                case State.Attack:
+                    if (timeInState < clipTime * .15f)
+                        Turn(flat, step);
+                    if (!acted && timeInState >= clipTime * .44f)
+                    {
+                        acted = true;
+                        if (canSee && inAttackRange &&
+                            HasClearView(snow, player.center, AttackRange + .4f) &&
+                            Vector3.Angle(transform.forward, flat) <= 52f)
+                            run.ReceiveNutcrackerHit();
+                    }
+                    if (state == State.Attack && timeInState >= clipTime)
+                        Enter(run.CanStealToy ? State.Grab : State.Recover, run.CanStealToy ? "Grab" : "Idle");
+                    break;
+                case State.Grab:
+                    if (run.TryGetTheftTarget(out Vector3 toy))
+                        Turn(toy - transform.position, step);
+                    if (!acted && timeInState >= clipTime * .42f)
+                    {
+                        acted = true;
+                        if (run.TryGetTheftTarget(out toy) && HasClearView(snow, toy, 2.5f))
+                            run.StealToy(carrySocket);
+                    }
+                    if (timeInState >= clipTime)
+                    {
+                        retreatDirection = flat.sqrMagnitude > .01f ? -flat.normalized : -transform.forward;
+                        Enter(run.HasStolenToy ? State.Retreat : State.Recover, run.HasStolenToy ? "Walk" : "Idle");
+                    }
+                    break;
+                case State.Retreat:
+                    if (!run.HasStolenToy)
+                        Enter(State.Recover, "Idle");
+                    else if (timeInState >= RetreatTime)
+                        Enter(State.Bite, "Bite");
+                    else
+                        movement = ChooseStep(snow, retreatDirection, 1.42f, step);
+                    break;
+                case State.Bite:
+                    if (!acted && timeInState >= clipTime * .24f)
+                    {
+                        acted = true;
+                        run.ConsumeStolenToy();
+                    }
+                    if (timeInState >= clipTime)
+                        Enter(State.Recover, "Idle");
+                    break;
+                case State.Recover:
+                    if (timeInState >= RecoveryTime)
+                        Enter(State.Guard, "Idle");
+                    break;
+            }
+
+            StepMotion(snow, run, movement, step);
+        }
+
+        private void StepMotion(SnowVolume snow, SnowballRun run, Vector3 movement, float delta)
+        {
+            bool traversing = motion.IsTraversing;
+            if (traversing)
+            {
+                Turn(motion.JumpHeading, delta);
+                string clip = motion.Animation;
+                if (currentClip != clip)
+                {
+                    AnimationClip animation = Array.Find(animator.runtimeAnimatorController.animationClips, entry => entry.name == clip);
+                    Play(clip, animation == null ? 1f : animation.length / Mathf.Max(.12f, motion.AnimationTime));
+                }
+            }
+            Vector3 positionBefore = transform.position;
+            motion.Step(snow, movement, delta);
+            Vector3 planar = Vector3.ProjectOnPlane(transform.position - positionBefore, Vector3.up);
+            FollowProgress(movement, planar, delta);
+            if (motion.FellIntoPit)
+            {
+                run.DropStolenToy();
+                steeringHold = 0f;
+                bypassCommit = 0f;
+                walkingRoute.Clear();
+                timeWithoutProgress = 0f;
+                Enter(State.Guard, "Idle");
+            }
+            else if (traversing && !motion.IsTraversing)
+                Play("Idle");
+            else if (!motion.IsTraversing && (state == State.Guard || state == State.Retreat))
+                Play(planar.sqrMagnitude > .000004f ? "Walk" : "Idle");
+        }
+
+        private void FollowProgress(Vector3 attempted, Vector3 actual, float delta)
+        {
+            if (attempted.sqrMagnitude < .00001f || Vector3.Dot(actual, attempted) >= attempted.sqrMagnitude * .24f)
+            {
+                blockedFor = Mathf.Max(0f, blockedFor - delta * 2f);
+                return;
+            }
+
+            blockedFor += delta;
+            if (blockedFor >= (motion.ShovingProp ? .78f : .45f))
+            {
+                blockedHeading = attempted.normalized;
+                blockedCooldown = .90f;
+                steeringHold = 0f;
+                blockedFor = 0f;
+                if (bypassCommit <= 0f)
+                    bypassSide = -bypassSide;
+            }
+        }
+
+        private bool TryEscapePit(SnowVolume snow, float delta)
+        {
+            if (!motion.NeedsEscape || !motion.CanPlan)
+                return false;
+            nextEscapeAttempt -= delta;
+            if (nextEscapeAttempt > 0f)
+                return false;
+
+            nextEscapeAttempt = .24f;
+            Vector3 direction = motion.EscapeDirection(transform.forward);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 side = Quaternion.Euler(0f, i * 45f, 0f) * direction;
+                if (!motion.TryJump(snow, side, true))
+                    continue;
+
+                Turn(side, 1f);
+                return true;
+            }
+            return false;
+        }
+
+        private bool TryFollowWalkingRoute(SnowVolume snow, Vector3 target, float delta, out Vector3 movement)
+        {
+            movement = Vector3.zero;
+            float distance = Vector3.Distance(transform.position, target);
+            if ((target - routeTarget).sqrMagnitude > .81f || distance < routeBestDistance - .45f)
+            {
+                if ((target - routeTarget).sqrMagnitude > .81f)
+                    walkingRoute.Clear();
+                routeTarget = target;
+                routeBestDistance = distance;
+                timeWithoutProgress = 0f;
+            }
+
+            if (walkingRoute.Count == 0)
+            {
+                timeWithoutProgress += delta;
+                if (timeWithoutProgress < 1.1f)
+                    return false;
+
+                timeWithoutProgress = 0f;
+                walkingWaypoint = 0;
+                if (!motion.FindWalkingRoute(snow, target, walkingRoute))
+                    return false;
+            }
+
+            Vector3 direction = Vector3.ProjectOnPlane(walkingRoute[walkingWaypoint] - transform.position, Vector3.up);
+            if (direction.sqrMagnitude < .05f)
+            {
+                walkingWaypoint++;
+                if (walkingWaypoint == walkingRoute.Count)
+                {
+                    walkingRoute.Clear();
+                    return false;
+                }
+                direction = Vector3.ProjectOnPlane(walkingRoute[walkingWaypoint] - transform.position, Vector3.up);
+            }
+
+            if (TryWalk(snow, direction.normalized))
+            {
+                movement = Walk(direction.normalized, ChaseSpeed, delta);
+                return true;
+            }
+            walkingRoute.Clear();
+            return false;
+        }
+
+        private bool HasClearView(SnowVolume snow, Vector3 target, float reach = AlertRange)
+        {
+            Vector3 chest = transform.position + Vector3.up * .86f;
+            Vector3 offset = target - chest;
+            float distance = offset.magnitude;
+            if (distance > reach)
+                return false;
+            Vector3 direction = offset.normalized;
+            return !snow.HitsIce(chest, direction, distance) &&
+                !snow.FindObstruction(chest, direction, distance, .055f, out _);
+        }
+
+        private Vector3 ChooseStep(SnowVolume snow, Vector3 direction, float speed, float delta)
+        {
+            Vector3 heading = direction.normalized;
+            steeringHold -= delta;
+            blockedCooldown -= delta;
+            bypassCommit -= delta;
+            // Leaving a recess can require taking a few steps away from the target.
+            if (steeringHold > 0f && TryWalk(snow, steeringHeading))
+                return Walk(steeringHeading, speed, delta);
+
+            steeringHold = 0f;
+            if (TryWalk(snow, heading))
+                return Walk(heading, speed, delta);
+
+            if (IsRecentlyBlocked(heading) && motion.TryHopOverSnow(snow, heading))
+                return Vector3.zero;
+
+            if (!IsRecentlyBlocked(heading) &&
+                motion.TryJump(snow, heading, motion.HasFooting(snow, transform.position + heading * WalkProbe)))
+            {
+                Turn(heading, delta);
+                return Vector3.zero;
+            }
+
+            if (motion.WalkBlockedBySolid(snow, heading, WalkProbe, out Vector3 wallNormal))
+            {
+                Vector3 tangent = Vector3.Cross(Vector3.up, wallNormal) * bypassSide;
+                if (!TryWalk(snow, tangent))
+                {
+                    tangent = -tangent;
+                    if (bypassCommit <= 0f && TryWalk(snow, tangent))
+                        bypassSide = -bypassSide;
+                    else
+                        tangent = Vector3.zero;
+                }
+                if (tangent.sqrMagnitude > .5f)
+                {
+                    return WalkAround(tangent, speed, delta);
+                }
+            }
+
+            int sides = bypassCommit > 0f ? 1 : 2;
+            for (int candidateSide = 0; candidateSide < sides; candidateSide++)
+            {
+                int side = candidateSide == 0 ? bypassSide : -bypassSide;
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = (35f + i * 31f) * side;
+                    Vector3 candidate = Quaternion.Euler(0f, angle, 0f) * heading;
+                    if ((bypassCommit > 0f && Vector3.Dot(candidate, steeringHeading) < -.15f) ||
+                        !TryWalk(snow, candidate))
+                        continue;
+
+                    bypassSide = side;
+                    return WalkAround(candidate, speed, delta);
+                }
+            }
+            return Vector3.zero;
+        }
+
+        private Vector3 WalkAround(Vector3 direction, float speed, float delta)
+        {
+            steeringHeading = direction;
+            steeringHold = .74f;
+            if (bypassCommit <= 0f)
+                bypassCommit = 1.8f;
+            return Walk(direction, speed, delta);
+        }
+
+        private bool TryWalk(SnowVolume snow, Vector3 direction)
+        {
+            if (direction.sqrMagnitude < .01f || IsRecentlyBlocked(direction) ||
+                motion.WalkBlockedBySolid(snow, direction, WalkProbe, out _))
+                return false;
+
+            Vector3 feet = transform.position;
+            Vector3 next = feet + direction * WalkProbe;
+            if (snow.MovesIntoIce(feet + Vector3.up * .62f, next + Vector3.up * .62f, body.radius))
+                return false;
+
+            bool hasRoom = motion.WalkClearance(snow, next);
+            bool squeezing = !hasRoom && motion.CanBreakThinSnow(snow, direction);
+            if ((!hasRoom && !squeezing) || (motion.CanPlan && !motion.HasFooting(snow, next) &&
+                !(squeezing && motion.HasFooting(snow, feet + direction * .13f))))
+                return false;
+
+            if (squeezing)
+                motion.MakeWalkingRoom(snow, direction);
+            return true;
+        }
+
+        private bool IsRecentlyBlocked(Vector3 direction) =>
+            blockedCooldown > 0f && Vector3.Dot(blockedHeading, direction) > .94f;
+
+        private Vector3 Walk(Vector3 direction, float speed, float delta)
+        {
+            Turn(direction, delta);
+            float alignment = Vector3.Dot(transform.forward, direction);
+            return direction * (speed * delta * Mathf.InverseLerp(.25f, .90f, alignment));
+        }
+
+        private void Turn(Vector3 direction, float delta)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude > .0001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), TurnRate * delta);
+        }
+
+        private void Enter(State next, string clip, float speed = 1f)
+        {
+            if (next == State.Recover && state != State.Recover)
+                attackCooldown = state == State.Bite ? AttackDelayAfterEating : TimeBetweenAttacks;
+            state = next;
+            timeInState = 0f;
+            acted = false;
+            Play(clip, speed);
+            clipTime = Array.Find(animator.runtimeAnimatorController.animationClips, animation => animation.name == clip).length / speed;
+        }
+
+        private void Play(string clip, float speed = 1f)
+        {
+            int animation = Animator.StringToHash("Base Layer." + clip);
+            if (!animator.HasState(0, animation))
+            {
+                clip = "Idle";
+                animation = Animator.StringToHash("Base Layer.Idle");
+            }
+            if (currentClip == clip)
+                return;
+            currentClip = clip;
+            animator.speed = speed;
+            animator.Play(animation, 0, 0f);
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit) => motion?.Push(hit);
+
+        private void UpdateGaze(float delta)
+        {
+            if (face == null)
+                return;
+
+            Vector2 target = Vector2.zero;
+            if (hasGazeTarget)
+            {
+                Vector3 eyeCenter = face.TransformPoint((leftPupilRest + rightPupilRest) * .5f);
+                Vector3 direction = face.InverseTransformDirection((gazeTarget - eyeCenter).normalized);
+                float depth = Mathf.Max(.35f, Vector3.Dot(direction, faceForward));
+                target = Vector2.ClampMagnitude(new Vector2(
+                    Vector3.Dot(direction, faceRight), Vector3.Dot(direction, faceUp)) / depth, 1f);
+            }
+            pupilShift = Vector2.Lerp(pupilShift, target, 1f - Mathf.Exp(-15f * delta));
+            PlacePupils();
+        }
+
+        private void PlacePupils()
+        {
+            if (face == null)
+                return;
+
+            const float gazeRadius = .018f;
+            Vector3 faceOffset = (faceRight * pupilShift.x + faceUp * pupilShift.y) * gazeRadius;
+            Vector3 localOffset = face.InverseTransformVector(face.TransformDirection(faceOffset));
+            leftPupil.localPosition = leftPupilRest + localOffset;
+            rightPupil.localPosition = rightPupilRest + localOffset;
+        }
+
+        private void LateUpdate()
+        {
+            UpdateGaze(Time.deltaTime);
+            if (motion.HoldingEdge)
+            {
+                Transform arm = grip.parent;
+                Vector3 from = grip.position - arm.position;
+                Vector3 to = motion.GrabPoint - arm.position;
+                if (from.sqrMagnitude > .001f && to.sqrMagnitude > .001f)
+                    arm.rotation = Quaternion.FromToRotation(from, to) * arm.rotation;
+            }
+            Transform hand = state == State.Bite ? mouth : grip;
+            carrySocket.SetPositionAndRotation(hand.position, transform.rotation);
+        }
+    }
+}

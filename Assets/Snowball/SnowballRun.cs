@@ -6,6 +6,7 @@ namespace Snowball
     {
         public const int SlotCount = 3;
         public const int ShovelSlot = 0;
+        public const int MaxHealth = 100;
         private const int MinutesPerDay = 24 * 60;
         private const int SecondStageAt = 21 * 60 + 30;
         private const int FinalStageAt = 23 * 60 + 30;
@@ -21,7 +22,7 @@ namespace Snowball
         };
         private static readonly int TreeAttack = Animator.StringToHash("Base Layer.Eat");
 
-        private enum Result { Running, Won, Midnight }
+        private enum Result { Running, Won, Midnight, Defeated }
 
         private sealed class Ornament
         {
@@ -29,50 +30,70 @@ namespace Snowball
             public readonly Transform Socket;
             public readonly string Name;
             public readonly BoxCollider CollisionBox;
+            public readonly GiftBox Gift;
             private readonly Transform startParent;
             private readonly Vector3 startPosition;
             private readonly Quaternion startRotation;
             private readonly Vector3 startScale;
             private readonly Rigidbody body;
             private readonly RigidbodyInterpolation looseInterpolation;
+            private readonly TreeOrnamentMount mount;
+            private readonly BreakableBauble bauble;
             public bool Hung { get; private set; }
             public bool Stored { get; private set; }
+            public bool Optional => bauble != null;
+            private bool pinned;
+            private bool broken;
+            private float returnDelay;
+            public bool Unavailable => broken || returnDelay > 0f || (Gift != null && Gift.Sealed);
 
             public Ornament(Transform item, Transform socket)
             {
                 Item = item;
                 Socket = socket;
+                Gift = item.GetComponentInParent<GiftBox>();
+                mount = socket.GetComponent<TreeOrnamentMount>();
                 const string prefix = "Ornament - ";
                 Name = (item.name.StartsWith(prefix, System.StringComparison.Ordinal)
                     ? item.name.Substring(prefix.Length) : item.name).ToUpperInvariant();
                 body = item.GetComponent<Rigidbody>();
                 looseInterpolation = body != null ? body.interpolation : RigidbodyInterpolation.None;
                 CollisionBox = item.GetComponent<BoxCollider>();
+                bauble = item.GetComponent<BreakableBauble>();
+                if (bauble != null)
+                    bauble.Shattered += Shatter;
                 startParent = item.parent;
                 item.GetLocalPositionAndRotation(out startPosition, out startRotation);
                 startScale = item.localScale;
             }
 
-            public void Reset()
+            public void Reset(bool pin = false)
             {
                 Hung = false;
                 Stored = false;
+                pinned = pin;
+                broken = false;
+                returnDelay = 0f;
+                mount?.SetHung(false);
                 Place(startParent, startPosition, startRotation);
-                Item.gameObject.SetActive(true);
-                SetLoose(Item.position, Item.rotation);
+                bool sealedGift = Gift != null && Gift.Sealed;
+                Item.gameObject.SetActive(!sealedGift);
+                if (!pinned && !sealedGift)
+                    SetLoose(Item.position, Item.rotation);
             }
 
             public void Drop(Vector3 position, Quaternion rotation)
             {
                 Stored = false;
+                pinned = false;
                 Item.SetParent(startParent, false);
                 Item.SetPositionAndRotation(position, rotation);
                 Item.localScale = startScale;
                 Item.gameObject.SetActive(true);
-                SetLoose(position, rotation);
+                SetLoose(position, rotation, true);
             }
 
-            private void SetLoose(Vector3 position, Quaternion rotation)
+            private void SetLoose(Vector3 position, Quaternion rotation, bool released = false)
             {
                 if (body != null)
                 {
@@ -84,6 +105,7 @@ namespace Snowball
                     body.angularVelocity = Vector3.zero;
                     body.interpolation = looseInterpolation;
                     body.WakeUp();
+                    bauble?.BeginFall(released);
                 }
             }
 
@@ -92,15 +114,53 @@ namespace Snowball
                 Hung = true;
                 Stored = false;
                 Place(Socket, Vector3.zero, Quaternion.identity);
+                mount?.SetHung(true);
                 Item.gameObject.SetActive(true);
             }
 
             public void Store(Transform parent, bool visible)
             {
                 Stored = true;
+                pinned = false;
                 Place(parent, CarryPosition, Quaternion.identity);
                 Item.gameObject.SetActive(visible);
             }
+
+            public void Take(Transform grip)
+            {
+                pinned = false;
+                Place(grip, Vector3.zero, Quaternion.identity);
+            }
+
+            public void Consume()
+            {
+                returnDelay = 10f;
+                Place(startParent, startPosition, startRotation);
+                Item.gameObject.SetActive(false);
+            }
+
+            private void Shatter()
+            {
+                broken = true;
+                Item.gameObject.SetActive(false);
+            }
+
+            public void TickRecovery(SnowVolume snow, float delta)
+            {
+                if (returnDelay > 0f)
+                {
+                    returnDelay -= delta;
+                    if (returnDelay <= 0f)
+                        Reset(true);
+                }
+                if (pinned && snow.Sample(Item.position) > .14f)
+                {
+                    pinned = false;
+                    SetLoose(Item.position, Item.rotation);
+                }
+            }
+
+            public void Reveal() => Drop(Gift.ReleasePosition, Item.rotation);
 
             private void Place(Transform parent, Vector3 position, Quaternion rotation)
             {
@@ -119,10 +179,15 @@ namespace Snowball
 
         private readonly SnowVolume snow;
         private readonly Transform player;
+        private readonly Camera view;
         private readonly CharacterController controller;
         private readonly Transform ornamentSocket;
         private readonly Ornament[] ornaments;
+        private readonly GiftBox[] gifts;
         private readonly SnowDigger enemy;
+        private readonly Nutcracker nutcracker;
+        private Ornament theftTarget;
+        private Ornament stolenToy;
         private readonly Rigidbody droppedShovel;
         private readonly BoxCollider shovelCollisionBox;
         private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
@@ -134,6 +199,10 @@ namespace Snowball
         public bool IsOver => result != Result.Running;
         public bool HasWon => result == Result.Won;
         public bool TreeAttacked => result == Result.Midnight;
+        public bool IsDefeated => result == Result.Defeated;
+        public int Health { get; private set; }
+        internal bool CanStealToy => TryGetTheftTarget(out _);
+        internal bool HasStolenToy => stolenToy != null;
         public bool IsCarrying => System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null) >= 0;
         public int ActiveSlot { get; private set; }
         public bool ShovelEquipped => ActiveSlot == ShovelSlot && HasShovel;
@@ -145,26 +214,33 @@ namespace Snowball
         // Each real second advances the game clock by one minute.
         public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining) % MinutesPerDay) % MinutesPerDay;
         public bool IsNearMidnight => Remaining <= MinutesPerDay - FinalStageAt;
-        public int Quota => ornaments.Length;
+        public int Quota { get; }
         public int Hung { get; private set; }
 
         public SnowballRun(SnowVolume snow, Transform player, Transform ornament, Transform ornamentSocket,
             Transform[] additionalOrnaments, Transform[] additionalSockets, Animator treeAnimator, Transform enemy,
-            Transform enemySnowball, CharacterController controller, Rigidbody droppedShovel)
+            Transform enemySnowball, CharacterController controller, Rigidbody droppedShovel, Nutcracker nutcracker = null,
+            GiftBox[] gifts = null)
         {
             this.snow = snow;
             this.player = player;
+            view = player.GetComponent<Camera>();
             this.controller = controller;
             this.ornamentSocket = ornamentSocket;
             this.treeAnimator = treeAnimator;
             this.enemy = new SnowDigger(enemy, enemySnowball, controller);
+            this.nutcracker = nutcracker;
+            this.gifts = gifts ?? System.Array.Empty<GiftBox>();
             this.droppedShovel = droppedShovel;
             shovelCollisionBox = droppedShovel.GetComponent<BoxCollider>();
             ornaments = new Ornament[additionalOrnaments.Length + 1];
             ornaments[0] = new Ornament(ornament, ornamentSocket);
             for (int i = 0; i < additionalOrnaments.Length; i++)
                 ornaments[i + 1] = new Ornament(additionalOrnaments[i], additionalSockets[i]);
-            duration = 90f + (ornaments.Length - 1) * 25f;
+            foreach (Ornament item in ornaments)
+                if (!item.Optional)
+                    Quota++;
+            duration = 90f + Mathf.Max(0, Quota - 1) * 25f;
             Reset();
         }
 
@@ -175,11 +251,17 @@ namespace Snowball
             System.Array.Clear(slots, 0, slots.Length);
             ActiveSlot = ShovelSlot;
             Hung = 0;
+            Health = MaxHealth;
+            theftTarget = null;
+            stolenToy = null;
             droppedShovel.gameObject.SetActive(false);
+            foreach (GiftBox gift in gifts)
+                gift.ResetGift();
             foreach (Ornament item in ornaments)
-                item.Reset();
+                item.Reset(nutcracker != null && item.Item == nutcracker.Lure);
             SetStage(0);
             enemy.Reset();
+            nutcracker?.ResetEncounter();
         }
 
         public void Tick(float delta)
@@ -195,6 +277,7 @@ namespace Snowball
                 if (result == Result.Midnight)
                     treeAnimator.Play(TreeAttack, 0, 0f);
                 enemy.StopBall();
+                nutcracker?.Stop();
                 return;
             }
 
@@ -202,7 +285,85 @@ namespace Snowball
             SetStage(clock >= FinalStageAt ? 2 : clock >= SecondStageAt ? 1 : 0);
 
             if (enemy.Tick(snow, delta))
+            {
                 DropHeldItem();
+                ApplyDamage(5);
+            }
+            if (IsOver)
+                return;
+
+            foreach (Ornament item in ornaments)
+                item.TickRecovery(snow, delta);
+            foreach (GiftBox gift in gifts)
+                if (gift.Tick(delta))
+                    foreach (Ornament item in ornaments)
+                        if (item.Gift == gift)
+                            item.Reveal();
+            nutcracker?.Tick(snow, controller.bounds, this, delta);
+        }
+
+        private void ApplyDamage(int damage)
+        {
+            Health = Mathf.Max(0, Health - damage);
+            if (Health == 0)
+            {
+                result = Result.Defeated;
+                enemy.StopBall();
+                nutcracker?.Stop();
+            }
+        }
+
+        internal void ReceiveNutcrackerHit()
+        {
+            theftTarget = slots[ActiveSlot];
+            for (int i = ShovelSlot + 1; i < slots.Length; i++)
+            {
+                Ornament toy = slots[i];
+                if (toy == null)
+                    continue;
+
+                theftTarget ??= toy;
+                Pose drop = ImpactDropPose(toy.CollisionBox, false, i * 2);
+                toy.Drop(drop.position, drop.rotation);
+                slots[i] = null;
+                Physics.SyncTransforms();
+            }
+            if (HasShovel)
+                DropShovel(ImpactDropPose(shovelCollisionBox, true, 0));
+            ApplyDamage(Random.Range(30, 41));
+        }
+
+        internal bool TryGetTheftTarget(out Vector3 position)
+        {
+            position = default;
+            if (theftTarget == null || theftTarget.Hung || theftTarget.Stored || theftTarget.Unavailable)
+                return false;
+            position = theftTarget.Item.position;
+            return true;
+        }
+
+        internal void StealToy(Transform grip)
+        {
+            if (!TryGetTheftTarget(out _))
+                return;
+            stolenToy = theftTarget;
+            theftTarget = null;
+            stolenToy.Take(grip);
+        }
+
+        internal void ConsumeStolenToy()
+        {
+            stolenToy?.Consume();
+            stolenToy = null;
+        }
+
+        internal void DropStolenToy()
+        {
+            if (stolenToy == null)
+                return;
+            Transform item = stolenToy.Item;
+            stolenToy.Drop(item.position, item.rotation);
+            stolenToy = null;
         }
 
         public void DropHeldItem()
@@ -222,6 +383,11 @@ namespace Snowball
                 return;
             }
 
+            DropShovel(drop);
+        }
+
+        private void DropShovel(Pose drop)
+        {
             droppedShovel.transform.SetPositionAndRotation(drop.position, drop.rotation);
             droppedShovel.gameObject.SetActive(true);
             droppedShovel.position = drop.position;
@@ -241,7 +407,30 @@ namespace Snowball
 
         public void StrikeSnowman() => enemy.Strike(snow, player.position);
 
-        private bool TryFindDropPose(BoxCollider box, bool isShovel, out Pose pose)
+        public void RemoveBucket()
+        {
+            if (!IsOver && enemy.Rig != null && enemy.Rig.BucketWorn)
+                enemy.Rig.DropBucket(ImpactDropPose(enemy.Rig.BucketCollider, false, 0));
+        }
+
+        private bool CanWearBucket() => view != null && enemy.Rig != null && enemy.Rig.BucketOnGround &&
+            CanReach(enemy.Rig.BucketCollider.bounds.center, .20f);
+
+        private Pose ImpactDropPose(BoxCollider box, bool isShovel, int directionIndex)
+        {
+            if (box != null && TryFindDropPose(box, isShovel, out Pose pose, directionIndex))
+                return pose;
+
+            Quaternion rotation = Quaternion.Euler(0f, player.eulerAngles.y + directionIndex * 45f, 0f);
+            Vector3 center = controller.bounds.center + Vector3.up * .15f;
+            Vector3 edge = center + rotation * Vector3.forward * .27f;
+            if (snow.Sample(edge) > .10f)
+                center = edge;
+            Vector3 colliderOffset = box == null ? Vector3.zero : Vector3.Scale(box.center, box.transform.lossyScale);
+            return new Pose(center - rotation * colliderOffset, rotation);
+        }
+
+        private bool TryFindDropPose(BoxCollider box, bool isShovel, out Pose pose, int directionIndex = 0)
         {
             const float floorBelowFeet = .45f;
             const float dropAboveFloor = .08f;
@@ -252,7 +441,7 @@ namespace Snowball
             float probeDepth = playerBounds.extents.y + floorBelowFeet - halfSize.y;
             for (int i = 0; i < 16; i++)
             {
-                Quaternion side = Quaternion.Euler(0f, yaw + i % 8 * 45f, 0f);
+                Quaternion side = Quaternion.Euler(0f, yaw + (i + directionIndex) % 8 * 45f, 0f);
                 Vector3 direction = side * Vector3.forward;
                 Quaternion rotation = isShovel ? side * Quaternion.Euler(0f, 90f, 0f) : side;
                 float radius = i < 8 ? .62f : .95f;
@@ -300,15 +489,30 @@ namespace Snowball
                 return;
             }
 
+            if (CanWearBucket())
+            {
+                enemy.Rig.WearBucket(view);
+                return;
+            }
+
             if (IsCarrying && CanReach(TreeTarget, .65f))
             {
                 int slot = slots[ActiveSlot] != null ? ActiveSlot :
                     System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
-                slots[slot].Hang();
+                Ornament toy = slots[slot];
+                toy.Hang();
                 slots[slot] = null;
-                Hung++;
+                if (!toy.Optional)
+                    Hung++;
                 if (ActiveSlot == slot)
                     SelectSlot(ShovelSlot);
+                return;
+            }
+
+            GiftBox gift = FindReachableGift();
+            if (gift != null)
+            {
+                gift.BeginOpen();
                 return;
             }
 
@@ -321,6 +525,10 @@ namespace Snowball
                 return;
 
             slots[free] = pickedUp;
+            if (pickedUp == stolenToy)
+                stolenToy = null;
+            if (pickedUp == theftTarget)
+                theftTarget = null;
             pickedUp.Store(player, ActiveSlot == free);
         }
 
@@ -343,7 +551,7 @@ namespace Snowball
         {
             offset = default;
             distance = 0f;
-            if (IsOver || (HasShovel && Hung == Quota))
+            if (IsOver)
                 return false;
 
             Bounds playerBounds = controller.bounds;
@@ -362,12 +570,24 @@ namespace Snowball
             distance = float.PositiveInfinity;
             foreach (Ornament item in ornaments)
             {
-                if (item.Hung || item.Stored)
+                if (item.Optional || item.Hung || item.Stored || item.Unavailable)
                     continue;
 
                 BoxCollider box = item.CollisionBox;
                 Vector3 target = box != null ? box.bounds.center : item.Item.position;
                 float candidate = MeasureRadarDistance(playerBounds, target, box, out Vector3 bearing);
+                if (candidate < distance)
+                {
+                    distance = candidate;
+                    offset = bearing;
+                }
+            }
+            foreach (GiftBox gift in gifts)
+            {
+                if (!gift.CanOpen)
+                    continue;
+
+                float candidate = MeasureRadarDistance(playerBounds, gift.Center, gift.Shell, out Vector3 bearing);
                 if (candidate < distance)
                 {
                     distance = candidate;
@@ -400,12 +620,25 @@ namespace Snowball
                     return string.Empty;
                 if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f))
                     return "E   PICK UP SHOVEL";
+                if (CanWearBucket())
+                    return "E   WEAR BUCKET / B   REMOVE";
                 if (IsCarrying && CanReach(TreeTarget, .65f))
                     return "E   DECORATE";
-                if (FindReachableOrnament() == null)
+                if (FindReachableGift() != null)
+                    return "E   OPEN GIFT";
+                Ornament target = FindReachableOrnament();
+                if (target == null)
                     return string.Empty;
-                return FreeSlot() < 0 ? "INVENTORY FULL" : "E   PICK UP";
+                return FreeSlot() < 0 ? "INVENTORY FULL" : target == stolenToy ? "E   TAKE BACK" : "E   PICK UP";
             }
+        }
+
+        private GiftBox FindReachableGift()
+        {
+            foreach (GiftBox gift in gifts)
+                if (gift.CanOpen && CanReach(gift.Center, .33f))
+                    return gift;
+            return null;
         }
 
         private Ornament FindReachableOrnament()
@@ -414,7 +647,7 @@ namespace Snowball
             float closestAim = float.PositiveInfinity;
             foreach (Ornament item in ornaments)
             {
-                if (item.Hung || item.Stored)
+                if (item.Hung || item.Stored || item.Unavailable)
                     continue;
 
                 Vector3 offset = item.Item.position - player.position;

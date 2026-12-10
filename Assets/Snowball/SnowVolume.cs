@@ -244,6 +244,8 @@ namespace Snowball
 
         public bool HitsIce(Vector3 start, Vector3 direction, float reach) => IceDistance(start, direction, reach) < reach;
 
+        internal bool OwnsCollider(Collider collider) => collider.transform.parent == root.transform;
+
         public bool MovesIntoIce(Vector3 position, Vector3 next, float radius)
         {
             foreach (Collider surface in ice)

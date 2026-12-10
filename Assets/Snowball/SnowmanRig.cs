@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Snowball
 {
@@ -28,6 +29,9 @@ namespace Snowball
         private CapsuleCollider hitBox;
         private Transform headPivot;
         private Transform bucketPivot;
+        private Rigidbody bucketBody;
+        private Renderer bucketRenderer;
+        private ShadowCastingMode bucketShadows;
         private Pose headStart;
         private Pose bucketStart;
         private Vector3 headLanding;
@@ -37,6 +41,9 @@ namespace Snowball
 
         internal Vector3 GripPosition => snowballGrip.position;
         internal bool CanBeStruck => hitBox != null && headPivot != null;
+        internal BoxCollider BucketCollider { get; private set; }
+        internal bool BucketWorn => bucketPivot != null && bucketPivot.parent != null && bucketPivot.parent != transform;
+        internal bool BucketOnGround => BucketCollider != null && bucketPivot.parent == null && !bucketFalling;
 
         private void Awake()
         {
@@ -51,6 +58,7 @@ namespace Snowball
                     part.SetParent(headPivot, true);
                 bucketPivot = MakePivot("Bucket Pivot", BucketMount);
                 bucket.SetParent(bucketPivot, true);
+                SetUpBucket();
             }
             ResetPose();
         }
@@ -63,6 +71,73 @@ namespace Snowball
             return pivot;
         }
 
+        private void SetUpBucket()
+        {
+            bucketRenderer = bucket.GetComponentInChildren<MeshRenderer>();
+            if (bucketRenderer == null)
+                return;
+
+            bucketShadows = bucketRenderer.shadowCastingMode;
+            Bounds mesh = bucketRenderer.localBounds;
+            Matrix4x4 toPivot = bucketPivot.worldToLocalMatrix * bucketRenderer.localToWorldMatrix;
+            Vector3 center = toPivot.MultiplyPoint3x4(mesh.center);
+            Bounds fit = new(center, Vector3.zero);
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                        fit.Encapsulate(center + toPivot.MultiplyVector(Vector3.Scale(mesh.extents, new Vector3(x, y, z))));
+
+            BucketCollider = bucketPivot.gameObject.AddComponent<BoxCollider>();
+            BucketCollider.center = fit.center;
+            BucketCollider.size = fit.size;
+            BucketCollider.enabled = false;
+            bucketBody = bucketPivot.gameObject.AddComponent<Rigidbody>();
+            bucketBody.mass = .35f;
+            bucketBody.isKinematic = true;
+        }
+
+        internal void WearBucket(Camera view)
+        {
+            if (!BucketOnGround)
+                return;
+
+            AttachBucket(view.transform);
+            bucketRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            Vector3 center = BucketCollider.center;
+            Vector3 half = BucketCollider.size * .5f;
+            float depth = view.nearClipPlane + .045f;
+            float rim = view.transform.InverseTransformPoint(view.ViewportToWorldPoint(new Vector3(.5f, .875f, depth + half.z))).y;
+            bucketPivot.localPosition = new Vector3(-center.x, rim + half.y - center.y, depth - center.z);
+        }
+
+        internal void DropBucket(Pose pose)
+        {
+            bucketPivot.SetParent(null, true);
+            bucketPivot.SetPositionAndRotation(pose.position, pose.rotation);
+            if (BucketCollider == null)
+                return;
+
+            bucketRenderer.shadowCastingMode = bucketShadows;
+            bucketBody.position = pose.position;
+            bucketBody.rotation = pose.rotation;
+            bucketBody.isKinematic = false;
+            bucketBody.linearVelocity = Vector3.zero;
+            bucketBody.angularVelocity = Vector3.zero;
+            BucketCollider.enabled = true;
+        }
+
+        private void AttachBucket(Transform parent)
+        {
+            if (BucketCollider != null)
+            {
+                BucketCollider.enabled = false;
+                bucketBody.isKinematic = true;
+                bucketRenderer.shadowCastingMode = bucketShadows;
+            }
+            bucketPivot.SetParent(parent, true);
+            bucketPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+
         internal void ResetPose()
         {
             ballRotation = transform.rotation * ballRest;
@@ -72,9 +147,8 @@ namespace Snowball
             if (headPivot != null)
             {
                 ReattachHead();
-                if (bucketPivot.parent != transform)
-                    bucketPivot.SetParent(transform, true);
-                bucketPivot.SetLocalPositionAndRotation(BucketMount, Quaternion.identity);
+                AttachBucket(transform);
+                bucketPivot.localPosition = BucketMount;
                 bucketFalling = false;
             }
         }
@@ -127,6 +201,8 @@ namespace Snowball
                 PlaceOnArc(bucketPivot, bucketStart.position, bucketLanding, bucketStart.rotation,
                     bucketLandedRotation, drop, .18f);
                 bucketFalling = t < 1f;
+                if (!bucketFalling)
+                    DropBucket(new Pose(bucketLanding, bucketLandedRotation));
             }
             if (t < 1f)
             {
@@ -142,7 +218,7 @@ namespace Snowball
 
         private void OnDestroy()
         {
-            if (bucketPivot != null && bucketPivot.parent == null)
+            if (bucketPivot != null && bucketPivot.parent != transform)
                 Destroy(bucketPivot.gameObject);
         }
 
