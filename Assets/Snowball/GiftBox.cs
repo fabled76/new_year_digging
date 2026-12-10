@@ -19,6 +19,9 @@ namespace Snowball
         private float timeLeft;
         private float openDuration;
         private float vanishDuration;
+        private Transform spring;
+        private Transform opener;
+        private Vector3 springFront;
 
         internal bool CanOpen => state == State.Closed;
         internal bool Sealed => state == State.Closed || state == State.Opening;
@@ -31,18 +34,30 @@ namespace Snowball
             AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
             openDuration = Array.Find(clips, clip => clip.name.EndsWith("_Open", StringComparison.Ordinal)).length;
             vanishDuration = Array.Find(clips, clip => clip.name.EndsWith("_Vanish", StringComparison.Ordinal)).length;
+            if (Array.Exists(clips, clip => clip.name.EndsWith("_OutIdle", StringComparison.Ordinal)))
+            {
+                foreach (Transform bone in animator.GetComponentsInChildren<Transform>(true))
+                    if (bone.name == "spring")
+                    {
+                        spring = bone;
+                        springFront = spring.InverseTransformDirection(animator.transform.TransformDirection(Vector3.left));
+                        break;
+                    }
+            }
         }
 
         internal void ResetGift()
         {
             state = State.Closed;
+            opener = null;
             shell.enabled = true;
             animator.gameObject.SetActive(true);
             animator.Play(Idle, 0, 0f);
         }
 
-        internal void BeginOpen()
+        internal void BeginOpen(Transform viewer)
         {
+            opener = viewer;
             state = State.Opening;
             timeLeft = openDuration;
             animator.Play(Open, 0, 0f);
@@ -50,7 +65,7 @@ namespace Snowball
 
         internal bool Tick(float delta)
         {
-            if (state == State.Closed || state == State.Gone)
+            if (state == State.Closed || state == State.Gone || (state == State.Opened && spring != null))
                 return false;
 
             timeLeft -= delta;
@@ -61,7 +76,7 @@ namespace Snowball
             {
                 state = State.Opened;
                 timeLeft = .8f;
-                shell.enabled = false;
+                shell.enabled = spring != null;
                 if (animator.HasState(0, OutIdle))
                     animator.Play(OutIdle, 0, 0f);
                 return true;
@@ -78,6 +93,17 @@ namespace Snowball
                 animator.gameObject.SetActive(false);
             }
             return false;
+        }
+
+        private void LateUpdate()
+        {
+            if (spring == null || opener == null || (state != State.Opening && state != State.Opened))
+                return;
+
+            Vector3 direction = Vector3.ProjectOnPlane(opener.position - spring.position, Vector3.up);
+            Vector3 forward = Vector3.ProjectOnPlane(spring.TransformDirection(springFront), Vector3.up);
+            if (direction.sqrMagnitude > .01f && forward.sqrMagnitude > .01f)
+                spring.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(forward, direction, Vector3.up), Vector3.up) * spring.rotation;
         }
     }
 }

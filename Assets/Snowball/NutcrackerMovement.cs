@@ -7,10 +7,10 @@ namespace Snowball
     {
         private const float SafeDrop = .41f;
         private const float MaxJumpDown = 1.65f;
-        private const float MaxRaisedDrop = 2.95f;
+        private const float MaxRaisedDrop = 3.45f;
         private const float SnowDescentNormal = .44f;
         private const float GrabHeight = 1.08f;
-        private const float RaisedFloorReach = 2.65f;
+        private const float RaisedFloorReach = 3.10f;
         private const float TakeoffDelay = .24f;
         private const float GrabDelay = .46f;
         private const float ClimbSpeed = 2.15f;
@@ -311,7 +311,7 @@ namespace Snowball
         public bool TryReachRaisedFloor(SnowVolume snow, Vector3 targetFeet, out Vector3 approach)
         {
             approach = Vector3.zero;
-            if (targetFeet.y - Feet.y < .86f || targetFeet.y - Feet.y > RaisedFloorReach + .25f ||
+            if (targetFeet.y - Feet.y < .86f || targetFeet.y - Feet.y > RaisedFloorReach + .60f ||
                 !TryFloorSurface(targetFeet, .18f, .32f, .60f, out RaycastHit target) ||
                 target.collider.attachedRigidbody != null)
                 return false;

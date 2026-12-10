@@ -512,7 +512,7 @@ namespace Snowball
             GiftBox gift = FindReachableGift();
             if (gift != null)
             {
-                gift.BeginOpen();
+                gift.BeginOpen(player);
                 return;
             }
 
