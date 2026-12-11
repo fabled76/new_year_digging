@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{41A2F866-6EAD-48F1-82F0-C70B24F0E3FB}" SchemaVersion="139">
+	<Events>
+		<WorkUnit Name="Default Work Unit" ID="{41A2F866-6EAD-48F1-82F0-C70B24F0E3FB}" PersistMode="Standalone">
+			<ChildrenList>
+				<Event Name="Play_Box_Vanish" ID="{C2C79C8E-C989-4561-9B9B-44CAD9913FC8}">
+					<ChildrenList>
+						<Action Name="" ID="{2D1CFDCE-E840-429A-B1E1-3B2695376B38}" ShortID="811690200">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Box_Vanish" ID="{D6662BB0-8BE3-4871-8E8D-6D272AA90F53}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Box_Pop" ID="{022ED5E5-31E0-4B68-87FF-0CE8929064E5}">
+					<ChildrenList>
+						<Action Name="" ID="{56EB49D7-D3ED-4A59-8E32-FCFDAEFE239F}" ShortID="854797571">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Box_Pop" ID="{190D5186-EBB5-483C-9F53-3D69384CAC1B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_BoxRed_Open" ID="{F39364F7-9F6D-4506-A9AB-515E1D433693}">
+					<ChildrenList>
+						<Action Name="" ID="{09857DBD-4216-4BAF-BFA4-344B8CD79586}" ShortID="295087848">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="BoxRed_Open" ID="{39E0B465-D66A-4FDD-8A9E-353A5F7148E2}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Jack_Spring" ID="{5FE034E6-6BAE-457B-A52E-68822949B3AC}">
+					<ChildrenList>
+						<Action Name="" ID="{DA60BACF-CD89-4475-AEBF-691F1547C3DE}" ShortID="498207137">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Jack_Spring" ID="{0027AFDF-5ACF-4CAB-B521-C38894D9DFE9}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Mimic_Chomp" ID="{9C4BA574-BBC3-4637-AC6A-2F30F142F638}">
+					<ChildrenList>
+						<Action Name="" ID="{2EDC3498-4D2B-421D-B8CF-663A3F8E8A48}" ShortID="977177787">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Mimic_Chomp" ID="{DD18373A-ABB1-45B6-B07E-216648565850}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Amb_Snow_Loop" ID="{05F1E420-A88A-4143-9837-4B7A29682018}">
+					<ChildrenList>
+						<Action Name="" ID="{69639EA6-9AA0-4C3E-AA6E-A8CACFE21700}" ShortID="455796046">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Amb_Snow_Loop" ID="{692C70E3-5CE2-467D-B06E-6B15342AE6E2}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Clock_Chime" ID="{1630D514-EA2F-439D-8C7A-88675BEC368E}">
+					<ChildrenList>
+						<Action Name="" ID="{15063B52-CBFC-405D-8EA7-6525192F1C68}" ShortID="927882311">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Clock_Chime" ID="{55CE05E3-EE30-4B61-A9E0-B84B0F988F31}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Attack" ID="{6A8F7367-59BB-41C4-AE8A-A06C9651DAD5}">
+					<ChildrenList>
+						<Action Name="" ID="{B9745CBF-80D1-4CD9-B649-F299FF1A23FF}" ShortID="787476377">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Attack" ID="{D159421B-A10A-41A9-9BB1-AED4E4EB89B9}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Grab" ID="{361A8886-C12A-435E-BCFD-62C5DDA061C5}">
+					<ChildrenList>
+						<Action Name="" ID="{FE15C59F-AAEF-47F6-A1B6-40767A1BDE12}" ShortID="771989954">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Grab" ID="{5E5BE78C-D738-4787-A4E0-DF4291EC78D0}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Step" ID="{E561DB29-4208-4C22-8F2D-3187AAEC0C7D}">
+					<ChildrenList>
+						<Action Name="" ID="{7361BD15-4B1E-430E-B3D5-ADD7DEC43946}" ShortID="981183519">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Step" ID="{35FD686B-C3AE-490D-AB5A-DFF18BF739A5}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Windup" ID="{2D7BFD98-67E0-4E88-B5A9-BEE20D600238}">
+					<ChildrenList>
+						<Action Name="" ID="{3F19A3D1-86CF-4B7D-B2EE-5D0C00EFCFB5}" ShortID="277984740">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Windup" ID="{38A7655F-479C-4E5A-A25A-767A96E45BBF}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Bite" ID="{4EE761B5-C65F-4D0A-9294-BC35D963C965}">
+					<ChildrenList>
+						<Action Name="" ID="{49148B00-0E49-4FBC-9FF5-48DF1CFEB48D}" ShortID="409610842">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Bite" ID="{BDC6A78E-A9D3-48F0-AE4F-C553C7BCE57F}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Ornament_Break" ID="{E4F3F7CE-D505-44A8-88FF-7B39789A5EC1}">
+					<ChildrenList>
+						<Action Name="" ID="{8BAA7252-EF22-4D21-8C65-9D5106983B60}" ShortID="958173497">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Ornament_Break" ID="{ED204DFD-2011-4E34-907B-ECB160ED2158}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Ornament_Hang" ID="{CB6F14A8-B08C-40C1-B28C-77E8D3E1D010}">
+					<ChildrenList>
+						<Action Name="" ID="{D184D551-AB8A-4B14-BAD0-0F0B92F25BCE}" ShortID="559415599">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Ornament_Hang" ID="{7D8209F0-2035-4B97-AD48-F31ED011A62D}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Clock_Tick_Loop" ID="{B2EA164E-A4A3-4D54-AF28-ACEB10B0FD6B}">
+					<ChildrenList>
+						<Action Name="" ID="{833D3A6E-8638-4D64-9F43-CBD79AFEAF19}" ShortID="465930226">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Clock_Tick_Loop" ID="{2282F970-94CC-471D-99C6-86A19AB0B95F}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Star_Place" ID="{FD3602CE-8CF8-442B-900C-4540D8B6B51D}">
+					<ChildrenList>
+						<Action Name="" ID="{49B8DB9B-F09E-4967-AC4B-9E7E315D9FCE}" ShortID="620720459">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Star_Place" ID="{AB4D1904-03D3-49F6-9CC4-DE854BEC5274}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Footstep" ID="{1C9AEDDA-AEE6-4BF9-8720-3AF2AF86CEA8}">
+					<ChildrenList>
+						<Action Name="" ID="{0ADB491F-1CFC-4746-92C9-13911C3051E0}" ShortID="258055482">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Footstep" ID="{8227C9B5-476C-4BFE-884C-D8F04DF0AA3B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Dig" ID="{D6E25B59-B70C-498D-A1FB-B423BF441384}">
+					<ChildrenList>
+						<Action Name="" ID="{778C98E1-E5C2-49D0-BD50-26F4B98D82B0}" ShortID="670263176">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Dig" ID="{9B5F2816-8A68-400D-A548-65F58EFD7426}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Player_Eaten" ID="{84C9A1DE-1CD3-46C2-B391-F69F57815004}">
+					<ChildrenList>
+						<Action Name="" ID="{18B2C4C5-AE8B-4B1B-8021-9F6B62C2AA18}" ShortID="674287627">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Player_Eaten" ID="{0509834D-9C20-4430-AE26-3D5626882FDC}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Shovel_Drop" ID="{42C1D278-F751-4003-8E58-76EE9967BABF}">
+					<ChildrenList>
+						<Action Name="" ID="{249B54C2-D532-4FC7-AF68-BF6AB7588FFD}" ShortID="553869990">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Shovel_Drop" ID="{BB414A5C-15F0-4433-9788-BE28270F9E2B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowball_Hit" ID="{1BD0F7B2-80A3-4BDB-96AF-48B3D7B0DE3C}">
+					<ChildrenList>
+						<Action Name="" ID="{5AB0F208-4839-4005-BA36-92DB72FDC5B8}" ShortID="1019507273">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowball_Hit" ID="{E519E10E-4B22-45B9-B130-5E85A4866859}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Laugh" ID="{AB9F92F1-B3F0-435B-BC25-3B043BC05FD5}">
+					<ChildrenList>
+						<Action Name="" ID="{4EA20934-2E1C-4CC2-9513-DA18718E1A38}" ShortID="113482354">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Laugh" ID="{D2D57DCA-FE82-4EBD-80A7-304D567155BF}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Throw" ID="{373875A8-CE9A-4955-92D0-DC94820BD734}">
+					<ChildrenList>
+						<Action Name="" ID="{E881BDF8-9ED7-4F84-88CE-389148877903}" ShortID="91233382">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Throw" ID="{8FC036F7-2BB6-4C27-BC5C-FD59AE3AA30B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Stove_Fire_Loop" ID="{9D9F1A77-4A82-4E05-BB81-074D097FBF4A}">
+					<ChildrenList>
+						<Action Name="" ID="{FAF5ED17-521C-49A9-BCC9-61371D58D0D3}" ShortID="1013299897">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Stove_Fire_Loop" ID="{D4F59EA7-AA48-4082-8706-844BB58BB69A}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Tree_Snore" ID="{8E90FFED-1EF0-4A76-B012-F8C30334A85A}">
+					<ChildrenList>
+						<Action Name="" ID="{2D6BCAA4-A0C4-4450-90FD-1143ADC927C5}" ShortID="509764731">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Tree_Snore" ID="{ADD7A00A-6297-4878-B709-5AA2878C668B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Tree_Enrage" ID="{6A184805-D6E8-4D44-862F-03C410755472}">
+					<ChildrenList>
+						<Action Name="" ID="{C38C8F9C-1ECA-4E1C-AA83-FAD5D8E17E14}" ShortID="859897707">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Tree_Enrage" ID="{4D6E3536-3263-4DFF-B3B1-0A073A5FB72D}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Tree_WakeUp" ID="{7F197E07-A0CB-421C-8B1E-508A580C75E9}">
+					<ChildrenList>
+						<Action Name="" ID="{537D9A96-3667-4EDF-91C2-C8D103C3D812}" ShortID="316681523">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Tree_WakeUp" ID="{7CE5EE27-BEA0-4A4E-8EFE-46D98EBB247E}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Tree_Snore" ID="{57A27AA7-D700-4A41-BCD6-2056B9093BEB}">
+					<ChildrenList>
+						<Action Name="" ID="{DAF9DFBA-469C-40BC-B553-E5A4DE98E348}" ShortID="469302054">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Tree_Snore" ID="{ADD7A00A-6297-4878-B709-5AA2878C668B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Stove_Fire_Loop" ID="{F0EB1C59-7CD7-412A-83DB-2547D12B8D93}">
+					<ChildrenList>
+						<Action Name="" ID="{1CC520BE-A6BE-41F2-B349-9F4354D8492D}" ShortID="537095482">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Stove_Fire_Loop" ID="{D4F59EA7-AA48-4082-8706-844BB58BB69A}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Clock_Tick_Loop" ID="{DE66CCB7-E01B-437C-99B1-09683499ECAA}">
+					<ChildrenList>
+						<Action Name="" ID="{C8AF4376-946A-4920-BE8F-408C37EE8D72}" ShortID="716784033">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Clock_Tick_Loop" ID="{2282F970-94CC-471D-99C6-86A19AB0B95F}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Amb_Snow_Loop" ID="{2EDEFA5D-95A7-4A8E-ADB9-787C83A18ADB}">
+					<ChildrenList>
+						<Action Name="" ID="{1A1B3B39-486A-4244-ACE9-8D912BFBE165}" ShortID="649039341">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Amb_Snow_Loop" ID="{692C70E3-5CE2-467D-B06E-6B15342AE6E2}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+			</ChildrenList>
+		</WorkUnit>
+	</Events>
+</WwiseDocument>
