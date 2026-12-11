@@ -3979,8 +3979,8 @@ MonoBehaviour:
   - {fileID: 1438776584}
   - {fileID: 1585136193}
   treeAnimator: {fileID: 1476295341}
-  enemy: {fileID: 1740994435}
-  enemySnowball: {fileID: 1061427113}
+  snowman: {fileID: 1740994435}
+  snowmanSnowball: {fileID: 1061427113}
   nutcracker: {fileID: 1538714768}
   droppedShovel: {fileID: 624768384}
   sceneProps:
@@ -13121,7 +13121,7 @@ GameObject:
   - component: {fileID: 1061427115}
   - component: {fileID: 1061427114}
   m_Layer: 0
-  m_Name: Digger Snowball
+  m_Name: Snowman Snowball
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -21788,7 +21788,7 @@ GameObject:
   - component: {fileID: 1604339108}
   - component: {fileID: 1604339107}
   m_Layer: 0
-  m_Name: Digger Den
+  m_Name: Snowman Den
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -23326,7 +23326,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1716640871}
   m_Layer: 0
-  m_Name: Snowman
+  m_Name: Snowman Encounter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -23673,7 +23673,7 @@ GameObject:
   - component: {fileID: 1740994436}
   - component: {fileID: 1740994437}
   m_Layer: 0
-  m_Name: Snow Digger
+  m_Name: Snowman
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

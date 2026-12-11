@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Snowball
 {
-    internal sealed class SnowDigger
+    internal sealed class Snowman
     {
         private const float PatrolSpeed = 1.05f;
         private const float FleeSpeed = 2.85f;
@@ -16,11 +16,6 @@ namespace Snowball
         private const float Windup = .55f;
         private const float Cooldown = 9f;
         private const float BallRadius = .095f;
-        private static readonly Vector3[] Route =
-        {
-            new(1.95f, 0f, -.75f), new(2.40f, 0f, 1.55f),
-            new(.30f, 0f, 2.45f), new(-2.10f, 0f, .85f), new(-1.75f, 0f, -1.60f)
-        };
         private static readonly Vector3 ChestOffset = Vector3.up * .42f;
         private const float BodyRadius = .22f;
         private const float StepUp = .14f;
@@ -34,11 +29,15 @@ namespace Snowball
         private readonly Vector3 startPosition;
         private readonly Quaternion startRotation;
         private readonly RaycastHit[] sweepHits = new RaycastHit[32];
-        private Vector3 patrolOrigin;
-        private Vector3 fleeTarget;
+        private readonly Vector3[] recent = new Vector3[12];
+        private int remembered, trailIndex;
+        private Vector3 destination, fleeStart, lastProgress, rejected, lookDirection;
+        private float stalled, lookTimer, avoidTime;
+        private float tunnelLevel, retryIn, exploreIn;
+        private int consecutiveCuts;
+        private bool hasDestination;
         private Vector3 ballVelocity;
         private Mode mode;
-        private int waypoint;
         private float timeInMode;
         private float nextScan;
         private float digCooldown;
@@ -48,7 +47,7 @@ namespace Snowball
         private bool CanBeStruck => mode != Mode.Stumble && rig != null && rig.CanBeStruck;
         internal SnowmanRig Rig => rig;
 
-        public SnowDigger(Transform body, Transform ball, CharacterController player)
+        public Snowman(Transform body, Transform ball, CharacterController player)
         {
             this.body = body;
             this.ball = ball;
@@ -59,11 +58,19 @@ namespace Snowball
 
         public void Reset(Transform spawn = null)
         {
-            patrolOrigin = spawn != null ? spawn.position : startPosition;
-            body.SetPositionAndRotation(patrolOrigin, spawn != null ? spawn.rotation : startRotation);
+            body.SetPositionAndRotation(spawn != null ? spawn.position : startPosition,
+                spawn != null ? spawn.rotation : startRotation);
             StopBall();
             mode = Mode.Patrol;
-            waypoint = 0;
+            remembered = trailIndex = 0;
+            hasDestination = false;
+            stalled = avoidTime = 0f;
+            lookTimer = 7f;
+            lookDirection = body.forward;
+            tunnelLevel = body.position.y;
+            consecutiveCuts = 0;
+            retryIn = 0f;
+            exploreIn = 6f;
             timeInMode = 1.6f;
             nextScan = 2.4f;
             digCooldown = 0f;
@@ -78,6 +85,8 @@ namespace Snowball
             bool hit = StepBall(delta);
             timeInMode -= delta;
             digCooldown -= delta;
+            avoidTime -= delta;
+            retryIn -= delta;
             Vector3 target = player.bounds.center;
             switch (mode)
             {
@@ -93,18 +102,19 @@ namespace Snowball
                     if (timeInMode <= 0f)
                     {
                         rig.ReattachHead();
-                        BeginFlee(target);
+                        BeginFlee();
                     }
                     break;
                 case Mode.Flee:
-                    if (timeInMode <= 0f || Vector3.ProjectOnPlane(body.position - fleeTarget, Vector3.up).sqrMagnitude < .24f)
+                    if (timeInMode <= 0f || Flat(body.position - fleeStart).sqrMagnitude >= 3.5f * 3.5f)
                     {
                         mode = Mode.Rest;
                         timeInMode = Cooldown;
                         movementSpeed = 0f;
+                        hasDestination = false;
                     }
                     else
-                        Move(snow, fleeTarget, FleeSpeed, delta);
+                        Roam(snow, target, true, delta);
                     break;
                 case Mode.Rest:
                     if (timeInMode <= 0f)
@@ -114,7 +124,7 @@ namespace Snowball
                     }
                     break;
             }
-            Settle(Mathf.Min(delta, .05f));
+            Settle(snow, Mathf.Min(delta, .05f));
             if (mode != Mode.Aim)
                 rig?.Roll(body.position - previousPosition, delta);
             return hit;
@@ -149,7 +159,7 @@ namespace Snowball
             nextScan -= delta;
             if (nextScan <= 0f)
             {
-                nextScan = .9f;
+                nextScan = .45f;
                 Vector3 look = Vector3.ProjectOnPlane(target - body.position, Vector3.up).normalized;
                 if (Vector3.Dot(body.forward, look) >= .78f && CanSee(snow, target))
                 {
@@ -162,20 +172,21 @@ namespace Snowball
             }
 
             if (timeInMode > 0f)
+            {
+                Turn(lookDirection, delta);
                 return;
-
-            Vector3 destination = patrolOrigin + Route[waypoint];
-            if (Vector3.ProjectOnPlane(body.position - destination, Vector3.up).sqrMagnitude < .16f)
+            }
+            lookTimer -= delta;
+            exploreIn -= delta;
+            if (lookTimer <= 0f)
             {
-                waypoint = (waypoint + 1) % Route.Length;
-                timeInMode = 1.25f;
+                lookTimer = Random.Range(7f, 13f);
+                lookDirection = Quaternion.Euler(0, Random.value < .5f ? -65f : 65f, 0) * body.forward;
+                timeInMode = 1.05f;
                 movementSpeed = 0f;
+                return;
             }
-            else if (!Move(snow, destination, PatrolSpeed, delta))
-            {
-                waypoint = (waypoint + 1) % Route.Length;
-                timeInMode = .65f;
-            }
+            Roam(snow, target, false, delta);
         }
 
         private void Aim(SnowVolume snow, Vector3 target, float delta)
@@ -185,6 +196,7 @@ namespace Snowball
                 StopBall();
                 mode = Mode.Patrol;
                 timeInMode = .9f;
+                lookDirection = body.forward;
                 nextScan = 1.5f;
                 return;
             }
@@ -195,17 +207,17 @@ namespace Snowball
             Vector3 throwOffset = target - ball.position;
             ballVelocity = throwOffset.normalized * 8.5f;
             flightTime = Mathf.Max(1.35f, throwOffset.magnitude / 8.5f + .18f);
-            BeginFlee(target);
+            BeginFlee();
         }
 
-        private void BeginFlee(Vector3 target)
+        private void BeginFlee()
         {
-            Vector3 away = Vector3.ProjectOnPlane(body.position - target, Vector3.up).normalized;
-            if (away.sqrMagnitude < .01f)
-                away = -body.forward;
-            fleeTarget = body.position + away * 3f;
+            fleeStart = body.position;
+            retryIn = 0f;
+            hasDestination = false;
+            avoidTime = 0f;
             mode = Mode.Flee;
-            timeInMode = 2.3f;
+            timeInMode = 3.8f;
         }
 
         private void ShowHeldBall(Vector3 target, float delta)
@@ -256,6 +268,117 @@ namespace Snowball
             return false;
         }
 
+        private static Vector3 Flat(Vector3 value) => Vector3.ProjectOnPlane(value, Vector3.up);
+
+        private void Roam(SnowVolume snow, Vector3 playerCenter, bool fleeing, float delta)
+        {
+            Vector3 position = body.position;
+            if (retryIn > 0f) return;
+            if (snow.Sample(position + ChestOffset) > .62f)
+                consecutiveCuts = 0;
+            if (remembered == 0 || Flat(position - recent[(trailIndex + recent.Length - 1) % recent.Length]).sqrMagnitude > 1f)
+            {
+                recent[trailIndex] = position;
+                trailIndex = (trailIndex + 1) % recent.Length;
+                remembered = Mathf.Min(remembered + 1, recent.Length);
+            }
+            if (!hasDestination || Flat(destination - position).sqrMagnitude < .16f)
+            {
+                lastProgress = position;
+                stalled = 0f;
+                hasDestination = PickPath(snow, playerCenter, fleeing);
+                if (!hasDestination)
+                {
+                    movementSpeed = 0f;
+                    retryIn = .35f;
+                    return;
+                }
+            }
+            Vector3 heading = Flat(destination - position).normalized;
+            if (Vector3.Dot(heading, body.forward) < .75f)
+            {
+                Turn(heading, delta);
+                movementSpeed = 0f;
+                return;
+            }
+            if (Flat(position - lastProgress).sqrMagnitude > .025f)
+            {
+                lastProgress = position;
+                stalled = 0f;
+            }
+            stalled += delta;
+            if (stalled > 1.1f || !Move(snow, destination, fleeing ? FleeSpeed : PatrolSpeed, delta))
+            {
+                rejected = heading;
+                avoidTime = 2.4f;
+                hasDestination = false;
+                movementSpeed = 0f;
+            }
+        }
+
+        private bool PickPath(SnowVolume snow, Vector3 playerCenter, bool fleeing)
+        {
+            Vector3 start = body.position;
+            Vector3 away = Flat(start - playerCenter).normalized;
+            bool inside = snow.InsideGlobe(start, 0f);
+            bool explore = !fleeing && exploreIn <= 0f;
+            if (explore) exploreIn = Random.Range(12f, 20f);
+            float best = float.NegativeInfinity;
+            // Look past thin snow for another pocket, but prefer an open tunnel.
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0, i * 15f, 0) * body.forward;
+                float length = 0f, open = 0f, gap = 0f, connected = 0f, lastOpening = 0f, clearRun = 0f;
+                for (int j = 1; j <= (fleeing ? 10 : 19); j++)
+                {
+                    float distance = j * .4f;
+                    Vector3 p = start + dir * distance;
+                    if ((inside && !snow.InsideGlobe(p, 1.15f)) ||
+                        (snow.Sample(p - Vector3.up * .72f) > .12f &&
+                         !TryFloor(p, .85f, out _)))
+                        break;
+                    if (distance <= 4f && Blocked(snow, p - dir * .4f, p)) break;
+                    if (snow.Sample(p + Vector3.up * .22f) > .22f)
+                    {
+                        open += .4f;
+                        lastOpening = distance;
+                        if (gap == 0f) clearRun = distance;
+                        if (gap > 0f) connected += .4f;
+                    }
+                    else gap += .4f;
+                    length = distance;
+                }
+                if (length < .8f) continue;
+                float reach = Mathf.Min(length, 4f);
+                if (!fleeing && !explore && lastOpening >= 1.2f)
+                    reach = Mathf.Min(reach, lastOpening);
+                Vector3 end = start + dir * reach;
+                float score = reach * .45f + open * .85f + connected * .55f;
+                if (fleeing)
+                {
+                    score += 3f * Vector3.Dot(dir, away) + .8f * Flat(end - playerCenter).magnitude;
+                    if (Vector3.Dot(dir, away) >= -.1f) score += clearRun * 1.5f;
+                    if (snow.RaycastSolid(playerCenter, (end - playerCenter).normalized,
+                        Vector3.Distance(end, playerCenter), player.transform, out _)) score += 1.6f;
+                }
+                else
+                {
+                    score += Vector3.Dot(dir, body.forward) + Random.Range(0f, .8f);
+                    if (lastOpening < 1.2f && consecutiveCuts >= 6) score -= 12f;
+                    if (lastOpening > 3f && connected > .4f) score += 3f;
+                    if (explore && consecutiveCuts < 6 && gap >= 2f)
+                        score += 6f + 2f * Vector3.Dot(dir, body.forward);
+                    for (int k = 0; k < remembered; k++)
+                        score -= .65f * Mathf.Max(0f, 2.8f - Vector3.Distance(end, recent[k]));
+                }
+                if (avoidTime > 0f && Vector3.Dot(dir, rejected) > .64f) score -= 15f;
+                if (score <= best) continue;
+                best = score;
+                destination = end;
+            }
+            return !float.IsNegativeInfinity(best);
+        }
+
         private bool Move(SnowVolume snow, Vector3 destination, float speed, float delta)
         {
             Vector3 position = body.position;
@@ -276,6 +399,11 @@ namespace Snowball
             float step = Mathf.Min(offset.magnitude, movementSpeed * dt);
             Vector3 direction = body.forward;
             Vector3 next = position + direction * step;
+            if (snow.InsideGlobe(position, 0f) && !snow.InsideGlobe(next, .8f))
+                return false;
+            if (snow.Sample(position + direction * .48f - Vector3.up * .72f) > .12f &&
+                !TryFloor(position + direction * .48f, .85f, out _))
+                return false;
             if (TryFloor(next, StepUp + SnowmanRig.RollingRadius, out float floor))
                 next.y = Mathf.Max(next.y, floor + SnowmanRig.RollingRadius);
             if (snow.MovesIntoIce(position, next, Clearance)
@@ -286,13 +414,24 @@ namespace Snowball
                 return false;
             }
 
-            if (!HasClearance(snow, next) && digCooldown <= 0f)
+            if (digCooldown <= 0f && fallSpeed <= 0f &&
+                (!HasClearance(snow, next) || !HasClearance(snow, position + direction * .27f)))
             {
-                Vector3 lower = position + Vector3.up * .13f;
-                snow.CarveFromView(lower, lower + direction * DigReach, DigRadius, lower, body);
-                Vector3 upper = position + ChestOffset;
-                snow.CarveFromView(upper, upper + direction * DigReach, DigRadius, upper, body);
-                digCooldown = DigInterval;
+                // Keep one grade across consecutive cuts. The rounded lip of a fresh
+                // cut would otherwise lift the next one a little higher every time.
+                if (position.y < tunnelLevel - .08f || position.y > tunnelLevel + .45f)
+                    tunnelLevel = position.y;
+                Vector3 center = position;
+                center.y = tunnelLevel + DigRadius - SnowmanRig.RollingRadius;
+                Vector3 end = center + direction * DigReach;
+                snow.CarveFromView(center, end, DigRadius, center, body);
+                if (!HasClearance(snow, next))
+                {
+                    Vector3 upper = position + Vector3.up * .46f;
+                    snow.CarveFromView(upper, upper + direction * DigReach, DigRadius, upper, body);
+                }
+                consecutiveCuts++;
+                digCooldown = mode == Mode.Flee ? .30f : DigInterval;
             }
             if (HasClearance(snow, next))
                 body.position = next;
@@ -316,9 +455,9 @@ namespace Snowball
             return false;
         }
 
-        private void Settle(float delta)
+        private void Settle(SnowVolume snow, float delta)
         {
-            fallSpeed += -Physics.gravity.y * delta;
+            fallSpeed = Mathf.Min(12f, fallSpeed - Physics.gravity.y * delta);
             float drop = fallSpeed * delta;
             Vector3 position = body.position;
             if (TryFloor(position, SnowmanRig.RollingRadius + drop + .06f, out float floor))
@@ -327,7 +466,26 @@ namespace Snowball
                 fallSpeed = 0f;
             }
             else
-                position.y -= drop;
+            {
+                // A vertical ray can miss the edge of a freshly meshed steep face.
+                // Sweep the foot against the same density field used for digging.
+                float foot = position.y - SnowmanRig.RollingRadius;
+                Vector3 sample = position;
+                sample.y = foot - drop;
+                if (snow.Sample(sample) <= 0f)
+                {
+                    float low = sample.y, high = foot + StepUp;
+                    for (int i = 0; i < 7; i++)
+                    {
+                        sample.y = (low + high) * .5f;
+                        if (snow.Sample(sample) > 0f) high = sample.y;
+                        else low = sample.y;
+                    }
+                    position.y = high + SnowmanRig.RollingRadius;
+                    fallSpeed = 0f;
+                }
+                else position.y -= drop;
+            }
             body.position = position;
         }
 
@@ -348,8 +506,10 @@ namespace Snowball
         private bool IsOwn(Collider collider) => collider.transform.IsChildOf(body) ||
             collider.transform.IsChildOf(ball);
 
+        // The lower probe also sees the curved floor on the .4 m snow grid.
+        // Keep the full clearance at chest height, with some tolerance at the ball.
         private static bool HasClearance(SnowVolume snow, Vector3 position) =>
-            snow.Sample(position) >= Clearance && snow.Sample(position + ChestOffset) >= Clearance;
+            snow.Sample(position + Vector3.up * .09f) >= .16f && snow.Sample(position + ChestOffset) >= Clearance;
 
         private void Turn(Vector3 direction, float delta)
         {

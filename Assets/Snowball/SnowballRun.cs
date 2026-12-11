@@ -195,7 +195,7 @@ namespace Snowball
         private readonly Transform ornamentSocket;
         private readonly Ornament[] ornaments;
         private readonly GiftBox[] gifts;
-        private readonly SnowDigger enemy;
+        private readonly Snowman snowman;
         private readonly Nutcracker nutcracker;
         private readonly RoundLayout layout;
         private readonly Transform[] scatterSites;
@@ -234,8 +234,8 @@ namespace Snowball
         public int Hung { get; private set; }
 
         public SnowballRun(SnowVolume snow, Transform player, Transform ornament, Transform ornamentSocket,
-            Transform[] additionalOrnaments, Transform[] additionalSockets, Animator treeAnimator, Transform enemy,
-            Transform enemySnowball, CharacterController controller, Rigidbody droppedShovel, Nutcracker nutcracker = null,
+            Transform[] additionalOrnaments, Transform[] additionalSockets, Animator treeAnimator, Transform snowman,
+            Transform snowmanSnowball, CharacterController controller, Rigidbody droppedShovel, Nutcracker nutcracker = null,
             GiftBox[] gifts = null, RoundLayout layout = null)
         {
             this.snow = snow;
@@ -244,7 +244,7 @@ namespace Snowball
             this.controller = controller;
             this.ornamentSocket = ornamentSocket;
             this.treeAnimator = treeAnimator;
-            this.enemy = new SnowDigger(enemy, enemySnowball, controller);
+            this.snowman = new Snowman(snowman, snowmanSnowball, controller);
             this.nutcracker = nutcracker;
             this.layout = layout;
             scatterSites = layout?.CopyOrnamentSites() ?? System.Array.Empty<Transform>();
@@ -282,7 +282,7 @@ namespace Snowball
                 item.Reset(nutcracker != null && item.Item == nutcracker.Lure);
             }
             SetStage(0);
-            enemy.Reset(snowmanSite);
+            snowman.Reset(snowmanSite);
             nutcracker?.ResetEncounter();
         }
 
@@ -346,7 +346,7 @@ namespace Snowball
                 SetStage(result == Result.Won ? 0 : 2);
                 if (result == Result.Midnight)
                     treeAnimator.Play(TreeAttack, 0, 0f);
-                enemy.StopBall();
+                snowman.StopBall();
                 nutcracker?.Stop();
                 return;
             }
@@ -354,7 +354,7 @@ namespace Snowball
             int clock = ClockMinutes;
             SetStage(clock >= FinalStageAt ? 2 : clock >= SecondStageAt ? 1 : 0);
 
-            if (enemy.Tick(snow, delta))
+            if (snowman.Tick(snow, delta))
             {
                 DropHeldItem();
                 ApplyDamage(5);
@@ -378,7 +378,7 @@ namespace Snowball
             if (Health == 0)
             {
                 result = Result.Defeated;
-                enemy.StopBall();
+                snowman.StopBall();
                 nutcracker?.Stop();
             }
         }
@@ -469,22 +469,22 @@ namespace Snowball
 
         public bool CanStrikeSnowman(Ray ray)
         {
-            if (IsOver || !ShovelEquipped || !enemy.TryFindStrike(ray, StrikeReach, out RaycastHit hit))
+            if (IsOver || !ShovelEquipped || !snowman.TryFindStrike(ray, StrikeReach, out RaycastHit hit))
                 return false;
             return !snow.FindObstruction(ray.origin, ray.direction, hit.distance, 0f, out _) &&
                 !IsPathBlocked(ray.origin, ray.direction * hit.distance);
         }
 
-        public void StrikeSnowman() => enemy.Strike(snow, player.position);
+        public void StrikeSnowman() => snowman.Strike(snow, player.position);
 
         public void RemoveBucket()
         {
-            if (!IsOver && enemy.Rig != null && enemy.Rig.BucketWorn)
-                enemy.Rig.DropBucket(ImpactDropPose(enemy.Rig.BucketCollider, false, 0));
+            if (!IsOver && snowman.Rig != null && snowman.Rig.BucketWorn)
+                snowman.Rig.DropBucket(ImpactDropPose(snowman.Rig.BucketCollider, false, 0));
         }
 
-        private bool CanWearBucket() => view != null && enemy.Rig != null && enemy.Rig.BucketOnGround &&
-            CanReach(enemy.Rig.BucketCollider.bounds.center, .20f);
+        private bool CanWearBucket() => view != null && snowman.Rig != null && snowman.Rig.BucketOnGround &&
+            CanReach(snowman.Rig.BucketCollider.bounds.center, .20f);
 
         private Pose ImpactDropPose(BoxCollider box, bool isShovel, int directionIndex)
         {
@@ -561,7 +561,7 @@ namespace Snowball
 
             if (CanWearBucket())
             {
-                enemy.Rig.WearBucket(view);
+                snowman.Rig.WearBucket(view);
                 return;
             }
 

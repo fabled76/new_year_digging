@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 namespace Snowball
 {
@@ -27,8 +28,8 @@ namespace Snowball
         [SerializeField] private Transform[] additionalOrnamentSockets = System.Array.Empty<Transform>();
         [SerializeField] private GiftBox[] gifts = System.Array.Empty<GiftBox>();
         [SerializeField] private Animator treeAnimator;
-        [SerializeField] private Transform enemy;
-        [SerializeField] private Transform enemySnowball;
+        [FormerlySerializedAs("enemy"), SerializeField] private Transform snowman;
+        [FormerlySerializedAs("enemySnowball"), SerializeField] private Transform snowmanSnowball;
         [SerializeField] private Nutcracker nutcracker;
         [SerializeField] private Rigidbody droppedShovel;
         [SerializeField] private Rigidbody[] sceneProps = System.Array.Empty<Rigidbody>();
@@ -54,7 +55,7 @@ namespace Snowball
         {
             if (motor == null || snowBlocks == null || snowCavities == null || !snowCavities.IsChildOf(snowBlocks)
                 || snowMaterial == null || ornament == null || ornamentSocket == null
-                || enemy == null || enemySnowball == null || droppedShovel == null
+                || snowman == null || snowmanSnowball == null || droppedShovel == null
                 || treeAnimator == null || treeAnimator.runtimeAnimatorController == null
                 || additionalOrnaments.Length != additionalOrnamentSockets.Length
                 || System.Array.Exists(additionalOrnaments, item => item == null)
@@ -75,7 +76,7 @@ namespace Snowball
             propStarts = System.Array.ConvertAll(sceneProps, body => body != null ? new Pose(body.position, body.rotation) : default);
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations);
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
-                additionalOrnamentSockets, treeAnimator, enemy, enemySnowball, motor.GetComponent<CharacterController>(),
+                additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
                 droppedShovel, nutcracker, gifts, roundLayout);
             ResetPlayer();
             SetCursor(true);
