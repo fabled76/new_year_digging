@@ -43,13 +43,23 @@ namespace Snowball
         private int displayedHealth = -1;
         private int dropHintSlot = -1;
         private float dropHintUntil;
-        private Vector2 arrowRestPosition;
+        private RectTransform elevation;
+        private Sprite compassSprite;
         private Image[] slotIcons;
         private Sprite[] itemIcons;
 
         private void Awake()
         {
-            arrowRestPosition = arrow.anchoredPosition;
+            compassSprite = CreateCompassSprite();
+            var directionImage = arrow.GetComponent<Image>();
+            directionImage.sprite = compassSprite;
+            directionImage.color = new Color32(214, 57, 41, 255);
+            arrow.localScale = Vector3.one;
+            elevation = Instantiate(arrow, radar);
+            elevation.name = "Elevation";
+            elevation.anchorMin = elevation.anchorMax = new Vector2(1f, .5f);
+            elevation.sizeDelta = new Vector2(20f, 20f);
+            elevation.GetComponent<Image>().color = new Color32(126, 223, 255, 255);
             if (slots.Length > 0)
                 radar.anchoredPosition += Vector2.up * SlotHeightIncrease;
 
@@ -189,6 +199,32 @@ namespace Snowball
             slotIcons[slot].enabled = icon != null;
         }
 
+        private static Sprite CreateCompassSprite()
+        {
+            // Point right at zero rotation. The dark edge keeps the tip readable over the frame.
+            var texture = new Texture2D(16, 16, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 16; x++)
+            for (int y = 0; y < 16; y++)
+            {
+                int dy = Mathf.Min(y, 15 - y);
+                bool head = x >= 8 && x <= 7 + dy;
+                bool shaft = x >= 1 && x < 8 && dy >= 6;
+                bool outline = x <= 8 && dy >= 5 || x >= 7 && x <= 8 + dy;
+                texture.SetPixel(x, y, head || shaft ? Color.white :
+                    outline ? Color.black : Color.clear);
+            }
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, 16, 16), Vector2.one * .5f, 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        private void OnDestroy()
+        {
+            if (compassSprite == null) return;
+            Destroy(compassSprite.texture);
+            Destroy(compassSprite);
+        }
+
         private void UpdateRadar(SnowballRun run, Transform view, float animationTime)
         {
             bool visible = run.TryGetRadarReading(out Vector3 offset, out float distance);
@@ -198,18 +234,17 @@ namespace Snowball
 
             Vector3 bearing = Quaternion.Inverse(Quaternion.Euler(0f, view.eulerAngles.y, 0f)) * offset;
             float horizontal = new Vector2(bearing.x, bearing.z).magnitude;
-            if (Mathf.Abs(offset.y) > Mathf.Max(.45f, horizontal))
+            bool showHeight = Mathf.Abs(offset.y) > .35f;
+            elevation.gameObject.SetActive(showHeight);
+            arrow.gameObject.SetActive(horizontal > .25f || !showHeight);
+            float angle = Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg;
+            arrow.localRotation = Quaternion.Euler(0f, 0f, 90f - angle);
+            if (showHeight)
             {
                 float direction = Mathf.Sign(offset.y);
-                float pulse = (1f - Mathf.Cos(animationTime * 10f)) * 3f;
-                arrow.localRotation = Quaternion.Euler(0f, 0f, direction * 90f);
-                arrow.anchoredPosition = arrowRestPosition + Vector2.up * (direction * pulse);
-            }
-            else
-            {
-                float angle = horizontal < .1f ? 0f : Mathf.Atan2(bearing.x, bearing.z) * Mathf.Rad2Deg;
-                arrow.localRotation = Quaternion.Euler(0f, 0f, 90f - angle);
-                arrow.anchoredPosition = arrowRestPosition;
+                float pulse = 2f * (1f - Mathf.Cos(animationTime * 6f));
+                elevation.localRotation = Quaternion.Euler(0f, 0f, direction * 90f);
+                elevation.anchoredPosition = new Vector2(-16f, -9f + direction * pulse);
             }
 
             string label = run.RadarLabel;
