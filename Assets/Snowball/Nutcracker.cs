@@ -41,6 +41,8 @@ namespace Snowball
         private State state;
         private string currentClip;
         private float timeInState;
+        private float stepTravel;
+        private const float NutStepLength = .5f;
         private float clipTime;
         private float nextEscapeAttempt;
         private float attackCooldown;
@@ -297,6 +299,15 @@ namespace Snowball
             motion.Step(snow, movement, delta);
             Vector3 planar = Vector3.ProjectOnPlane(transform.position - positionBefore, Vector3.up);
             FollowProgress(movement, planar, delta);
+            if (state != State.Buried)
+            {
+                stepTravel += planar.magnitude;
+                if (stepTravel >= NutStepLength)
+                {
+                    stepTravel = 0f;
+                    GameAudio.Post("Play_Nut_Step", gameObject);
+                }
+            }
             if (motion.FellIntoPit)
             {
                 run.DropStolenToy();
@@ -546,6 +557,16 @@ namespace Snowball
             timeInState = 0f;
             acted = false;
             Play(clip, speed);
+            string sound = next switch
+            {
+                State.WindUp => "Play_Nut_Windup",
+                State.Attack => "Play_Nut_Attack",
+                State.Grab => "Play_Nut_Grab",
+                State.Bite => "Play_Nut_Bite",
+                _ => null
+            };
+            if (sound != null)
+                GameAudio.Post(sound, gameObject);
             clipTime = Array.Find(animator.runtimeAnimatorController.animationClips, animation => animation.name == clip).length / speed;
         }
 

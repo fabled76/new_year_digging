@@ -1,0 +1,72 @@
+{
+ "SoundBanksInfo": {
+  "Platform": "Mac",
+  "BasePlatform": "Mac",
+  "SchemaVersion": "16",
+  "SoundBankVersion": "176",
+  "SoundBanks": [
+   {
+    "Id": "1355168291",
+    "Type": "User",
+    "GUID": "{701ECBBD-9C7B-4030-8CDB-749EE5D1C7B9}",
+    "Language": "SFX",
+    "Hash": "{98180B34-A5AB-5B5C-21B4-931BF0161676}",
+    "ObjectPath": "Init",
+    "ShortName": "Init",
+    "Path": "Init.bnk",
+    "Plugins": {
+     "AudioDevices": [
+      {
+       "Id": "2317455096",
+       "Name": "No_Output",
+       "ObjectPath": "\\Devices\\Default Work Unit\\No_Output",
+       "GUID": "{C3B22F78-FBFE-4B58-B49B-F09DFF904D14}",
+       "LibName": "No Output",
+       "LibId": "11862023"
+      },
+      {
+       "Id": "3859886410",
+       "Name": "System",
+       "ObjectPath": "\\Devices\\Default Work Unit\\System",
+       "GUID": "{D8EB0164-0FC3-45D5-8353-DD9C9379990F}",
+       "LibName": "System",
+       "LibId": "11403271"
+      }
+     ]
+    },
+    "Busses": [
+     {
+      "Id": "2246998526",
+      "Name": "Main Audio Bus",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus",
+      "GUID": "{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}",
+      "MaxAttenuationType": "Infinite"
+     }
+    ],
+    "SwitchGroups": [
+     {
+      "Id": "1834394558",
+      "Name": "Surface",
+      "ObjectPath": "\\Switches\\Default Work Unit\\Surface",
+      "GUID": "{C6934265-E97E-4603-A1EE-73A0968D6363}",
+      "Switches": [
+       {
+        "Id": "787898836",
+        "Name": "Snow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Surface\\Snow",
+        "GUID": "{C004DE07-B963-47D4-8A37-D8FAD614A3DC}"
+       },
+       {
+        "Id": "1088209313",
+        "Name": "Floor",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Surface\\Floor",
+        "GUID": "{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "FileHash": "{8FADEF55-6DE6-5DF6-385D-BF524DDC88A4}"
+ }
+}

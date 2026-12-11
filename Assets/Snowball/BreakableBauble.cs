@@ -54,7 +54,9 @@ namespace Snowball
             if (!impact || impactRandom.NextDouble() >= BreakChance)
                 return;
 
-            Burst(collision.GetContact(0).point);
+            Vector3 point = collision.GetContact(0).point;
+            Burst(point);
+            GameAudio.PostAt("Play_Ornament_Break", point);
             Shattered?.Invoke();
         }
 

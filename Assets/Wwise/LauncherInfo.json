@@ -1,0 +1,28 @@
+{
+    "originalSdkFolder": "C:\\Audiokinetic\\Wwise2026.1.5.9357\\SDK",
+    "currentVersion": {
+        "nickname": "",
+        "build": 4494,
+        "major": 1,
+        "minor": 5,
+        "year": 2026
+    },
+    "installedBundleGroups": [
+        {
+            "id": "Packages",
+            "valueId": "Unity"
+        },
+        {
+            "id": "Packages",
+            "valueId": "Extensions"
+        },
+        {
+            "id": "DeploymentPlatforms",
+            "valueId": "Mac"
+        },
+        {
+            "id": "DeploymentPlatforms",
+            "valueId": "Windows"
+        }
+    ]
+}

@@ -345,7 +345,11 @@ namespace Snowball
                 result = Hung >= Quota ? Result.Won : Result.Midnight;
                 SetStage(result == Result.Won ? 0 : 2);
                 if (result == Result.Midnight)
+                {
                     treeAnimator.Play(TreeAttack, 0, 0f);
+                    GameAudio.Post("Play_Clock_Chime", player.gameObject);
+                    GameAudio.Post("Play_Player_Eaten", player.gameObject);
+                }
                 enemy.StopBall();
                 nutcracker?.Stop();
                 return;
@@ -356,6 +360,8 @@ namespace Snowball
 
             if (enemy.Tick(snow, delta))
             {
+                GameAudio.Post("Play_Snowball_Hit", player.gameObject);
+                enemy.Laugh();
                 DropHeldItem();
                 ApplyDamage(5);
             }
@@ -465,6 +471,7 @@ namespace Snowball
             droppedShovel.linearVelocity = Vector3.zero;
             droppedShovel.angularVelocity = Vector3.zero;
             droppedShovel.WakeUp();
+            GameAudio.Post("Play_Shovel_Drop", droppedShovel.gameObject);
         }
 
         public bool CanStrikeSnowman(Ray ray)
@@ -571,6 +578,7 @@ namespace Snowball
                     System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
                 Ornament toy = slots[slot];
                 toy.Hang();
+                GameAudio.Post(toy.Name.Contains("STAR") ? "Play_Star_Place" : "Play_Ornament_Hang", toy.Socket.gameObject);
                 slots[slot] = null;
                 if (!toy.Optional)
                     Hung++;
@@ -756,6 +764,10 @@ namespace Snowball
                 return;
 
             treeAnimator.Play(TreeStates[index], 0, 0f);
+            GameObject tree = treeAnimator.gameObject;
+            if (currentStage == 0)
+                GameAudio.Post("Stop_Tree_Snore", tree);
+            GameAudio.Post(index == 0 ? "Play_Tree_Snore" : index == 1 ? "Play_Tree_WakeUp" : "Play_Tree_Enrage", tree);
             currentStage = index;
         }
     }

@@ -17,6 +17,7 @@ namespace Snowball
         private Vector3 standingCenter;
 
         internal bool IsCrouching { get; private set; }
+        internal bool IsGrounded => controller.isGrounded;
         internal float ViewDrop => standingHeight - controller.height;
 
         private void Awake()

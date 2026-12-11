@@ -120,6 +120,8 @@ namespace Snowball
             return hit;
         }
 
+        public void Laugh() => GameAudio.Post("Play_Snowman_Laugh", body.gameObject);
+
         public void StopBall()
         {
             flightTime = 0f;
@@ -195,6 +197,7 @@ namespace Snowball
             Vector3 throwOffset = target - ball.position;
             ballVelocity = throwOffset.normalized * 8.5f;
             flightTime = Mathf.Max(1.35f, throwOffset.magnitude / 8.5f + .18f);
+            GameAudio.Post("Play_Snowman_Throw", body.gameObject);
             BeginFlee(target);
         }
 

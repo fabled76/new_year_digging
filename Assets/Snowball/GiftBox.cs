@@ -24,6 +24,10 @@ namespace Snowball
         private Vector3 springFront;
 
         internal bool CanOpen => state == State.Closed;
+        private string OpenEvent =>
+            spring != null ? "Play_Jack_Spring" :
+            name.StartsWith("Red", StringComparison.Ordinal) ? "Play_BoxRed_Open" :
+            name.StartsWith("Green", StringComparison.Ordinal) ? "Play_Mimic_Chomp" : "Play_Box_Pop";
         internal bool Sealed => state == State.Closed || state == State.Opening;
         internal Vector3 Center => shell.bounds.center;
         internal BoxCollider Shell => shell;
@@ -61,6 +65,7 @@ namespace Snowball
             state = State.Opening;
             timeLeft = openDuration;
             animator.Play(Open, 0, 0f);
+            GameAudio.PostAt(OpenEvent, Center, openDuration + 3f);
         }
 
         internal bool Tick(float delta)
@@ -86,6 +91,7 @@ namespace Snowball
                 state = State.Vanishing;
                 timeLeft = vanishDuration;
                 animator.Play(Vanish, 0, 0f);
+                GameAudio.PostAt("Play_Box_Vanish", Center);
             }
             else
             {

@@ -49,6 +49,9 @@ namespace Snowball
         private float pitch, yaw, nextDig;
         private bool canDig;
         private bool striking;
+        private float stepDistance;
+        private string lastSurface;
+        private const float StepLength = .62f;
 
         private void Start()
         {
@@ -155,8 +158,10 @@ namespace Snowball
             float forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
             float strafe = Axis(keyboard.dKey.isPressed, keyboard.aKey.isPressed);
             Vector3 input = Vector3.ClampMagnitude(new Vector3(strafe, 0f, forward), 1f);
+            Vector3 bodyBefore = motor.transform.position;
             motor.Step(Quaternion.Euler(0f, yaw, 0f) * input, keyboard.spaceKey.wasPressedThisFrame,
                 Mathf.Min(Time.deltaTime, .05f));
+            UpdateFootsteps(bodyBefore);
             if (transform.position.y < startPosition.y - 30f)
             {
                 RestartRun();
@@ -190,12 +195,35 @@ namespace Snowball
             SwingShovel(false);
         }
 
+        private void UpdateFootsteps(Vector3 bodyBefore)
+        {
+            if (!motor.IsGrounded)
+                return;
+            Vector3 moved = Vector3.ProjectOnPlane(motor.transform.position - bodyBefore, Vector3.up);
+            stepDistance += moved.magnitude;
+            float length = motor.IsCrouching ? StepLength * .7f : StepLength;
+            if (stepDistance < length)
+                return;
+            stepDistance = 0f;
+
+            string surface = "Floor";
+            if (Physics.Raycast(motor.transform.position + Vector3.up * .1f, Vector3.down, out RaycastHit ground, 3f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && snow.OwnsCollider(ground.collider))
+                surface = "Snow";
+            if (surface != lastSurface)
+            {
+                GameAudio.SetSwitch("Surface", surface, gameObject);
+                lastSurface = surface;
+            }
+            GameAudio.Post("Play_Footstep", gameObject);
+        }
+
         private void SwingShovel(bool hitSnowman)
         {
             striking = hitSnowman;
             nextDig = Time.time + DigInterval;
-            audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
-            audioSource.PlayOneShot(crunch, 0.25f);
+            GameAudio.Post("Play_Dig", gameObject);
         }
 
         private void LateUpdate()
@@ -226,6 +254,7 @@ namespace Snowball
             yaw = startRotation.eulerAngles.y;
             nextDig = 0f;
             canDig = false;
+            stepDistance = 0f;
         }
 
         private void RestartRun()
