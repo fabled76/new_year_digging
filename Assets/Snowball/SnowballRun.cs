@@ -20,7 +20,6 @@ namespace Snowball
             Animator.StringToHash("Base Layer.WakeUp"),
             Animator.StringToHash("Base Layer.Enrage")
         };
-        private static readonly int TreeAttack = Animator.StringToHash("Base Layer.Eat");
 
         private enum Result { Running, Won, Midnight, Defeated }
 
@@ -205,11 +204,12 @@ namespace Snowball
         private readonly BoxCollider shovelCollisionBox;
         private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
         private readonly Animator treeAnimator;
+        internal readonly MidnightAttack Finale;
         private readonly Ornament[] slots = new Ornament[SlotCount];
         private Result result;
         private int currentStage = -1;
 
-        public bool IsOver => result != Result.Running;
+        public bool IsOver => result != Result.Running && !Finale.Active;
         public bool HasWon => result == Result.Won;
         public bool TreeAttacked => result == Result.Midnight;
         public bool IsDefeated => result == Result.Defeated;
@@ -244,6 +244,7 @@ namespace Snowball
             this.controller = controller;
             this.ornamentSocket = ornamentSocket;
             this.treeAnimator = treeAnimator;
+            Finale = new MidnightAttack(view, treeAnimator, snow);
             this.snowman = new Snowman(snowman, snowmanSnowball, controller);
             this.nutcracker = nutcracker;
             this.layout = layout;
@@ -264,6 +265,7 @@ namespace Snowball
 
         public void Reset()
         {
+            Finale.Reset();
             Remaining = duration;
             result = Result.Running;
             System.Array.Clear(slots, 0, slots.Length);
@@ -336,6 +338,11 @@ namespace Snowball
 
         public void Tick(float delta)
         {
+            if (Finale.Active)
+            {
+                Finale.Tick(delta);
+                return;
+            }
             if (IsOver)
                 return;
 
@@ -345,7 +352,7 @@ namespace Snowball
                 result = Hung >= Quota ? Result.Won : Result.Midnight;
                 SetStage(result == Result.Won ? 0 : 2);
                 if (result == Result.Midnight)
-                    treeAnimator.Play(TreeAttack, 0, 0f);
+                    Finale.Begin();
                 snowman.StopBall();
                 nutcracker?.Stop();
                 return;

@@ -82,6 +82,9 @@ namespace Snowball
 
         internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging)
         {
+            if (gameObject.activeSelf == run.Finale.Active)
+                gameObject.SetActive(!run.Finale.Active);
+            if (run.Finale.Active) return;
             int clockMinutes = run.ClockMinutes;
             if (displayedClockMinutes != clockMinutes)
             {

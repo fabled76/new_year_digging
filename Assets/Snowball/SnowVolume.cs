@@ -399,20 +399,25 @@ namespace Snowball
         public void Carve(Vector3 start, Vector3 end, float radius) =>
             ApplyCarve(start, end, radius, null, null);
 
+        internal void CarveTreePassage(Vector3 start, Vector3 end, Quaternion rotation)
+        {
+            // Sweep the lower branches and the narrower crown together.
+            Vector3 branches = rotation * new Vector3(0f, .9f, -.4f);
+            Vector3 crown = rotation * new Vector3(0f, 2.08f, -.24f);
+            CutSnow(start + branches, end + branches, 1.36f, null, null, out Vector3Int first, out Vector3Int last);
+            CutSnow(start + crown, end + crown, 1.01f, null, null, out Vector3Int crownFirst, out Vector3Int crownLast);
+            RebuildCut(Vector3Int.Min(first, crownFirst), Vector3Int.Max(last, crownLast));
+        }
+
         internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner) =>
             ApplyCarve(start, end, radius, view, owner);
 
         private void ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner)
         {
             CutSnow(start, end, radius, view, owner, out Vector3Int firstChange, out Vector3Int lastChange);
-            if (lastChange.x < 0)
+            if (!RebuildCut(firstChange, lastChange))
                 return;
 
-            // A face can use cells on either side of a chunk boundary, including their gradient samples.
-            Vector3Int halo = Vector3Int.one * 2;
-            Vector3Int firstChunk = Vector3Int.Max(Vector3Int.zero, (firstChange - halo) / ChunkSize);
-            Vector3Int endChunk = Vector3Int.Min(lastChunk, (lastChange + halo) / ChunkSize);
-            Rebuild(firstChunk, endChunk);
             int count = Physics.OverlapCapsuleNonAlloc(start, end, radius + .5f, nearby,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
@@ -421,6 +426,17 @@ namespace Snowball
                 if (body != null && !body.isKinematic)
                     body.WakeUp();
             }
+        }
+
+        private bool RebuildCut(Vector3Int first, Vector3Int last)
+        {
+            if (last.x < 0) return false;
+            // Include the gradient samples used by the neighboring chunk.
+            Vector3Int halo = Vector3Int.one * 2;
+            Vector3Int firstChunk = Vector3Int.Max(Vector3Int.zero, (first - halo) / ChunkSize);
+            Vector3Int endChunk = Vector3Int.Min(lastChunk, (last + halo) / ChunkSize);
+            Rebuild(firstChunk, endChunk);
+            return true;
         }
 
         private void CutSnow(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner,

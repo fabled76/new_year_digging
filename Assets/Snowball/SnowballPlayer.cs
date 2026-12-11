@@ -89,6 +89,12 @@ namespace Snowball
             if (snow == null || keyboard == null || mouse == null)
                 return;
 
+            if (run.Finale.Active)
+            {
+                run.Tick(Time.deltaTime);
+                return;
+            }
+
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
                 SetCursor(false);
@@ -170,14 +176,6 @@ namespace Snowball
                 run.RemoveBucket();
 
             run.Tick(Time.deltaTime);
-            if (run.TreeAttacked)
-            {
-                // Cut back to the tree even if midnight found the player deep in a tunnel.
-                ResetPlayer();
-                transform.LookAt(run.TreeTarget);
-                yaw = transform.eulerAngles.y;
-                pitch = Mathf.DeltaAngle(0f, transform.eulerAngles.x);
-            }
         }
 
         private void Dig(Vector3 hit)
@@ -201,8 +199,9 @@ namespace Snowball
 
         private void LateUpdate()
         {
-            if (shovelView != null && run != null && shovelView.activeSelf != run.ShovelEquipped)
-                shovelView.SetActive(run.ShovelEquipped);
+            bool showShovel = run != null && run.ShovelEquipped && !run.TreeAttacked;
+            if (shovelView != null && shovelView.activeSelf != showShovel)
+                shovelView.SetActive(showShovel);
             if (hud != null && run != null)
                 hud.Refresh(run, transform, Cursor.lockState == CursorLockMode.Locked, canDig, Time.time < nextDig);
 
@@ -285,6 +284,7 @@ namespace Snowball
             if (snow == null)
                 return;
 
+            run?.Finale.Dispose();
             snow.Dispose();
             Destroy(crunch);
             SetCursor(false);
