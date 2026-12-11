@@ -50,6 +50,7 @@ namespace Snowball
         private float pitch, yaw, nextDig;
         private bool canDig;
         private bool striking;
+        private float footstepDistance;
 
         private void Start()
         {
@@ -162,8 +163,10 @@ namespace Snowball
             float forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
             float strafe = Axis(keyboard.dKey.isPressed, keyboard.aKey.isPressed);
             Vector3 input = Vector3.ClampMagnitude(new Vector3(strafe, 0f, forward), 1f);
+            Vector3 previousFeet = motor.transform.position;
             motor.Step(Quaternion.Euler(0f, yaw, 0f) * input, keyboard.spaceKey.wasPressedThisFrame,
                 Mathf.Min(Time.deltaTime, .05f));
+            UpdateFootsteps(previousFeet);
             if (transform.position.y < startPosition.y - 30f)
             {
                 RestartRun();
@@ -186,6 +189,7 @@ namespace Snowball
             float radius = motor.IsCrouching ? CrouchDigRadius : DigRadius;
             snow.CarveFromView(hit - direction * back + shoulderOffset,
                 hit + direction * .30f + shoulderOffset, radius, transform.position, motor.transform);
+            run.ReportPlayerDig(motor.transform.position);
             SwingShovel(false);
         }
 
@@ -193,8 +197,27 @@ namespace Snowball
         {
             striking = hitSnowman;
             nextDig = Time.time + DigInterval;
+            if (!hitSnowman && GameAudio.Play(SoundCue.Dig, gameObject) != 0)
+                return;
             audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
             audioSource.PlayOneShot(crunch, 0.25f);
+        }
+
+        private void UpdateFootsteps(Vector3 previousFeet)
+        {
+            if (!motor.IsGrounded)
+                return;
+
+            Vector3 feet = motor.transform.position;
+            footstepDistance += Vector3.ProjectOnPlane(feet - previousFeet, Vector3.up).magnitude;
+            float stride = motor.IsCrouching ? .44f : .65f;
+            if (footstepDistance < stride)
+                return;
+
+            footstepDistance -= stride;
+            bool snowUnderfoot = Physics.Raycast(feet + Vector3.up * .25f, Vector3.down, out RaycastHit floor,
+                .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && snow.OwnsCollider(floor.collider);
+            GameAudio.Footstep(gameObject, snowUnderfoot);
         }
 
         private void LateUpdate()
@@ -225,6 +248,7 @@ namespace Snowball
             pitch = Mathf.DeltaAngle(0f, startRotation.eulerAngles.x);
             yaw = startRotation.eulerAngles.y;
             nextDig = 0f;
+            footstepDistance = 0f;
             canDig = false;
         }
 

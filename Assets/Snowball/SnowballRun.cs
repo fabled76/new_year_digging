@@ -8,9 +8,11 @@ namespace Snowball
         public const int ShovelSlot = 0;
         public const int MaxHealth = 100;
         private const int MinutesPerDay = 24 * 60;
+        private const int StartClock = 20 * 60;
+        private const float RoundSeconds = 8f * 60f;
+        private const float SecondsPerGameMinute = RoundSeconds / (MinutesPerDay - StartClock);
         private const int SecondStageAt = 21 * 60 + 30;
         private const int FinalStageAt = 23 * 60 + 30;
-        private readonly float duration;
         private const float InteractReach = 2.1f;
         private const float StrikeReach = 1.65f;
         private static readonly Vector3 CarryPosition = new(-0.3f, -0.25f, 0.65f);
@@ -199,6 +201,7 @@ namespace Snowball
         private readonly RoundLayout layout;
         private readonly Transform[] scatterSites;
         private Ornament theftTarget;
+        private uint treeVoice;
         private Ornament stolenToy;
         private readonly Rigidbody droppedShovel;
         private readonly BoxCollider shovelCollisionBox;
@@ -226,9 +229,8 @@ namespace Snowball
         public string RadarLabel => !HasShovel ? "SHOVEL" : ToySlotsFull ? "TREE" : "ORNAMENT";
         public Vector3 TreeTarget => ornamentSocket.position;
         public float Remaining { get; private set; }
-        // Each real second advances the game clock by one minute.
-        public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining) % MinutesPerDay) % MinutesPerDay;
-        public bool IsNearMidnight => Remaining <= MinutesPerDay - FinalStageAt;
+        public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining / SecondsPerGameMinute)) % MinutesPerDay;
+        public bool IsNearMidnight => Remaining <= (MinutesPerDay - FinalStageAt) * SecondsPerGameMinute;
         internal int TreeStage => currentStage;
         public int Quota { get; }
         public int Hung { get; private set; }
@@ -259,14 +261,13 @@ namespace Snowball
             foreach (Ornament item in ornaments)
                 if (!item.Optional)
                     Quota++;
-            duration = 90f + Mathf.Max(0, Quota - 1) * 25f + (layout?.ExtraTime ?? 0f);
             Reset();
         }
 
         public void Reset()
         {
             Finale.Reset();
-            Remaining = duration;
+            Remaining = RoundSeconds;
             result = Result.Running;
             System.Array.Clear(slots, 0, slots.Length);
             ActiveSlot = ShovelSlot;
@@ -368,6 +369,8 @@ namespace Snowball
 
             if (snowman.Tick(snow, delta))
             {
+                GameAudio.Play(SoundCue.SnowballHit, player.gameObject);
+                snowman.Laugh();
                 DropHeldItem();
                 ApplyDamage(5);
             }
@@ -382,6 +385,12 @@ namespace Snowball
                         if (item.Gift == gift)
                             item.Reveal();
             nutcracker?.Tick(snow, controller.bounds, this, delta);
+        }
+
+        internal void ReportPlayerDig(Vector3 feet)
+        {
+            if (!IsOver && !Finale.Active)
+                nutcracker?.HearDig(snow, feet);
         }
 
         private void ApplyDamage(int damage)
@@ -477,6 +486,7 @@ namespace Snowball
             droppedShovel.linearVelocity = Vector3.zero;
             droppedShovel.angularVelocity = Vector3.zero;
             droppedShovel.WakeUp();
+            GameAudio.Play(SoundCue.ShovelDrop, droppedShovel.gameObject);
         }
 
         public bool CanStrikeSnowman(Ray ray)
@@ -583,6 +593,7 @@ namespace Snowball
                     System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
                 Ornament toy = slots[slot];
                 toy.Hang();
+                GameAudio.Play(toy.Name == "RED STAR" ? SoundCue.StarPlace : SoundCue.OrnamentHang, toy.Socket.gameObject);
                 slots[slot] = null;
                 if (!toy.Optional)
                     Hung++;
@@ -768,6 +779,13 @@ namespace Snowball
                 return;
 
             treeAnimator.Play(TreeStates[index], 0, 0f);
+            GameAudio.Stop(treeVoice);
+            treeVoice = GameAudio.Play(index switch
+            {
+                0 => SoundCue.TreeSnore,
+                1 => SoundCue.TreeWake,
+                _ => SoundCue.TreeEnrage
+            }, treeAnimator.gameObject);
             currentStage = index;
         }
     }

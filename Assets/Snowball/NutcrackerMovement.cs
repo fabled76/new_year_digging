@@ -189,6 +189,171 @@ namespace Snowball
             return false;
         }
 
+        internal bool TryJumpUpSnow(SnowVolume snow, Vector3 targetFeet)
+        {
+            if (IsTraversing || !CanPlan || jumpCooldown > 0f)
+                return false;
+
+            Vector3 offset = targetFeet - Feet;
+            Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float distance = flat.magnitude;
+            if (offset.y < .68f || distance < .52f || distance > 4f)
+                return false;
+
+            Vector3 direction = flat / distance;
+            float farthest = Mathf.Min(distance, 2.55f);
+            for (float reach = farthest; reach >= .78f; reach -= .26f)
+            {
+                Vector3 probe = Feet + direction * reach + Vector3.up * .55f;
+                if (!TryFloorSurface(probe, 1.79f, 0f, .60f, out RaycastHit floor) ||
+                    !snow.OwnsCollider(floor.collider) || floor.point.y > targetFeet.y + .28f)
+                    continue;
+
+                Vector3 top = floor.point + Vector3.up * .075f;
+                if (!HasRoom(snow, top) || !HasContinuousSnowSlope(snow, direction, top))
+                    continue;
+
+                float rise = top.y - Feet.y;
+                float speed = Mathf.Sqrt(-2f * Physics.gravity.y * (rise + .34f));
+                if (StartJump(top, speed, false) || TryClearSnowJump(snow, direction, top, speed))
+                {
+                    landing = top;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        internal bool TryOpenSnowDescent(SnowVolume snow, Vector3 targetFeet, out Vector3 heading)
+        {
+            heading = Vector3.zero;
+            Vector3 feet = Feet;
+            Vector3 lateral = Vector3.ProjectOnPlane(targetFeet - feet, Vector3.up);
+            float distance = lateral.magnitude;
+            float drop = feet.y - targetFeet.y;
+            if (!CanPlan || IsTraversing || snowBreakCooldown > 0f || drop < 1.30f ||
+                drop > MaxRaisedDrop || distance < 1.65f || distance > 4.60f || drop > distance)
+                return false;
+
+            if (!TryFindLowerSnowFooting(snow, targetFeet, out Vector3 end))
+                return false;
+
+            Vector3 path = end - feet;
+            float length = path.magnitude;
+            Vector3 direction = path / length;
+            Vector3 low = feet + Vector3.up * .55f;
+            Vector3 high = feet + Vector3.up * 1.40f;
+            if (snow.HitsIce(low, direction, length) || snow.HitsIce(high, direction, length) ||
+                snow.RaycastSolid(low, direction, length - .36f, body.transform, out _) ||
+                snow.RaycastSolid(high, direction, length - .36f, body.transform, out _))
+                return false;
+
+            bool blocked = false;
+            bool continuous = true;
+            for (float t = .16f; t <= .84f; t += .12f)
+            {
+                Vector3 point = Vector3.Lerp(feet, end, t);
+                if (!snow.InsideGlobe(point, .85f))
+                    return false;
+                continuous &= snow.Sample(point - Vector3.up * .25f) <= .10f;
+                blocked |= snow.Sample(point + Vector3.up * .8f) < -.10f;
+            }
+
+            if (!continuous)
+            {
+                const float speed = 3.2f;
+                if (blocked)
+                {
+                    float gravity = Physics.gravity.y;
+                    float duration = (-speed - Mathf.Sqrt(speed * speed + 2f * gravity * path.y)) / gravity;
+                    Vector3 middle = Vector3.Lerp(feet, end, .5f) + Vector3.up * (-.125f * gravity * duration * duration);
+                    snow.CarveNutcrackerPassage(feet, middle, end);
+                    snowBreakCooldown = 1.1f;
+                }
+                if (!StartJump(end, speed, false))
+                    return false;
+                landing = end;
+                return true;
+            }
+            if (!blocked)
+                return false;
+            snow.CarveNutcrackerPassage(feet, Vector3.Lerp(feet, end, .5f), end);
+            snowBreakCooldown = 1.1f;
+            heading = Vector3.ProjectOnPlane(path, Vector3.up).normalized;
+            return true;
+        }
+
+        private bool TryFindLowerSnowFooting(SnowVolume snow, Vector3 target, out Vector3 best)
+        {
+            best = default;
+            float bestDistance = float.PositiveInfinity;
+            for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+            {
+                Vector3 probe = target + new Vector3(x * .36f, 0f, z * .36f);
+                if (!TryFloorSurface(probe, .60f, .85f, .40f, out RaycastHit floor) ||
+                    !snow.OwnsCollider(floor.collider))
+                    continue;
+
+                Vector3 end = floor.point + Vector3.up * .06f;
+                float drop = Feet.y - end.y;
+                float distance = Vector3.ProjectOnPlane(end - Feet, Vector3.up).magnitude;
+                float score = (end - target).sqrMagnitude + distance * .06f;
+                if (drop >= .85f && drop <= MaxRaisedDrop && distance <= 4.65f &&
+                    score < bestDistance && HasRoom(snow, end))
+                {
+                    best = end;
+                    bestDistance = score;
+                }
+            }
+            return !float.IsPositiveInfinity(bestDistance);
+        }
+
+        private bool TryClearSnowJump(SnowVolume snow, Vector3 direction, Vector3 top, float speed)
+        {
+            if (snowBreakCooldown > 0f)
+                return false;
+
+            Vector3 start = Feet;
+            Vector3 foot = start + Vector3.up * .65f;
+            float distance = Vector3.ProjectOnPlane(top - start, Vector3.up).magnitude;
+            if (WalkBlockedBySolid(snow, direction, distance, out _) ||
+                snow.MovesIntoIce(foot, top + Vector3.up * .65f, body.radius))
+                return false;
+
+            float gravity = Physics.gravity.y;
+            float duration = (-speed - Mathf.Sqrt(speed * speed + 2f * gravity * (top.y - start.y))) / gravity;
+            Vector3 apex = Vector3.Lerp(start, top, .5f);
+            apex.y = start.y + speed * duration * .5f + .125f * gravity * duration * duration;
+            snow.CarveNutcrackerPassage(start, apex, top);
+            snowBreakCooldown = BreakCooldown;
+            return StartJump(top, speed, false);
+        }
+
+        private bool HasContinuousSnowSlope(SnowVolume snow, Vector3 direction, Vector3 top)
+        {
+            Vector3 start = Feet;
+            if (!TrySnowBelow(snow, start, .49f, out float height, .29f))
+                return false;
+
+            float distance = Vector3.ProjectOnPlane(top - start, Vector3.up).magnitude;
+            int samples = Mathf.CeilToInt(distance / .16f);
+            float rise = .16f + distance / samples * 4f;
+            // Confirm an existing snow passage and continuous footing before clearing the arc.
+            for (int i = 1; i <= samples; i++)
+            {
+                Vector3 point = start + direction * (distance * i / samples);
+                point.y = height;
+                if (!TrySnowBelow(snow, point, .22f, out height, .17f, rise))
+                    return false;
+                Vector3 chest = new(point.x, height + .79f, point.z);
+                if (snow.Sample(chest) < .02f || !snow.InsideGlobe(chest + Vector3.up * .74f, .35f))
+                    return false;
+            }
+
+            return true;
+        }
+
         public bool WalkBlockedBySolid(SnowVolume snow, Vector3 direction, float distance, out Vector3 wallNormal)
         {
             float radius = body.radius - .045f;

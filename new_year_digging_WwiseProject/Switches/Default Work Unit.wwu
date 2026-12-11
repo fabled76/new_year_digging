@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{0D2BC32D-86E9-4121-80A0-9F6BD071EEC2}" SchemaVersion="139">
+	<Switches>
+		<WorkUnit Name="Default Work Unit" ID="{0D2BC32D-86E9-4121-80A0-9F6BD071EEC2}" PersistMode="Standalone">
+			<ChildrenList>
+				<SwitchGroup Name="Surface" ID="{C6934265-E97E-4603-A1EE-73A0968D6363}">
+					<ChildrenList>
+						<Switch Name="Snow" ID="{C004DE07-B963-47D4-8A37-D8FAD614A3DC}"/>
+						<Switch Name="Floor" ID="{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"/>
+					</ChildrenList>
+				</SwitchGroup>
+			</ChildrenList>
+		</WorkUnit>
+	</Switches>
+</WwiseDocument>

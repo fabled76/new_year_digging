@@ -46,6 +46,7 @@ namespace Snowball
         private float fallSpeed;
         private bool CanBeStruck => mode != Mode.Stumble && rig != null && rig.CanBeStruck;
         internal SnowmanRig Rig => rig;
+        internal void Laugh() => GameAudio.Play(SoundCue.SnowmanLaugh, body.gameObject);
 
         public Snowman(Transform body, Transform ball, CharacterController player)
         {
@@ -207,6 +208,7 @@ namespace Snowball
             Vector3 throwOffset = target - ball.position;
             ballVelocity = throwOffset.normalized * 8.5f;
             flightTime = Mathf.Max(1.35f, throwOffset.magnitude / 8.5f + .18f);
+            GameAudio.Play(SoundCue.SnowmanThrow, body.gameObject);
             BeginFlee();
         }
 

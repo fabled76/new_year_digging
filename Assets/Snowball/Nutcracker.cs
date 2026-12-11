@@ -12,7 +12,13 @@ namespace Snowball
         private const float PursuitRange = 6.8f;
         private const float HearingLeash = 10.5f;
         private const float BreachHearingRange = 2.4f;
-        private const float SearchTime = 5.5f;
+        private const float SearchTime = 8f;
+        private const float DigHearingRange = 8f;
+        private const float MuffledDigRange = 5.25f;
+        private const float DigRepeatWindow = 1.65f;
+        private const float InvestigateTime = 10f;
+        private const float ScanTime = 3.2f;
+        private static readonly int EyeEmission = Shader.PropertyToID("_EmissionColor");
         private const float AttackRange = 1.42f;
         private const float AttackHeight = .85f;
         private const float SwingReach = 1.90f;
@@ -23,6 +29,7 @@ namespace Snowball
         private const float RecoveryTime = .85f;
         private const float TimeBetweenAttacks = 2.8f;
         private const float RewindInterval = 24f;
+        private const float PursuitRewindInterval = 48f;
         private const float AttackDelayAfterEating = 3.8f;
         private const float TurnRate = 450f;
         private const float ChaseSpeed = 2.25f;
@@ -34,6 +41,7 @@ namespace Snowball
         [SerializeField] private Transform mouth;
         [SerializeField] private Transform carrySocket;
         [SerializeField] private Transform lure;
+        [SerializeField, ColorUsage(false, true)] private Color pursuitEyeColor = new(4f, .20f, .08f);
 
         private CharacterController body;
         private NutcrackerMovement motion;
@@ -54,6 +62,9 @@ namespace Snowball
         private float tunnelBest;
         private float sightGrace;
         private Vector3 lastSeenPosition;
+        private Vector3 previousDig, heardFeet, scanHeading, lastSeenHeading;
+        private float digWindow, investigationTravel, investigationScan;
+        private bool Investigating => investigationTravel > 0f || investigationScan > 0f;
         private Vector3 steeringHeading;
         private Vector3 blockedHeading;
         private float steeringHold;
@@ -67,6 +78,7 @@ namespace Snowball
         private float routeBestDistance;
         private float timeWithoutProgress;
         private float nextPatrolCut;
+        private float stepTravel;
         private bool acted;
         private Vector3 retreatDirection;
         private Transform leftPupil;
@@ -80,6 +92,9 @@ namespace Snowball
         private Vector3 gazeTarget;
         private bool hasGazeTarget;
         private Vector2 pupilShift;
+        private Renderer leftEye, rightEye;
+        private MaterialPropertyBlock eyeProperties;
+        private bool eyesGlowing;
 
         internal Transform Lure => lure;
 
@@ -114,6 +129,9 @@ namespace Snowball
             faceForward = Vector3.Cross(faceRight, faceUp);
             if (Vector3.Dot(faceForward, face.InverseTransformDirection(transform.forward)) < 0f)
                 faceForward = -faceForward;
+            leftEye = leftPupil.GetComponent<Renderer>();
+            rightEye = rightPupil.GetComponent<Renderer>();
+            eyeProperties = new MaterialPropertyBlock();
         }
 
         internal void SetHome(Pose spawn) => home = spawn;
@@ -130,7 +148,10 @@ namespace Snowball
             diggingOut = false;
             tunnelStall = nextCut = 0f;
             nextPatrolCut = 0f;
+            stepTravel = 0f;
             sightGrace = 0f;
+            digWindow = investigationTravel = investigationScan = 0f;
+            lastSeenHeading = transform.forward;
             lastSeenPosition = home.position;
             steeringHold = 0f;
             blockedFor = 0f;
@@ -144,39 +165,85 @@ namespace Snowball
             hasGazeTarget = false;
             pupilShift = Vector2.zero;
             PlacePupils();
+            SetEyesGlowing(false);
             Enter(State.Buried, "Idle");
         }
 
         internal void Stop()
         {
             hasGazeTarget = false;
+            sightGrace = digWindow = investigationTravel = investigationScan = 0f;
+            SetEyesGlowing(false);
             Enter(State.Recover, "Idle");
+        }
+
+        internal void HearDig(SnowVolume snow, Vector3 feet)
+        {
+            if (state == State.Buried || diggingOut)
+                return;
+
+            Vector3 sound = feet + Vector3.up * .74f;
+            Vector3 ear = transform.position + Vector3.up * ChestHeight;
+            Vector3 offset = sound - ear;
+            float distance = offset.magnitude;
+            if (distance > DigHearingRange || snow.HitsIce(ear, offset.normalized, distance) ||
+                (distance > MuffledDigRange && !HasClearView(snow, sound, DigHearingRange)))
+                return;
+
+            bool repeated = digWindow > 0f && (previousDig - feet).sqrMagnitude <= 2.4f * 2.4f;
+            previousDig = feet;
+            digWindow = DigRepeatWindow;
+            if (!repeated)
+                return;
+
+            digWindow = 0f;
+            if (!Investigating)
+            {
+                patrol.Interrupt();
+                ClearPursuitRoute();
+            }
+            heardFeet = feet;
+            investigationTravel = InvestigateTime;
+            investigationScan = 0f;
         }
 
         internal void Tick(SnowVolume snow, Bounds player, SnowballRun run, float delta)
         {
             float step = Mathf.Min(delta, .05f);
             attackCooldown = Mathf.Max(0f, attackCooldown - delta);
-            if (state != State.Buried && state != State.WindUp)
-                timeToRewind = Mathf.Max(0f, timeToRewind - delta);
+            digWindow = Mathf.Max(0f, digWindow - delta);
             Vector3 offset = player.center - transform.position;
             Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
             float sightRange = state == State.Buried ? AlertRange : PursuitRange;
             Vector3 headTarget = player.center + Vector3.up * (.65f * player.extents.y);
             bool withinSight = offset.sqrMagnitude < sightRange * sightRange;
-            bool seesHead = withinSight && state != State.Buried && HasClearView(snow, headTarget, sightRange);
-            bool canSee = seesHead || (withinSight && HasClearView(snow, player.center, sightRange));
+            bool seesHead = withinSight && state != State.Buried && SeesPlayer(snow, run, headTarget, sightRange);
+            bool canSee = seesHead || (withinSight && SeesPlayer(snow, run, player.center, sightRange));
             bool inAttackRange = flat.sqrMagnitude <= AttackRange * AttackRange &&
                 Mathf.Abs(offset.y - ChestHeight) <= AttackHeight;
+            bool hadSight = hasGazeTarget;
             hasGazeTarget = canSee && state != State.Buried;
             gazeTarget = seesHead ? headTarget : player.center;
             sightGrace = canSee ? SearchTime : Mathf.Max(0f, sightGrace - delta);
+            if (state != State.Buried && state != State.WindUp)
+            {
+                float rewindRate = sightGrace > 0f ? RewindInterval / PursuitRewindInterval : 1f;
+                timeToRewind = Mathf.Max(0f, timeToRewind - delta * rewindRate);
+            }
             if (canSee)
             {
                 patrol.Interrupt();
+                if (Investigating)
+                    ClearPursuitRoute();
+                investigationTravel = investigationScan = 0f;
+                Vector3 change = Vector3.ProjectOnPlane(player.center - lastSeenPosition, Vector3.up);
+                if (!hadSight || change.sqrMagnitude > .0016f)
+                    lastSeenHeading = hadSight ? change.normalized :
+                        flat.sqrMagnitude > .025f ? flat.normalized : transform.forward;
                 lastSeenPosition = player.center;
                 diggingOut = false;
             }
+            SetEyesGlowing(state != State.Buried && sightGrace > 0f);
             if (motion.IsTraversing || TryEscapePit(snow, step))
             {
                 StepMotion(snow, run, Vector3.zero, step);
@@ -202,7 +269,10 @@ namespace Snowball
                     }
                     return;
                 case State.WindUp:
-                    Turn(diggingOut ? tunnelExit - transform.position : flat, step);
+                    if (diggingOut)
+                        Turn(tunnelExit - transform.position, step);
+                    else if (sightGrace > 0f)
+                        Turn(lastSeenPosition - transform.position, step);
                     if (timeInState >= clipTime)
                         Enter(State.Guard, "Idle");
                     break;
@@ -212,7 +282,7 @@ namespace Snowball
                         movement = DigTowardExit(snow, run.TreeTarget, step);
                         break;
                     }
-                    if (timeToRewind <= 0f && motion.CanPlan)
+                    if (timeToRewind <= 0f && motion.CanPlan && !Investigating)
                     {
                         Enter(State.WindUp, "WindUp", 1.15f);
                         break;
@@ -226,32 +296,25 @@ namespace Snowball
                     }
                     else
                     {
-                        bool closeBehindSnow = !canSee && flat.sqrMagnitude < BreachHearingRange * BreachHearingRange &&
+                        if (!canSee && Investigating)
+                        {
+                            movement = Investigate(snow, step);
+                            break;
+                        }
+                        bool closeBehindSnow = !canSee && sightGrace > 0f &&
+                            (player.center - lastSeenPosition).sqrMagnitude < 1f &&
+                            flat.sqrMagnitude < BreachHearingRange * BreachHearingRange &&
                             (transform.position - home.position).sqrMagnitude < HearingLeash * HearingLeash &&
                             motion.CanBreakThinSnow(snow, flat.normalized);
                         if (canSee || closeBehindSnow || sightGrace > 0f)
                         {
                             if (!canSee) patrol.Interrupt();
                             Vector3 target = canSee || closeBehindSnow ? player.center : lastSeenPosition;
-                            Vector3 heading = Vector3.ProjectOnPlane(target - transform.position, Vector3.up);
                             Vector3 targetFeet = target - Vector3.up * player.extents.y;
-                            if (TryFollowWalkingRoute(snow, targetFeet, step, out movement))
-                                break;
-
-                            if (motion.TryFollowDrop(snow, targetFeet, out Vector3 approach) ||
-                                motion.TryReachRaisedFloor(snow, targetFeet, out approach))
-                            {
-                                if (motion.IsTraversing)
-                                {
-                                    steeringHold = 0f;
-                                    blockedFor = 0f;
-                                    blockedCooldown = 0f;
-                                }
-                                else if (approach.sqrMagnitude > .0036f)
-                                    movement = ChooseStep(snow, approach, ChaseSpeed, step);
-                            }
-                            else if (heading.sqrMagnitude > .12f)
-                                movement = ChooseStep(snow, heading, ChaseSpeed, step);
+                            if (!canSee && NearSearchPoint(targetFeet))
+                                LookAround(lastSeenHeading, SearchTime - sightGrace, step);
+                            else
+                                movement = MoveTo(snow, targetFeet, ChaseSpeed, step);
                         }
                         else if (motion.CanPlan)
                         {
@@ -316,6 +379,92 @@ namespace Snowball
             }
 
             StepMotion(snow, run, movement, step);
+        }
+
+        private Vector3 Investigate(SnowVolume snow, float delta)
+        {
+            if (investigationTravel > 0f)
+            {
+                investigationTravel = Mathf.Max(0f, investigationTravel - delta);
+                if (NearSearchPoint(heardFeet))
+                {
+                    investigationTravel = 0f;
+                    investigationScan = ScanTime;
+                    scanHeading = transform.forward;
+                    ClearPursuitRoute();
+                }
+                else if (investigationTravel > 0f)
+                    return MoveTo(snow, heardFeet, 1.76f, delta);
+                else
+                    ClearPursuitRoute();
+            }
+
+            if (investigationScan > 0f)
+            {
+                investigationScan = Mathf.Max(0f, investigationScan - delta);
+                LookAround(scanHeading, ScanTime - investigationScan, delta);
+            }
+            return Vector3.zero;
+        }
+
+        private bool NearSearchPoint(Vector3 feet)
+        {
+            Vector3 offset = feet - transform.position;
+            return Mathf.Abs(offset.y) < .68f && offset.x * offset.x + offset.z * offset.z < .55f * .55f;
+        }
+
+        private void LookAround(Vector3 heading, float elapsed, float delta)
+        {
+            float angle = Mathf.Sin(elapsed * 2.4f) * 78f;
+            Turn(Quaternion.Euler(0f, angle, 0f) * heading, delta);
+        }
+
+        private void ClearPursuitRoute()
+        {
+            walkingRoute.Clear();
+            routeBestDistance = float.PositiveInfinity;
+            timeWithoutProgress = 0f;
+            steeringHold = blockedFor = blockedCooldown = bypassCommit = 0f;
+        }
+
+        private Vector3 MoveTo(SnowVolume snow, Vector3 targetFeet, float speed, float delta)
+        {
+            if (sightGrace > 0f && timeWithoutProgress > .64f &&
+                motion.TryOpenSnowDescent(snow, targetFeet, out Vector3 descent))
+            {
+                ClearPursuitRoute();
+                return motion.IsTraversing ? Vector3.zero : Walk(descent, speed, delta);
+            }
+            if (motion.TryJumpUpSnow(snow, targetFeet))
+            {
+                ClearPursuitRoute();
+                return Vector3.zero;
+            }
+            if (TryFollowWalkingRoute(snow, targetFeet, speed, delta, out Vector3 movement))
+                return movement;
+
+            if (motion.TryFollowDrop(snow, targetFeet, out Vector3 approach) ||
+                motion.TryReachRaisedFloor(snow, targetFeet, out approach))
+            {
+                if (motion.IsTraversing)
+                    ClearPursuitRoute();
+                return motion.IsTraversing || approach.sqrMagnitude <= .0036f
+                    ? Vector3.zero : ChooseStep(snow, approach, speed, delta);
+            }
+
+            Vector3 heading = Vector3.ProjectOnPlane(targetFeet - transform.position, Vector3.up);
+            return heading.sqrMagnitude <= .12f ? Vector3.zero : ChooseStep(snow, heading, speed, delta);
+        }
+
+        private void SetEyesGlowing(bool glowing)
+        {
+            if (eyeProperties == null || eyesGlowing == glowing)
+                return;
+
+            eyesGlowing = glowing;
+            eyeProperties.SetColor(EyeEmission, glowing ? pursuitEyeColor : Color.black);
+            if (leftEye != null) leftEye.SetPropertyBlock(eyeProperties);
+            if (rightEye != null) rightEye.SetPropertyBlock(eyeProperties);
         }
 
         private Vector3 ApproachTree(SnowVolume snow, Vector3 tree, float delta)
@@ -427,6 +576,15 @@ namespace Snowball
             Vector3 positionBefore = transform.position;
             motion.Step(snow, movement, delta);
             Vector3 planar = Vector3.ProjectOnPlane(transform.position - positionBefore, Vector3.up);
+            if (!traversing && motion.CanPlan && movement.sqrMagnitude > .000001f)
+            {
+                stepTravel += planar.magnitude;
+                if (stepTravel >= .52f)
+                {
+                    stepTravel -= .52f;
+                    GameAudio.Play(SoundCue.NutStep, gameObject);
+                }
+            }
             FollowProgress(movement, planar, delta);
             if (motion.FellIntoPit)
             {
@@ -485,7 +643,7 @@ namespace Snowball
             return false;
         }
 
-        private bool TryFollowWalkingRoute(SnowVolume snow, Vector3 target, float delta, out Vector3 movement)
+        private bool TryFollowWalkingRoute(SnowVolume snow, Vector3 target, float speed, float delta, out Vector3 movement)
         {
             movement = Vector3.zero;
             float distance = Vector3.Distance(transform.position, target);
@@ -524,7 +682,7 @@ namespace Snowball
 
             if (TryWalk(snow, direction.normalized))
             {
-                movement = Walk(direction.normalized, ChaseSpeed, delta);
+                movement = Walk(direction.normalized, speed, delta);
                 return true;
             }
             walkingRoute.Clear();
@@ -557,6 +715,17 @@ namespace Snowball
             Vector3 direction = offset.normalized;
             return !snow.HitsIce(chest, direction, distance) &&
                 !snow.FindObstruction(chest, direction, distance, .055f, out _);
+        }
+
+        private bool SeesPlayer(SnowVolume snow, SnowballRun run, Vector3 target, float reach)
+        {
+            if (!HasClearView(snow, target, reach))
+                return false;
+
+            Vector3 chest = transform.position + Vector3.up * ChestHeight;
+            Vector3 offset = target - chest;
+            return !snow.RaycastSolid(chest, offset.normalized, offset.magnitude, transform, out RaycastHit hit) ||
+                run.IsPlayerCollider(hit.collider);
         }
 
         private Vector3 ChooseStep(SnowVolume snow, Vector3 direction, float speed, float delta)
@@ -681,6 +850,13 @@ namespace Snowball
             timeInState = 0f;
             acted = false;
             Play(clip, speed);
+            switch (next)
+            {
+                case State.WindUp: GameAudio.Play(SoundCue.NutWindup, gameObject); break;
+                case State.Attack: GameAudio.Play(SoundCue.NutAttack, gameObject); break;
+                case State.Grab: GameAudio.Play(SoundCue.NutGrab, gameObject); break;
+                case State.Bite: GameAudio.Play(SoundCue.NutBite, gameObject); break;
+            }
             clipTime = Array.Find(animator.runtimeAnimatorController.animationClips, animation => animation.name == clip).length / speed;
         }
 

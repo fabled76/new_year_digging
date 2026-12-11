@@ -144,3 +144,11 @@ InitTestScene*.unity*
 
 # Local Unity AI Assistant preferences
 /ProjectSettings/Packages/com.unity.ai.assistant/Settings.json
+
+# Wwise
+/new_year_digging_WwiseProject/.cache/
+/new_year_digging_WwiseProject/*.prof
+/new_year_digging_WwiseProject/*.wsettings
+/new_year_digging_WwiseProject/*.validationcache
+/new_year_digging_WwiseProject/.backup/
+/WwiseUnityIntegration_*_Src.zip
