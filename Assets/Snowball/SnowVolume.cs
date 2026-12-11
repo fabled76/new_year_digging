@@ -409,6 +409,17 @@ namespace Snowball
             RebuildCut(Vector3Int.Min(first, crownFirst), Vector3Int.Max(last, crownLast));
         }
 
+        internal void CarveMine(Transform cave)
+        {
+            // Rounded headroom above the timber deck, with solid snow left beneath it.
+            Vector3 Near(float height) => cave.TransformPoint(new Vector3(0f, height, -1.65f));
+            Vector3 Far(float height) => cave.TransformPoint(new Vector3(0f, height, 1.65f));
+
+            CutSnow(Near(1.02f), Far(1.02f), 1.21f, null, null, out Vector3Int first, out Vector3Int last);
+            CutSnow(Near(1.49f), Far(1.49f), 1.11f, null, null, out Vector3Int capFirst, out Vector3Int capLast);
+            RebuildCut(Vector3Int.Min(first, capFirst), Vector3Int.Max(last, capLast));
+        }
+
         internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner) =>
             ApplyCarve(start, end, radius, view, owner);
 

@@ -12,6 +12,7 @@ namespace Snowball
         [SerializeField] private Transform snowmanOrnament;
         [SerializeField] private Transform[] scatteredOrnaments = Array.Empty<Transform>();
         [SerializeField] private Transform[] shiftingBuildings = Array.Empty<Transform>();
+        [SerializeField] private MineCaves mines;
         [SerializeField, Min(0f)] private float extraTime;
 
         private int lastNutcracker = -1;
@@ -20,6 +21,7 @@ namespace Snowball
 
         internal Transform SnowmanOrnament => snowmanOrnament;
         internal float ExtraTime => extraTime;
+        internal MineCaves Mines => mines;
         internal int ScatterCount => scatteredOrnaments.Length;
         internal Transform ScatterItem(int index) => scatteredOrnaments[index];
         internal Transform NextNutcracker() => Pick(nutcrackerSites, ref lastNutcracker);

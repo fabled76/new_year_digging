@@ -294,6 +294,9 @@ namespace Snowball
                 return null;
 
             layout.ShiftBuildings();
+            MineCaves mines = layout.Mines;
+            if (mines != null)
+                mines.Place(snow);
             Physics.SyncTransforms();
             foreach (Ornament item in ornaments)
                 item.SetRoundSpawn(null);
@@ -321,6 +324,8 @@ namespace Snowball
                 if (item != layout.SnowmanOrnament && (nutcracker == null || item != nutcracker.Lure))
                     Relocate(item, slot.position, slot.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             }
+            if (mines != null && mines.CartSocket != null)
+                Relocate(mines.CartToy, mines.CartSocket.position, mines.CartSocket.rotation);
             return snowmanSite;
         }
 
