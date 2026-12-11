@@ -189,6 +189,7 @@ namespace Snowball
             float radius = motor.IsCrouching ? CrouchDigRadius : DigRadius;
             snow.CarveFromView(hit - direction * back + shoulderOffset,
                 hit + direction * .30f + shoulderOffset, radius, transform.position, motor.transform);
+            run.ReportPlayerDig(motor.transform.position);
             SwingShovel(false);
         }
 

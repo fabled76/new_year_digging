@@ -4,6 +4,7 @@ Shader "Snowball/Matte Surface"
     {
         [MainTexture] _BaseMap("Color Atlas", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (1, 1, 1, 1)
+        [HDR] _EmissionColor("Emission", Color) = (0, 0, 0, 1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
     }
 
@@ -34,6 +35,7 @@ Shader "Snowball/Matte Surface"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
+                half4 _EmissionColor;
             CBUFFER_END
 
             struct Attributes
@@ -91,6 +93,7 @@ Shader "Snowball/Matte Surface"
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
                 surface.occlusion = 1;
+                surface.emission = _EmissionColor.rgb;
                 surface.alpha = 1;
                 half3 color = UniversalFragmentBlinnPhong(lighting, surface).rgb;
                 return half4(MixFog(color, input.fogFactor), 1);

@@ -420,6 +420,28 @@ namespace Snowball
             RebuildCut(Vector3Int.Min(first, capFirst), Vector3Int.Max(last, capLast));
         }
 
+        internal void CarveNutcrackerPassage(Vector3 start, Vector3 mid, Vector3 end)
+        {
+            Vector3Int first = cells;
+            Vector3Int last = Vector3Int.one * -1;
+            Sweep(start, mid);
+            Sweep(mid, end);
+            RebuildCut(first, last);
+
+            void Sweep(Vector3 from, Vector3 to)
+            {
+                Cut(Vector3.up * .64f, .61f);
+                Cut(Vector3.up * 1.27f, .64f);
+
+                void Cut(Vector3 offset, float radius)
+                {
+                    CutSnow(from + offset, to + offset, radius, null, null, out Vector3Int low, out Vector3Int high);
+                    first = Vector3Int.Min(first, low);
+                    last = Vector3Int.Max(last, high);
+                }
+            }
+        }
+
         internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner) =>
             ApplyCarve(start, end, radius, view, owner);
 

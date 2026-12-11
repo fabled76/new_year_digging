@@ -387,6 +387,12 @@ namespace Snowball
             nutcracker?.Tick(snow, controller.bounds, this, delta);
         }
 
+        internal void ReportPlayerDig(Vector3 feet)
+        {
+            if (!IsOver && !Finale.Active)
+                nutcracker?.HearDig(snow, feet);
+        }
+
         private void ApplyDamage(int damage)
         {
             Health = Mathf.Max(0, Health - damage);
