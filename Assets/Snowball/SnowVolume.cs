@@ -38,6 +38,7 @@ namespace Snowball
         private readonly GameObject root;
         private readonly Material material;
         private readonly Vector3 origin;
+        private readonly List<Sphere> snowSpheres = new();
         private readonly Vector3Int cells;
         private readonly Vector3Int lastChunk;
         private readonly List<Vector3> vertices = new();
@@ -109,7 +110,7 @@ namespace Snowball
 
             var boxes = new List<Block>();
             var hollowBoxes = new List<Block>();
-            var solids = new List<Sphere>();
+            var solids = snowSpheres;
             var voids = new List<Sphere>();
             Bounds? solidBounds = null;
             foreach (BoxCollider collider in geometry.GetComponentsInChildren<BoxCollider>())
@@ -199,6 +200,74 @@ namespace Snowball
             geometry.gameObject.SetActive(false);
             Rebuild(Vector3Int.zero, lastChunk);
             root.SetActive(true);
+        }
+
+        // Follow existing air from the tree, including tunnels dug during this round.
+        // A separate lantern pocket and the air outside the ice shell are not exits.
+        internal Vector3 FindConnectedExit(Vector3 tree, Vector3 feet)
+        {
+            Vector3Int seed = Vector3Int.RoundToInt((tree - origin) / Step);
+            var open = new Queue<Vector3Int>();
+            var visited = new HashSet<Vector3Int>();
+            open.Enqueue(seed);
+            visited.Add(seed);
+            Vector3 best = tree - Vector3.up * .8f;
+            float distance = float.PositiveInfinity;
+            while (open.Count != 0)
+            {
+                Vector3Int cell = open.Dequeue();
+                Vector3 point = Position(cell);
+                Vector3 floor = point - Vector3.up * Step;
+                float score = (floor - feet).sqrMagnitude;
+                if (score < distance && At(cell) >= .31f && Sample(point + Vector3.up * .8f) >= .31f &&
+                    Sample(floor) < .24f && !Blocked(point, .29f) && !Blocked(point + Vector3.up * .8f, .29f))
+                {
+                    best = floor;
+                    distance = score;
+                }
+
+                foreach (Vector3Int axis in Axes)
+                {
+                    Visit(cell + axis);
+                    Visit(cell - axis);
+                }
+            }
+            return best;
+
+            void Visit(Vector3Int cell)
+            {
+                if (cell.x <= 0 || cell.y <= 0 || cell.z <= 0 ||
+                    cell.x >= cells.x || cell.y >= cells.y || cell.z >= cells.z ||
+                    At(cell) < .19f || !visited.Add(cell))
+                    return;
+                Vector3 p = Position(cell);
+                if (snowSpheres.Count == 1 && snowSpheres[0].Sample(p) > -.25f)
+                    return;
+                if (!Blocked(p, .16f))
+                    open.Enqueue(cell);
+            }
+
+            bool Blocked(Vector3 p, float radius)
+            {
+                int count = Physics.OverlapSphereNonAlloc(p, radius, nearby, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                    if (!OwnsCollider(nearby[i]) && nearby[i] is not CharacterController &&
+                        nearby[i].attachedRigidbody == null)
+                        return true;
+                return false;
+            }
+        }
+
+        internal bool InsideGlobe(Vector3 point, float margin) =>
+            snowSpheres.Count != 1 || snowSpheres[0].Sample(point) <= -margin;
+
+        internal bool WasDug(Vector3 point)
+        {
+            Vector3Int cell = Vector3Int.RoundToInt((point - origin) / Step);
+            return cell.x >= 0 && cell.y >= 0 && cell.z >= 0 &&
+                cell.x <= cells.x && cell.y <= cells.y && cell.z <= cells.z &&
+                initialField[cell.x, cell.y, cell.z] < 0f && At(cell) > 0f;
         }
 
         public float Sample(Vector3 p)

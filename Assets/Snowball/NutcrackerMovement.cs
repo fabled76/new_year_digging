@@ -110,7 +110,27 @@ namespace Snowball
 
         public bool HasFooting(SnowVolume snow, Vector3 next)
         {
-            return TryFloor(next, .24f, SafeDrop, out _) || TryContinuousSnow(snow, next, out _);
+            return TryFloor(next, .24f, SafeDrop, out _) || TryContinuousSnow(snow, next, out _) ||
+                TrySnowAscent(snow, Feet, next, out _);
+        }
+
+        // Sample the incline in short sections so a vertical step still needs a jump.
+        public bool TrySnowAscent(SnowVolume snow, Vector3 from, Vector3 next, out Vector3 floor)
+        {
+            floor = default;
+            float limit = Mathf.Min(body.slopeLimit, 70f) * Mathf.Deg2Rad;
+            float spacing = Vector3.Distance(from, next) / 4f;
+            float rise = spacing * Mathf.Tan(limit) + .035f;
+            float height = from.y;
+            for (int i = 1; i <= 4; i++)
+            {
+                Vector3 probe = Vector3.Lerp(from, next, i * .25f);
+                probe.y = height;
+                if (!TrySnowBelow(snow, probe, i == 1 ? .35f : .12f, out height, Mathf.Cos(limit), rise))
+                    return false;
+            }
+            floor = new Vector3(next.x, height, next.z);
+            return height > from.y + .05f && WalkClearance(snow, floor + Vector3.up * .12f);
         }
 
         private bool TryContinuousSnow(SnowVolume snow, Vector3 next, out Vector3 floor)
@@ -255,6 +275,16 @@ namespace Snowball
             return direction.sqrMagnitude > .025f ? direction.normalized : fallback;
         }
 
+        internal bool PatrolStep(SnowVolume snow, Vector3 from, Vector3 probe, out Vector3 next)
+        {
+            next = default;
+            if (!TryFloorSurface(probe, .44f, .52f, .46f, out RaycastHit floor))
+                return false;
+            next = floor.point + Vector3.up * .05f;
+            return WalkClearance(snow, next) &&
+                ClearSegment(from + Vector3.up * .08f, next + Vector3.up * .08f);
+        }
+
         public bool FindWalkingRoute(SnowVolume snow, Vector3 target, List<Vector3> route)
         {
             const float stride = .50f;
@@ -282,10 +312,13 @@ namespace Snowball
 
                     Vector3 horizontal = (right * neighbor.x + forward * neighbor.y) * stride;
                     Vector3 probe = current.Footing + horizontal;
-                    if (!TryFloorSurface(probe, .33f, .43f, .53f, out RaycastHit mark))
+                    Vector3 next;
+                    if (TrySnowAscent(snow, current.Footing, probe, out Vector3 slope))
+                        next = slope + Vector3.up * .14f;
+                    else if (TryFloorSurface(probe, .33f, .43f, .53f, out RaycastHit mark))
+                        next = mark.point + Vector3.up * .05f;
+                    else
                         continue;
-
-                    Vector3 next = mark.point + Vector3.up * .05f;
                     if (!WalkClearance(snow, next) ||
                         !ClearSegment(current.Footing + Vector3.up * .14f, next + Vector3.up * .14f))
                         continue;
@@ -517,8 +550,10 @@ namespace Snowball
             return !upwardOnly && TryDropJump(snow, direction);
         }
 
-        private bool TryDropJump(SnowVolume snow, Vector3 direction)
+        internal bool TryDropJump(SnowVolume snow, Vector3 direction)
         {
+            if (IsTraversing || !CanPlan || jumpCooldown > 0f)
+                return false;
             for (int i = 0; i < 5; i++)
             {
                 Vector3 ahead = Feet + direction * (.70f + i * .28f);
