@@ -1,0 +1,7 @@
+PSX Industrial Pack by Holomind
+https://holomind.itch.io/psx-industrial-pack-holomind
+
+Licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Unity preparation: URP materials and prefab variants were added using the original FBX models and JPG textures.
