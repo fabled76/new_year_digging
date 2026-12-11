@@ -113,12 +113,33 @@ InitTestScene*.unity*
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
-# Local third-party asset packs
-/Assets/ThirdParty/
-/Assets/ThirdParty.meta
+# Local packs stay ignored. Only the HUD dependencies below are shared.
+/Assets/ThirdParty/**
+!/Assets/ThirdParty/PSXHorrorUIFree.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/
+!/Assets/ThirdParty/PSXHorrorUIFree/Font.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Font/
+!/Assets/ThirdParty/PSXHorrorUIFree/Font/Ribbon TMP.asset
+!/Assets/ThirdParty/PSXHorrorUIFree/Font/Ribbon TMP.asset.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Font/psx_horror_ui_font.png
+!/Assets/ThirdParty/PSXHorrorUIFree/Font/psx_horror_ui_font.png.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/status.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/status/
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/status/ecg_*.png*
+/Assets/ThirdParty/PSXHorrorUIFree/Sprites/status/ecg_poison.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog.meta
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/monitor.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/panel.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/pointer.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/slot.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/slot_selected.png*
+!/Assets/ThirdParty/PSXHorrorUIFree/Sprites/themes/fog/window.png*
 /Art/ThirdParty/
-/Assets/TextMesh Pro/
-/Assets/TextMesh Pro.meta
 /references/
 
 # Local Unity AI Assistant preferences

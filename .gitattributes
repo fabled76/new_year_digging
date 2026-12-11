@@ -169,3 +169,9 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Keep small HUD sprites and essential fonts usable without an LFS checkout.
+"Assets/Snowball/Resources/Inventory Icons/*.png" -filter binary
+Assets/ThirdParty/PSXHorrorUIFree/**/*.png -filter binary
+"Assets/TextMesh Pro/**/*.png" -filter binary
+"Assets/TextMesh Pro/**/*.ttf" -filter binary
