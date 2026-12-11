@@ -67,6 +67,7 @@ namespace Snowball
         private float routeBestDistance;
         private float timeWithoutProgress;
         private float nextPatrolCut;
+        private float stepTravel;
         private bool acted;
         private Vector3 retreatDirection;
         private Transform leftPupil;
@@ -130,6 +131,7 @@ namespace Snowball
             diggingOut = false;
             tunnelStall = nextCut = 0f;
             nextPatrolCut = 0f;
+            stepTravel = 0f;
             sightGrace = 0f;
             lastSeenPosition = home.position;
             steeringHold = 0f;
@@ -427,6 +429,15 @@ namespace Snowball
             Vector3 positionBefore = transform.position;
             motion.Step(snow, movement, delta);
             Vector3 planar = Vector3.ProjectOnPlane(transform.position - positionBefore, Vector3.up);
+            if (!traversing && motion.CanPlan && movement.sqrMagnitude > .000001f)
+            {
+                stepTravel += planar.magnitude;
+                if (stepTravel >= .52f)
+                {
+                    stepTravel -= .52f;
+                    GameAudio.Play(SoundCue.NutStep, gameObject);
+                }
+            }
             FollowProgress(movement, planar, delta);
             if (motion.FellIntoPit)
             {
@@ -681,6 +692,13 @@ namespace Snowball
             timeInState = 0f;
             acted = false;
             Play(clip, speed);
+            switch (next)
+            {
+                case State.WindUp: GameAudio.Play(SoundCue.NutWindup, gameObject); break;
+                case State.Attack: GameAudio.Play(SoundCue.NutAttack, gameObject); break;
+                case State.Grab: GameAudio.Play(SoundCue.NutGrab, gameObject); break;
+                case State.Bite: GameAudio.Play(SoundCue.NutBite, gameObject); break;
+            }
             clipTime = Array.Find(animator.runtimeAnimatorController.animationClips, animation => animation.name == clip).length / speed;
         }
 

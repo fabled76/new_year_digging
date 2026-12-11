@@ -9,12 +9,14 @@ namespace Snowball
         [SerializeField] private Animator animator;
         [SerializeField] private BoxCollider shell;
         [SerializeField] private Transform releasePoint;
+        [SerializeField] private OpeningSound openingSound;
 
         private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
         private static readonly int Open = Animator.StringToHash("Base Layer.Open");
         private static readonly int OutIdle = Animator.StringToHash("Base Layer.OutIdle");
         private static readonly int Vanish = Animator.StringToHash("Base Layer.Vanish");
         private enum State { Closed, Opening, Opened, Vanishing, Gone }
+        private enum OpeningSound { Pop, RedLid, Mimic, Spring }
         private State state;
         private float timeLeft;
         private float openDuration;
@@ -61,6 +63,13 @@ namespace Snowball
             state = State.Opening;
             timeLeft = openDuration;
             animator.Play(Open, 0, 0f);
+            GameAudio.PlayAt(openingSound switch
+            {
+                OpeningSound.RedLid => SoundCue.RedBoxOpen,
+                OpeningSound.Mimic => SoundCue.MimicChomp,
+                OpeningSound.Spring => SoundCue.JackSpring,
+                _ => SoundCue.BoxPop
+            }, Center);
         }
 
         internal bool Tick(float delta)
@@ -86,6 +95,7 @@ namespace Snowball
                 state = State.Vanishing;
                 timeLeft = vanishDuration;
                 animator.Play(Vanish, 0, 0f);
+                GameAudio.PlayAt(SoundCue.BoxVanish, Center);
             }
             else
             {

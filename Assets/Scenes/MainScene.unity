@@ -18636,6 +18636,7 @@ MonoBehaviour:
   animator: {fileID: 1606304211}
   shell: {fileID: 1438776583}
   releasePoint: {fileID: 738115170}
+  openingSound: 2
 --- !u!1 &1439872556
 GameObject:
   m_ObjectHideFlags: 0
@@ -21353,6 +21354,53 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.223517, y: 0.14368057, z: 0.30000055}
   m_Center: {x: 0, y: 0, z: -0.00000016391277}
+--- !u!1 &1555503123
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1555503125}
+  - component: {fileID: 1555503124}
+  m_Layer: 0
+  m_Name: Game Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1555503124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1555503123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 780dedb3a3a674141856d83924497d98, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Snowball.GameAudio
+  listener: {fileID: 330585545}
+  stove: {fileID: 1525192663}
+  clock: {fileID: 1552530185}
+--- !u!4 &1555503125
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1555503123}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1555897298
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21935,6 +21983,7 @@ MonoBehaviour:
   animator: {fileID: 530566640}
   shell: {fileID: 1585136195}
   releasePoint: {fileID: 210802346}
+  openingSound: 3
 --- !u!4 &1585136194
 Transform:
   m_ObjectHideFlags: 0
@@ -22973,6 +23022,7 @@ MonoBehaviour:
   animator: {fileID: 70870006}
   shell: {fileID: 1657692939}
   releasePoint: {fileID: 55513522}
+  openingSound: 0
 --- !u!1 &1661790298
 GameObject:
   m_ObjectHideFlags: 0
@@ -23829,6 +23879,7 @@ MonoBehaviour:
   animator: {fileID: 433093468}
   shell: {fileID: 1718501334}
   releasePoint: {fileID: 1008583816}
+  openingSound: 1
 --- !u!1 &1729133126
 GameObject:
   m_ObjectHideFlags: 0
@@ -30332,3 +30383,4 @@ SceneRoots:
   - {fileID: 756794736}
   - {fileID: 827075932}
   - {fileID: 1404859432}
+  - {fileID: 1555503125}

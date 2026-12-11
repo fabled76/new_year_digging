@@ -13,7 +13,6 @@ namespace Snowball
         private const float SecondsPerGameMinute = RoundSeconds / (MinutesPerDay - StartClock);
         private const int SecondStageAt = 21 * 60 + 30;
         private const int FinalStageAt = 23 * 60 + 30;
-        private readonly float duration;
         private const float InteractReach = 2.1f;
         private const float StrikeReach = 1.65f;
         private static readonly Vector3 CarryPosition = new(-0.3f, -0.25f, 0.65f);
@@ -202,6 +201,7 @@ namespace Snowball
         private readonly RoundLayout layout;
         private readonly Transform[] scatterSites;
         private Ornament theftTarget;
+        private uint treeVoice;
         private Ornament stolenToy;
         private readonly Rigidbody droppedShovel;
         private readonly BoxCollider shovelCollisionBox;
@@ -369,6 +369,8 @@ namespace Snowball
 
             if (snowman.Tick(snow, delta))
             {
+                GameAudio.Play(SoundCue.SnowballHit, player.gameObject);
+                snowman.Laugh();
                 DropHeldItem();
                 ApplyDamage(5);
             }
@@ -478,6 +480,7 @@ namespace Snowball
             droppedShovel.linearVelocity = Vector3.zero;
             droppedShovel.angularVelocity = Vector3.zero;
             droppedShovel.WakeUp();
+            GameAudio.Play(SoundCue.ShovelDrop, droppedShovel.gameObject);
         }
 
         public bool CanStrikeSnowman(Ray ray)
@@ -584,6 +587,7 @@ namespace Snowball
                     System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
                 Ornament toy = slots[slot];
                 toy.Hang();
+                GameAudio.Play(toy.Name == "RED STAR" ? SoundCue.StarPlace : SoundCue.OrnamentHang, toy.Socket.gameObject);
                 slots[slot] = null;
                 if (!toy.Optional)
                     Hung++;
@@ -769,6 +773,13 @@ namespace Snowball
                 return;
 
             treeAnimator.Play(TreeStates[index], 0, 0f);
+            GameAudio.Stop(treeVoice);
+            treeVoice = GameAudio.Play(index switch
+            {
+                0 => SoundCue.TreeSnore,
+                1 => SoundCue.TreeWake,
+                _ => SoundCue.TreeEnrage
+            }, treeAnimator.gameObject);
             currentStage = index;
         }
     }

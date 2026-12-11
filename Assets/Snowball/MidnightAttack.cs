@@ -27,6 +27,7 @@ namespace Snowball
         private Vector3 lastCut;
         private Light flash;
         private AudioClip crack;
+        private uint chimeId, biteId;
         internal bool Active { get; private set; }
 
         internal MidnightAttack(Camera camera, Animator animator, SnowVolume snow)
@@ -70,6 +71,7 @@ namespace Snowball
             }
             flash.enabled = true;
             if (source != null && crack == null) crack = MakeCrack();
+            chimeId = GameAudio.Play(SoundCue.ClockChime, camera.gameObject);
         }
 
         internal void Tick(float delta)
@@ -114,7 +116,8 @@ namespace Snowball
             if (!struck)
             {
                 struck = true;
-                if (source != null)
+                biteId = GameAudio.Play(SoundCue.PlayerEaten, camera.gameObject);
+                if (biteId == 0 && source != null)
                 {
                     source.pitch = 1f;
                     source.PlayOneShot(crack, .65f);
@@ -142,6 +145,9 @@ namespace Snowball
             camera.clearFlags = clearFlags;
             camera.backgroundColor = background;
             flash.enabled = false;
+            GameAudio.Stop(chimeId);
+            GameAudio.Stop(biteId);
+            chimeId = biteId = 0;
             if (source != null) source.Stop();
         }
 
