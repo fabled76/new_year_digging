@@ -47,9 +47,8 @@ namespace Snowball
             public bool Hung { get; private set; }
             public bool Stored { get; private set; }
             private bool pinned;
-            private bool broken;
-            private float returnDelay;
-            public bool Unavailable => broken || returnDelay > 0f || (Gift != null && Gift.Sealed);
+            private bool removed;
+            public bool Unavailable => removed || (Gift != null && Gift.Sealed);
             public bool CanRelocate => Gift == null && Room == null;
             public bool HasRoundSpawn => roundSpawn.HasValue;
             public Transform StartParent => startParent;
@@ -80,7 +79,7 @@ namespace Snowball
                 CollisionBox = item.GetComponent<BoxCollider>();
                 bauble = item.GetComponent<BreakableBauble>();
                 if (bauble != null)
-                    bauble.Shattered += Shatter;
+                    bauble.Shattered += RemoveFromRound;
                 startParent = item.parent;
                 item.GetLocalPositionAndRotation(out startPosition, out startRotation);
                 startScale = item.localScale;
@@ -93,8 +92,7 @@ namespace Snowball
                 Hung = false;
                 Stored = false;
                 pinned = pin || roundSpawn.HasValue;
-                broken = false;
-                returnDelay = 0f;
+                removed = false;
                 mount?.SetHung(false);
                 Place(startParent, startPosition, startRotation);
                 if (roundSpawn is Pose spawn)
@@ -159,25 +157,19 @@ namespace Snowball
 
             public void Consume()
             {
-                returnDelay = 10f;
                 Place(startParent, startPosition, startRotation);
+                RemoveFromRound();
+            }
+
+            private void RemoveFromRound()
+            {
+                removed = true;
+                pinned = false;
                 Item.gameObject.SetActive(false);
             }
 
-            private void Shatter()
+            public void UpdateBuried(SnowVolume snow)
             {
-                broken = true;
-                Item.gameObject.SetActive(false);
-            }
-
-            public void TickRecovery(SnowVolume snow, float delta)
-            {
-                if (returnDelay > 0f)
-                {
-                    returnDelay -= delta;
-                    if (returnDelay <= 0f)
-                        Reset(true);
-                }
                 if (pinned && snow.Sample(Item.position) > .14f)
                 {
                     pinned = false;
@@ -411,7 +403,7 @@ namespace Snowball
                 return;
 
             foreach (Ornament item in ornaments)
-                item.TickRecovery(snow, delta);
+                item.UpdateBuried(snow);
             foreach (GiftBox gift in gifts)
                 if (gift.Tick(delta))
                     foreach (Ornament item in ornaments)
