@@ -100,7 +100,8 @@ namespace Snowball
             public float Sample(Vector3 position) => Vector3.Distance(position, center) - radius;
         }
 
-        public SnowVolume(Transform geometry, Transform cavities, Material material, Collider[] ice)
+        public SnowVolume(Transform geometry, Transform cavities, Material material, Collider[] ice,
+            HashSet<Collider> movingCutouts = null)
         {
             this.geometry = geometry;
             this.material = material;
@@ -115,7 +116,7 @@ namespace Snowball
             Bounds? solidBounds = null;
             foreach (BoxCollider collider in geometry.GetComponentsInChildren<BoxCollider>())
             {
-                if (!collider.enabled)
+                if (!collider.enabled || movingCutouts?.Contains(collider) == true)
                     continue;
 
                 var shape = new Block(collider);
@@ -130,7 +131,7 @@ namespace Snowball
 
             foreach (SphereCollider collider in geometry.GetComponentsInChildren<SphereCollider>())
             {
-                if (!collider.enabled)
+                if (!collider.enabled || movingCutouts?.Contains(collider) == true)
                     continue;
 
                 var shape = new Sphere(collider);
@@ -418,6 +419,45 @@ namespace Snowball
             CutSnow(Near(1.02f), Far(1.02f), 1.21f, null, null, out Vector3Int first, out Vector3Int last);
             CutSnow(Near(1.49f), Far(1.49f), 1.11f, null, null, out Vector3Int capFirst, out Vector3Int capLast);
             RebuildCut(Vector3Int.Min(first, capFirst), Vector3Int.Max(last, capLast));
+        }
+
+        internal void CarveLocation(Collider[] cutouts)
+        {
+            Vector3Int first = cells;
+            Vector3Int last = Vector3Int.one * -1;
+            foreach (Collider cutout in cutouts)
+            {
+                if (cutout is BoxCollider box)
+                {
+                    var shape = new Block(box);
+                    Cut(shape.Bounds, shape.Sample);
+                }
+                else if (cutout is SphereCollider sphere)
+                {
+                    var shape = new Sphere(sphere);
+                    Cut(shape.Bounds, shape.Sample);
+                }
+            }
+            RebuildCut(first, last);
+
+            void Cut(Bounds bounds, Func<Vector3, float> sample)
+            {
+                bounds = ExpandedBand(bounds);
+                Vector3Int min = Vector3Int.Max(Vector3Int.zero, Vector3Int.FloorToInt((bounds.min - origin) / Step));
+                Vector3Int max = Vector3Int.Min(cells, Vector3Int.CeilToInt((bounds.max - origin) / Step));
+                for (int z = min.z; z <= max.z; z++)
+                for (int y = min.y; y <= max.y; y++)
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    Vector3Int cell = new(x, y, z);
+                    float clearance = -sample(Position(cell));
+                    if (clearance <= field[x, y, z])
+                        continue;
+                    field[x, y, z] = clearance;
+                    first = Vector3Int.Min(first, cell);
+                    last = Vector3Int.Max(last, cell);
+                }
+            }
         }
 
         internal void CarveNutcrackerPassage(Vector3 start, Vector3 mid, Vector3 end)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Snowball
@@ -50,6 +51,11 @@ namespace Snowball
             private float returnDelay;
             public bool Unavailable => broken || returnDelay > 0f || (Gift != null && Gift.Sealed);
             public bool CanRelocate => Gift == null && Room == null;
+            public bool HasRoundSpawn => roundSpawn.HasValue;
+            public Transform StartParent => startParent;
+            public Pose HomePose => startParent != null
+                ? new Pose(startParent.TransformPoint(startPosition), startParent.rotation * startRotation)
+                : new Pose(startPosition, startRotation);
             public Collider RadarCollider => body == null || body.detectCollisions ? CollisionBox : null;
 
             public Ornament(Transform item, Transform socket)
@@ -304,7 +310,7 @@ namespace Snowball
             if (layout == null)
                 return null;
 
-            layout.ShiftBuildings();
+            layout.PlaceLocations(snow);
             MineCaves mines = layout.Mines;
             if (mines != null)
                 mines.Place(snow);
@@ -325,18 +331,35 @@ namespace Snowball
             if (snowmanSite != null)
                 Relocate(layout.SnowmanOrnament, snowmanSite.TransformPoint(new Vector3(.74f, .15f, .40f)), snowmanSite.rotation);
 
-            int count = Mathf.Min(layout.ScatterCount, scatterSites.Length);
-            for (int i = 0; i < count; i++)
+            if (mines != null && mines.CartSocket != null)
+                Relocate(mines.CartToy, mines.CartSocket.position, mines.CartSocket.rotation);
+
+            var loose = new List<Ornament>();
+            var sites = new List<Pose>();
+            foreach (Ornament item in ornaments)
+            {
+                if (!item.CanRelocate || item.HasRoundSpawn)
+                    continue;
+                loose.Add(item);
+                if (layout.IsInLocation(item.StartParent))
+                    sites.Add(item.HomePose);
+            }
+
+            int outsideCount = Mathf.Min(loose.Count - sites.Count, scatterSites.Length);
+            for (int i = 0; i < outsideCount; i++)
             {
                 int choice = Random.Range(i, scatterSites.Length);
                 (scatterSites[i], scatterSites[choice]) = (scatterSites[choice], scatterSites[i]);
-                Transform slot = scatterSites[i];
-                Transform item = layout.ScatterItem(i);
-                if (item != layout.SnowmanOrnament && (nutcracker == null || item != nutcracker.Lure))
-                    Relocate(item, slot.position, slot.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                Transform site = scatterSites[i];
+                sites.Add(new Pose(site.position, site.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)));
             }
-            if (mines != null && mines.CartSocket != null)
-                Relocate(mines.CartToy, mines.CartSocket.position, mines.CartSocket.rotation);
+
+            for (int i = 0; i < sites.Count; i++)
+            {
+                int choice = Random.Range(i, loose.Count);
+                (loose[i], loose[choice]) = (loose[choice], loose[i]);
+                loose[i].SetRoundSpawn(sites[i]);
+            }
             return snowmanSite;
         }
 

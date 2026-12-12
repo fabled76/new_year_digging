@@ -77,8 +77,9 @@ namespace Snowball
             transform.GetPositionAndRotation(out startPosition, out startRotation);
             standingViewPosition = transform.localPosition;
             startBodyPosition = motor.transform.position;
-            propStarts = System.Array.ConvertAll(sceneProps, body => body != null ? new Pose(body.position, body.rotation) : default);
-            snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations);
+            propStarts = System.Array.ConvertAll(sceneProps, body => body != null
+                ? new Pose(body.transform.localPosition, body.transform.localRotation) : default);
+            snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations, roundLayout?.RegisterLocationCutouts());
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
                 additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
                 droppedShovel, nutcracker, gifts, roundLayout);
@@ -281,8 +282,10 @@ namespace Snowball
                 if (body == null)
                     continue;
 
-                body.position = propStarts[i].position;
-                body.rotation = propStarts[i].rotation;
+                Transform parent = body.transform.parent;
+                Pose home = propStarts[i];
+                body.position = parent != null ? parent.TransformPoint(home.position) : home.position;
+                body.rotation = parent != null ? parent.rotation * home.rotation : home.rotation;
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
                 body.WakeUp();

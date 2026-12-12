@@ -4002,15 +4002,39 @@ MonoBehaviour:
     snowmanSites: {fileID: 426017583}
     ornamentSites: {fileID: 512500127}
     snowmanOrnament: {fileID: 1128750}
-    scatteredOrnaments:
-    - {fileID: 1225246739}
-    - {fileID: 1049235111}
-    - {fileID: 116038584}
-    - {fileID: 1736167953}
-    - {fileID: 557295283}
-    shiftingBuildings:
-    - {fileID: 1245853352}
-    - {fileID: 1680764065}
+    locations:
+    - root: {fileID: 1245853352}
+      snowCutouts:
+      - {fileID: 2094121634}
+      - {fileID: 1839228221}
+      - {fileID: 1663938625}
+      horizontalSpread: 2.5
+      verticalSpread: 1.1
+    - root: {fileID: 1680764065}
+      snowCutouts:
+      - {fileID: 1263162898}
+      - {fileID: 1692899466}
+      horizontalSpread: 2.7
+      verticalSpread: 1.2
+    - root: {fileID: 11246093}
+      snowCutouts:
+      - {fileID: 426830907}
+      horizontalSpread: 2.6
+      verticalSpread: 1.25
+    - root: {fileID: 1633426994}
+      snowCutouts:
+      - {fileID: 1754919606}
+      horizontalSpread: 2.65
+      verticalSpread: 1.2
+    - root: {fileID: 1718501333}
+      snowCutouts: []
+      horizontalSpread: 1.4
+      verticalSpread: 0.65
+    - root: {fileID: 1585136194}
+      snowCutouts:
+      - {fileID: 1506739704}
+      horizontalSpread: 1.1
+      verticalSpread: 0.48
     mines: {fileID: 1404859431}
 --- !u!82 &330585549
 AudioSource:
