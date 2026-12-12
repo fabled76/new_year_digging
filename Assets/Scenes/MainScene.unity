@@ -258,7 +258,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ORNAMENTS
+  m_text: POINTS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f5c984b7e4e17a8539e543fc475b2363, type: 2}
   m_sharedMaterial: {fileID: 2755878500173804096, guid: f5c984b7e4e17a8539e543fc475b2363, type: 2}
@@ -3997,6 +3997,7 @@ MonoBehaviour:
   - {fileID: 1970951608}
   garlandBox: {fileID: 846317431}
   roundLayout:
+    ornamentPointQuota: 18
     nutcrackerSites: {fileID: 1395772448}
     snowmanSites: {fileID: 426017583}
     ornamentSites: {fileID: 512500127}

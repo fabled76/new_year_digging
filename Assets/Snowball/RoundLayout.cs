@@ -6,6 +6,9 @@ namespace Snowball
     [Serializable]
     internal sealed class RoundLayout
     {
+        internal const int DefaultOrnamentPointQuota = 18;
+
+        [SerializeField, Min(1)] private int ornamentPointQuota = DefaultOrnamentPointQuota;
         [SerializeField] private Transform nutcrackerSites;
         [SerializeField] private Transform snowmanSites;
         [SerializeField] private Transform ornamentSites;
@@ -18,6 +21,7 @@ namespace Snowball
         private int lastSnowman = -1;
         private Pose[] buildingHomes;
 
+        internal int OrnamentPointQuota => ornamentPointQuota;
         internal Transform SnowmanOrnament => snowmanOrnament;
         internal MineCaves Mines => mines;
         internal int ScatterCount => scatteredOrnaments.Length;

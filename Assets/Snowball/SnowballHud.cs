@@ -39,7 +39,7 @@ namespace Snowball
         private int displayedClockMinutes = -1;
         private int displayedTreeStage;
         private float phaseHintUntil;
-        private int displayedOrnaments = -1;
+        private int displayedOrnamentPoints = -1;
         private int displayedHealth = -1;
         private int dropHintSlot = -1;
         private float dropHintUntil;
@@ -94,10 +94,10 @@ namespace Snowball
                 clock.color = run.IsNearMidnight ? WarningColor : Color.white;
             }
 
-            if (displayedOrnaments != run.Hung)
+            if (displayedOrnamentPoints != run.OrnamentPoints)
             {
-                displayedOrnaments = run.Hung;
-                ornaments.SetText("{0}/{1}", displayedOrnaments, run.Quota);
+                displayedOrnamentPoints = run.OrnamentPoints;
+                ornaments.SetText("{0}/{1}", displayedOrnamentPoints, run.Quota);
             }
 
             UpdatePhaseHint(run);

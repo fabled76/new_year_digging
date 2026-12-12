@@ -30,6 +30,7 @@ namespace Snowball
             public readonly Transform Item;
             public readonly Transform Socket;
             public readonly string Name;
+            public readonly int Points;
             public readonly BoxCollider CollisionBox;
             public readonly GiftBox Gift;
             public readonly MidnightRoom Room;
@@ -44,7 +45,6 @@ namespace Snowball
             private readonly BreakableBauble bauble;
             public bool Hung { get; private set; }
             public bool Stored { get; private set; }
-            public bool Optional => bauble != null;
             private bool pinned;
             private bool broken;
             private float returnDelay;
@@ -62,6 +62,13 @@ namespace Snowball
                 const string prefix = "Ornament - ";
                 Name = (item.name.StartsWith(prefix, System.StringComparison.Ordinal)
                     ? item.name.Substring(prefix.Length) : item.name).ToUpperInvariant();
+                Points = Name switch
+                {
+                    "RED STAR" or "FIGURINE" or "MIDNIGHT KEEPSAKE" => 4,
+                    "AIRSHIP" or "CLOCKWORK GEAR" or "CLOCK" or "BELL" => 3,
+                    "SHORT ICICLE" or "MEDIUM ICICLE" or "LONG ICICLE" => 2,
+                    _ => 1
+                };
                 body = item.GetComponent<Rigidbody>();
                 looseInterpolation = body != null ? body.interpolation : RigidbodyInterpolation.None;
                 CollisionBox = item.GetComponent<BoxCollider>();
@@ -220,20 +227,22 @@ namespace Snowball
         internal bool IsPlayerCollider(Collider collider) => collider == controller;
         internal bool CanStealToy => TryGetTheftTarget(out _);
         internal bool HasStolenToy => stolenToy != null;
-        public bool IsCarrying => System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null) >= 0;
+        public bool IsCarrying => CarriedPoints > 0;
+        private int CarriedPoints => (slots[1]?.Points ?? 0) + (slots[2]?.Points ?? 0);
         private bool ToySlotsFull => FreeSlot() < 0;
+        private bool GuideToTree => ToySlotsFull || OrnamentPoints + CarriedPoints >= Quota;
         public int ActiveSlot { get; private set; }
         public bool ShovelEquipped => ActiveSlot == ShovelSlot && HasShovel;
         public bool HasShovel => !droppedShovel.gameObject.activeSelf;
         public bool CanDropHeldItem => ShovelEquipped || slots[ActiveSlot] != null;
-        public string RadarLabel => !HasShovel ? "SHOVEL" : ToySlotsFull ? "TREE" : "ORNAMENT";
+        public string RadarLabel => !HasShovel ? "SHOVEL" : GuideToTree ? "TREE" : "ORNAMENT";
         public Vector3 TreeTarget => ornamentSocket.position;
         public float Remaining { get; private set; }
         public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining / SecondsPerGameMinute)) % MinutesPerDay;
         public bool IsNearMidnight => Remaining <= (MinutesPerDay - FinalStageAt) * SecondsPerGameMinute;
         internal int TreeStage => currentStage;
         public int Quota { get; }
-        public int Hung { get; private set; }
+        public int OrnamentPoints { get; private set; }
 
         public SnowballRun(SnowVolume snow, Transform player, Transform ornament, Transform ornamentSocket,
             Transform[] additionalOrnaments, Transform[] additionalSockets, Animator treeAnimator, Transform snowman,
@@ -258,9 +267,10 @@ namespace Snowball
             ornaments[0] = new Ornament(ornament, ornamentSocket);
             for (int i = 0; i < additionalOrnaments.Length; i++)
                 ornaments[i + 1] = new Ornament(additionalOrnaments[i], additionalSockets[i]);
+            int availablePoints = 0;
             foreach (Ornament item in ornaments)
-                if (!item.Optional)
-                    Quota++;
+                availablePoints += item.Points;
+            Quota = Mathf.Clamp(layout?.OrnamentPointQuota ?? RoundLayout.DefaultOrnamentPointQuota, 1, availablePoints);
             Reset();
         }
 
@@ -271,7 +281,7 @@ namespace Snowball
             result = Result.Running;
             System.Array.Clear(slots, 0, slots.Length);
             ActiveSlot = ShovelSlot;
-            Hung = 0;
+            OrnamentPoints = 0;
             Health = MaxHealth;
             theftTarget = null;
             stolenToy = null;
@@ -355,7 +365,7 @@ namespace Snowball
             Remaining = Mathf.Max(0f, Remaining - delta);
             if (Remaining == 0f)
             {
-                result = Hung >= Quota ? Result.Won : Result.Midnight;
+                result = OrnamentPoints >= Quota ? Result.Won : Result.Midnight;
                 SetStage(result == Result.Won ? 0 : 2);
                 if (result == Result.Midnight)
                     Finale.Begin();
@@ -589,14 +599,12 @@ namespace Snowball
 
             if (IsCarrying && CanReach(TreeTarget, .65f))
             {
-                int slot = slots[ActiveSlot] != null ? ActiveSlot :
-                    System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
+                int slot = DecorationSlot();
                 Ornament toy = slots[slot];
                 toy.Hang();
                 GameAudio.Play(toy.Name == "RED STAR" ? SoundCue.StarPlace : SoundCue.OrnamentHang, toy.Socket.gameObject);
                 slots[slot] = null;
-                if (!toy.Optional)
-                    Hung++;
+                OrnamentPoints += toy.Points;
                 if (ActiveSlot == slot)
                     SelectSlot(ShovelSlot);
                 return;
@@ -638,6 +646,9 @@ namespace Snowball
 
         public string SlotName(int slot) => slot == ShovelSlot && HasShovel ? "SHOVEL" : slots[slot]?.Name ?? string.Empty;
 
+        private int DecorationSlot() => slots[ActiveSlot] != null ? ActiveSlot :
+            System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
+
         private int FreeSlot() => ActiveSlot != ShovelSlot && slots[ActiveSlot] == null
             ? ActiveSlot : System.Array.IndexOf(slots, null, ShovelSlot + 1);
 
@@ -655,7 +666,9 @@ namespace Snowball
                     shovelCollisionBox, out offset);
                 return true;
             }
-            if (ToySlotsFull)
+            if (OrnamentPoints >= Quota)
+                return false;
+            if (GuideToTree)
             {
                 distance = MeasureRadarDistance(playerBounds, TreeTarget, null, out offset);
                 return true;
@@ -664,7 +677,7 @@ namespace Snowball
             distance = float.PositiveInfinity;
             foreach (Ornament item in ornaments)
             {
-                if (item.Optional || item.Hung || item.Stored || item.Unavailable)
+                if (item.Hung || item.Stored || item.Unavailable)
                     continue;
 
                 BoxCollider box = item.CollisionBox;
@@ -717,13 +730,15 @@ namespace Snowball
                 if (CanWearBucket())
                     return "E   WEAR BUCKET / B   REMOVE";
                 if (IsCarrying && CanReach(TreeTarget, .65f))
-                    return "E   DECORATE";
+                    return $"E   DECORATE   +{slots[DecorationSlot()].Points}";
                 if (FindReachableGift() != null)
                     return "E   OPEN GIFT";
                 Ornament target = FindReachableOrnament();
                 if (target == null)
                     return string.Empty;
-                return FreeSlot() < 0 ? "INVENTORY FULL" : target == stolenToy ? "E   TAKE BACK" : "E   PICK UP";
+                if (FreeSlot() < 0)
+                    return "INVENTORY FULL";
+                return target == stolenToy ? $"E   TAKE BACK   {target.Points} PTS" : $"E   PICK UP   {target.Points} PTS";
             }
         }
 
