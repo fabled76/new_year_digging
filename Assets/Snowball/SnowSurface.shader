@@ -133,7 +133,7 @@ Shader "Snowball/Packed Snow"
                 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
                     localLighting = input.localLighting;
                 #endif
-                half3 ambient = max(SampleSH(n), half3(0.23, 0.29, 0.39));
+                half3 ambient = SampleSH(n);
                 half3 lighting = ambient * ao.indirectAmbientOcclusion
                     + (key.color * direct * 0.46 + localLighting * 0.46) * ao.directAmbientOcclusion;
 
