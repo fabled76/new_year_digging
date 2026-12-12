@@ -80,7 +80,8 @@ namespace Snowball
 
         internal void ClearDropHint() => dropHintSlot = -1;
 
-        internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging)
+        internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging,
+            string garlandInteraction, string garlandPlacement)
         {
             if (gameObject.activeSelf == run.Finale.Active)
                 gameObject.SetActive(!run.Finale.Active);
@@ -117,7 +118,13 @@ namespace Snowball
             if (reticle.activeSelf)
                 UpdateReticle(canDig, digging);
 
-            string hint = run.IsOver ? string.Empty : captured ? run.ActionHint : "CLICK TO RESUME";
+            string hint = string.Empty;
+            if (!run.IsOver)
+            {
+                hint = captured ? garlandInteraction ?? run.ActionHint : "CLICK TO RESUME";
+                if (captured && string.IsNullOrEmpty(hint))
+                    hint = garlandPlacement ?? string.Empty;
+            }
             promptPanel.SetActive(hint.Length != 0);
             if (prompt.text != hint)
                 prompt.text = hint;

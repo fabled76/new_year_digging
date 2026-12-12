@@ -34,10 +34,12 @@ namespace Snowball
         [SerializeField] private Rigidbody droppedShovel;
         [SerializeField] private Rigidbody[] sceneProps = System.Array.Empty<Rigidbody>();
         [SerializeField] private Collider[] iceFoundations = System.Array.Empty<Collider>();
+        [SerializeField] private Transform garlandBox;
         [SerializeField] private RoundLayout roundLayout = new();
 
         private SnowVolume snow;
         private SnowballRun run;
+        private Garland garland;
         private AudioSource audioSource;
         private AudioClip crunch;
         private Vector3 shovelRestPosition;
@@ -80,6 +82,8 @@ namespace Snowball
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
                 additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
                 droppedShovel, nutcracker, gifts, roundLayout);
+            if (garlandBox != null)
+                garland = new Garland(snow, motor.transform, garlandBox);
             ResetPlayer();
             SetCursor(true);
         }
@@ -174,8 +178,11 @@ namespace Snowball
                 return;
             }
 
-            if (keyboard.eKey.wasPressedThisFrame)
+            garland?.UpdateAim(new Ray(transform.position, transform.forward));
+            if (keyboard.eKey.wasPressedThisFrame && garland?.TryInteract() != true)
                 run.Interact();
+            if (keyboard.fKey.wasPressedThisFrame)
+                garland?.Place();
             if (keyboard.bKey.wasPressedThisFrame)
                 run.RemoveBucket();
 
@@ -226,11 +233,16 @@ namespace Snowball
 
         private void LateUpdate()
         {
+            garland?.RefreshLighting();
             bool showShovel = run != null && run.ShovelEquipped && !run.TreeAttacked;
             if (shovelView != null && shovelView.activeSelf != showShovel)
                 shovelView.SetActive(showShovel);
+            bool captured = Cursor.lockState == CursorLockMode.Locked;
+            if (!captured || run == null || run.IsOver || run.Finale.Active)
+                garland?.HidePreview();
             if (hud != null && run != null)
-                hud.Refresh(run, transform, Cursor.lockState == CursorLockMode.Locked, canDig, Time.time < nextDig);
+                hud.Refresh(run, transform, captured, canDig, Time.time < nextDig,
+                    garland?.InteractionHint, garland?.PlacementHint);
 
             if (shovelGrip == null)
                 return;
@@ -261,6 +273,7 @@ namespace Snowball
             snow.Reset();
             ResetPlayer();
             run.Reset();
+            garland?.Reset();
             hud?.ClearDropHint();
             for (int i = 0; i < sceneProps.Length; i++)
             {
@@ -313,6 +326,7 @@ namespace Snowball
                 return;
 
             run?.Finale.Dispose();
+            garland?.Dispose();
             snow.Dispose();
             Destroy(crunch);
             SetCursor(false);
