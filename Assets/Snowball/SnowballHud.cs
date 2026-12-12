@@ -40,6 +40,7 @@ namespace Snowball
         private int displayedTreeStage;
         private float phaseHintUntil;
         private int displayedOrnamentPoints = -1;
+        private int displayedQuota = -1;
         private int displayedHealth = -1;
         private int dropHintSlot = -1;
         private float dropHintUntil;
@@ -47,9 +48,11 @@ namespace Snowball
         private Sprite compassSprite;
         private Image[] slotIcons;
         private Sprite[] itemIcons;
+        private TMP_Text resultAction;
 
         private void Awake()
         {
+            resultAction = resultPanel.transform.Find("Restart").GetComponent<TMP_Text>();
             compassSprite = CreateCompassSprite();
             var directionImage = arrow.GetComponent<Image>();
             directionImage.sprite = compassSprite;
@@ -94,10 +97,11 @@ namespace Snowball
                 clock.color = run.IsNearMidnight ? WarningColor : Color.white;
             }
 
-            if (displayedOrnamentPoints != run.OrnamentPoints)
+            if (displayedOrnamentPoints != run.OrnamentPoints || displayedQuota != run.Quota)
             {
                 displayedOrnamentPoints = run.OrnamentPoints;
-                ornaments.SetText("{0}/{1}", displayedOrnamentPoints, run.Quota);
+                displayedQuota = run.Quota;
+                ornaments.SetText("{0}/{1}", displayedOrnamentPoints, displayedQuota);
             }
 
             UpdatePhaseHint(run);
@@ -135,7 +139,8 @@ namespace Snowball
 
             resultTitle.text = run.HasWon ? "YOU SURVIVED" : "GAME OVER";
             resultTitle.color = run.HasWon ? DigColor : WarningColor;
-            resultDetail.text = run.HasWon ? "TREE DECORATED" : run.IsDefeated ? "OUT OF HEALTH" : "THE TREE WOKE UP";
+            resultDetail.text = run.HasWon ? $"NIGHT {run.Night} COMPLETE" : run.IsDefeated ? "OUT OF HEALTH" : "THE TREE WOKE UP";
+            resultAction.text = run.CanStartNextNight ? "ENTER   START NIGHT 2" : "R   RESTART";
         }
 
         private void UpdatePhaseHint(SnowballRun run)

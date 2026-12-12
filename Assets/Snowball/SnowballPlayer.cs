@@ -114,12 +114,20 @@ namespace Snowball
                 return;
             }
 
+            if (run.CanStartNextNight && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            {
+                RestartRun(advanceNight: true);
+                return;
+            }
+
+            if (run.IsOver)
+                return;
+
             if (Cursor.lockState != CursorLockMode.Locked)
             {
                 if (mouse.leftButton.wasPressedThisFrame)
                     SetCursor(true);
-                if (!run.IsOver)
-                    motor.Step(Vector3.zero, false, Mathf.Min(Time.deltaTime, .05f));
+                motor.Step(Vector3.zero, false, Mathf.Min(Time.deltaTime, .05f));
                 return;
             }
 
@@ -127,9 +135,6 @@ namespace Snowball
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -89.9f, 89.9f);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
-
-            if (run.IsOver)
-                return;
 
             int previousSlot = run.ActiveSlot;
             if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
@@ -269,11 +274,11 @@ namespace Snowball
             canDig = false;
         }
 
-        private void RestartRun()
+        private void RestartRun(bool advanceNight = false)
         {
             snow.Reset();
             ResetPlayer();
-            run.Reset();
+            run.Reset(advanceNight);
             garland?.Reset();
             hud?.ClearDropHint();
             for (int i = 0; i < sceneProps.Length; i++)
