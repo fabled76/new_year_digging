@@ -53,14 +53,14 @@
           "DisplayName": "Render Audio During Focus Loss",
           "Visibility": "Advanced",
           "Type": "Boolean",
-          "DefaultValue": false
+          "DefaultValue": true
         },
         {
           "Name": "SuspendAudioDuringFocusLoss",
           "DisplayName": "Suspend Audio During Focus Loss",
           "Visibility": "Advanced",
           "Type": "Boolean",
-          "DefaultValue": true
+          "DefaultValue": false
         }
       ]
     },

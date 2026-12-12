@@ -128,6 +128,8 @@ namespace Snowball
             Settle(snow, Mathf.Min(delta, .05f));
             if (mode != Mode.Aim)
                 rig?.Roll(body.position - previousPosition, delta);
+            else
+                rig?.SetRolling(false, delta);
             return hit;
         }
 

@@ -20,6 +20,8 @@ namespace Snowball
         private uint ambienceId;
         private uint stoveId;
         private uint clockId;
+        private const string LanternGroup = "Lanterns between dig sites";
+        private readonly System.Collections.Generic.List<uint> lampIds = new();
         internal static bool Ready => active != null && active.bankId != 0 && AkUnitySoundEngine.IsInitialized();
 
         private void Awake()
@@ -56,6 +58,11 @@ namespace Snowball
             ambienceId = Play(SoundCue.SnowAmbience, listener != null ? listener.gameObject : null);
             stoveId = Play(SoundCue.StoveFire, stove != null ? stove.gameObject : null);
             clockId = Play(SoundCue.ClockTick, clock != null ? clock.gameObject : null);
+            GameObject lanterns = GameObject.Find(LanternGroup);
+            if (lanterns != null)
+                foreach (Transform group in lanterns.transform)
+                    foreach (Transform lantern in group)
+                        lampIds.Add(Play(SoundCue.LampHum, lantern.gameObject));
         }
 
         internal static uint Play(SoundCue cue, GameObject target)
@@ -112,6 +119,8 @@ namespace Snowball
                 Stop(ambienceId);
                 Stop(stoveId);
                 Stop(clockId);
+                foreach (uint lampId in lampIds)
+                    Stop(lampId);
                 AkBankManager.UnloadBank(Bank);
             }
             active = null;

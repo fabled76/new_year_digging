@@ -11,6 +11,17 @@
           "Key": 3328
         }
       ]
+    },
+    {
+      "Name": "Output",
+      "Options": [
+        {
+          "Name": "PanningRule",
+          "Type": "Integer",
+          "DefaultValue": 1,
+          "Key": 2818
+        }
+      ]
     }
   ]
 }

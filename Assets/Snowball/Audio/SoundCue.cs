@@ -29,6 +29,13 @@ namespace Snowball
         SnowAmbience = 3602950281,
         RedBoxOpen = 3660791017,
         SnowmanThrow = 4004748556,
-        PlayerEaten = 4064288851
+        PlayerEaten = 4064288851,
+        SnowmanHit = 1451646219,
+        SnowmanHeadLand = 2409926442,
+        SnowmanRebuild = 1125901817,
+        SnowmanRoll = 3810135322,
+        BucketFall = 2945729896,
+        BucketWear = 1796783538,
+        LampHum = 714285952
     }
 }

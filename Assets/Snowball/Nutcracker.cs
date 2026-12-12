@@ -579,9 +579,9 @@ namespace Snowball
             if (!traversing && motion.CanPlan && movement.sqrMagnitude > .000001f)
             {
                 stepTravel += planar.magnitude;
-                if (stepTravel >= .52f)
+                if (stepTravel >= 1.04f)
                 {
-                    stepTravel -= .52f;
+                    stepTravel -= 1.04f;
                     GameAudio.Play(SoundCue.NutStep, gameObject);
                 }
             }

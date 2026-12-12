@@ -356,6 +356,111 @@
 						</Action>
 					</ChildrenList>
 				</Event>
+				<Event Name="Play_Bucket_Wear" ID="{78AD8CA4-1103-4E2B-844E-04B7C9E3445C}">
+					<ChildrenList>
+						<Action Name="" ID="{9D4217EB-FCEE-45A4-987E-2F38ACDE1F87}" ShortID="916808429">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Bucket_Wear" ID="{9183D846-DF01-4C7C-AE51-80F176344CEA}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Bucket_Fall" ID="{2D2DB374-5D31-41D0-83DC-1B9A9D7048AB}">
+					<ChildrenList>
+						<Action Name="" ID="{4B86925B-A1F4-46AD-8809-CFB423090A90}" ShortID="814943438">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Bucket_Fall" ID="{A371878D-92FF-48EF-8395-F44CEBBDA7B9}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Hit" ID="{8E024AF1-481B-4273-92B5-8A7D7FBE036A}">
+					<ChildrenList>
+						<Action Name="" ID="{97427BD5-F744-48BE-8F44-5BE2D4156C10}" ShortID="345779627">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Hit" ID="{AE7809A5-0C01-4873-B1C9-2058406ED9AE}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Head_Land" ID="{3E82DC30-60EB-449B-BDDB-CCD850B800A9}">
+					<ChildrenList>
+						<Action Name="" ID="{59A33FEC-84D8-41EA-9375-1FDC4D248A0E}" ShortID="482937890">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Head_Land" ID="{6A9EB37B-4EF1-444D-BFD2-01E995AF7020}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Rebuild" ID="{380924F9-25DD-4478-A988-5B7F9AAC03AB}">
+					<ChildrenList>
+						<Action Name="" ID="{6486CCC7-130E-4DDC-9E88-CD56508D2A68}" ShortID="119060715">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Rebuild" ID="{5079D166-D62E-469C-9CDF-4872F0812575}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snowman_Roll_Loop" ID="{88A0C227-CB98-4CC4-9644-4BE1773243B7}">
+					<ChildrenList>
+						<Action Name="" ID="{3DE08D0A-64B0-4A4B-9733-5A18F74B2078}" ShortID="466174561">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Roll_Loop" ID="{4250EF06-EA2D-4664-870E-EE43CD7380F8}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Snowman_Roll_Loop" ID="{4C0D6334-7800-4695-8846-7F4A62A8279D}">
+					<ChildrenList>
+						<Action Name="" ID="{C32FAB48-DD63-46FC-8C51-3187229003DF}" ShortID="125467220">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snowman_Roll_Loop" ID="{4250EF06-EA2D-4664-870E-EE43CD7380F8}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Lamp_Hum_Loop" ID="{F60ECD5A-089F-4183-ACA2-BE459A61408E}">
+					<ChildrenList>
+						<Action Name="" ID="{4B6E3A6D-0E60-4A10-A2AC-F75658E7D02F}" ShortID="797886192">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Lamp_Hum_Loop" ID="{BD032681-0E90-47C4-A1AC-C0C47D39441C}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Lamp_Hum_Loop" ID="{9FE172A0-9EAB-4636-AB41-AAEF7AB30835}">
+					<ChildrenList>
+						<Action Name="" ID="{0D1D2F45-E7C9-49FF-B2CC-68D220C76D35}" ShortID="835248266">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Lamp_Hum_Loop" ID="{BD032681-0E90-47C4-A1AC-C0C47D39441C}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
 			</ChildrenList>
 		</WorkUnit>
 	</Events>

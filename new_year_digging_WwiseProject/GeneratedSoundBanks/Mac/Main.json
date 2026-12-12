@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5C75237B-E50E-4B7D-BEC0-C0CA92F2A8BD}",
     "Language": "SFX",
-    "Hash": "{CCACC152-B5A1-7D96-8542-93D34BF9F55A}",
+    "Hash": "{659CAC3D-96B9-C624-C2B0-DBA909BA5063}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Main",
     "ShortName": "Main",
     "Path": "Main.bnk",
@@ -56,6 +56,14 @@
       "CachePath": "5D/{5D2847D3-2F4D-E303-1C13-A75FD5EB3DF7}.wem"
      },
      {
+      "Id": "86151999",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Lamp_Hum_Loop_01.wav",
+      "CachePath": "F2/{F21A143B-D07B-4290-79E7-430880FB0323}.wem"
+     },
+     {
       "Id": "90423821",
       "Language": "SFX",
       "Streaming": "false",
@@ -88,6 +96,14 @@
       "CachePath": "A1/{A103C94E-7211-E68B-1368-BE99669ED5B4}.wem"
      },
      {
+      "Id": "115762900",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Fall_01.wav",
+      "CachePath": "74/{749E1D7B-C300-24C0-D843-708B3B471850}.wem"
+     },
+     {
       "Id": "129560877",
       "Language": "SFX",
       "Streaming": "false",
@@ -102,6 +118,14 @@
       "Location": "Memory",
       "ShortName": "Nutcracker\\Nut_Windup_01.wav",
       "CachePath": "2A/{2A69D8BE-6A04-D4A9-61C2-B55CAE48958F}.wem"
+     },
+     {
+      "Id": "171312008",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Wear_02.wav",
+      "CachePath": "36/{36E65970-B88E-CC74-AF79-496A7871E69D}.wem"
      },
      {
       "Id": "172422511",
@@ -128,12 +152,28 @@
       "CachePath": "00/{007859BD-4EF1-6AA3-A126-9015EFAA4D3C}.wem"
      },
      {
+      "Id": "185498381",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Fall_02.wav",
+      "CachePath": "9E/{9EAA2C7F-8FDA-7F1C-8541-AE0C641CBA03}.wem"
+     },
+     {
       "Id": "204399319",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Snowman\\Snowman_Throw_02.wav",
       "CachePath": "24/{245F36F6-B317-D619-9790-3596AAEE03A4}.wem"
+     },
+     {
+      "Id": "218902467",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Roll_Loop_01.wav",
+      "CachePath": "58/{58366632-61EB-5327-BA3B-264421CDE5EA}.wem"
      },
      {
       "Id": "227796037",
@@ -176,6 +216,14 @@
       "CachePath": "37/{37DB1B8F-0719-3E06-D0E6-00A79EBEB329}.wem"
      },
      {
+      "Id": "296106254",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Wear_01.wav",
+      "CachePath": "B0/{B0CA7101-878A-8BDC-45E0-189256207DB7}.wem"
+     },
+     {
       "Id": "303085802",
       "Language": "SFX",
       "Streaming": "false",
@@ -184,12 +232,28 @@
       "CachePath": "D3/{D3E71452-DA1D-4096-142C-C7244AA4622D}.wem"
      },
      {
+      "Id": "303818198",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Rebuild_01.wav",
+      "CachePath": "CA/{CABCEBC4-66C4-F2A6-4DB9-F6DB5D4651A7}.wem"
+     },
+     {
       "Id": "311283325",
       "Language": "SFX",
       "Streaming": "false",
       "Location": "Memory",
       "ShortName": "Player\\Dig_03.wav",
       "CachePath": "4B/{4BA598A3-9664-F2FF-3D6A-4D173CA60A79}.wem"
+     },
+     {
+      "Id": "318784995",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_02.wav",
+      "CachePath": "77/{774EB9A3-B88C-4D35-4E33-580605282692}.wem"
      },
      {
       "Id": "323022734",
@@ -352,6 +416,14 @@
       "CachePath": "D9/{D9EFAAB7-3173-8585-2EA4-8887262ED2E9}.wem"
      },
      {
+      "Id": "603465559",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_03.wav",
+      "CachePath": "EF/{EFBD4E21-70C9-2C75-2C2F-3C16371AE8C8}.wem"
+     },
+     {
       "Id": "617814776",
       "Language": "SFX",
       "Streaming": "false",
@@ -448,6 +520,14 @@
       "CachePath": "41/{410ADBBE-AE24-B6EC-FDFF-90E4B2E67596}.wem"
      },
      {
+      "Id": "750164005",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_01.wav",
+      "CachePath": "82/{8265ED2F-9DA2-2DDF-CFCC-37407B5D501B}.wem"
+     },
+     {
       "Id": "763974727",
       "Language": "SFX",
       "Streaming": "false",
@@ -518,6 +598,14 @@
       "Location": "Memory",
       "ShortName": "Player\\Footstep_Floor_03.wav",
       "CachePath": "7C/{7C2BE8B1-663C-ABC1-FE96-F6AC833C746C}.wem"
+     },
+     {
+      "Id": "904273811",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Head_Land_01.wav",
+      "CachePath": "EF/{EF762BD4-93D0-0F31-8534-7FD2D58E4B06}.wem"
      },
      {
       "Id": "933921863",
@@ -603,9 +691,9 @@
       "Name": "Play_Box_Pop",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Box_Pop",
       "GUID": "{022ED5E5-31E0-4B68-87FF-0CE8929064E5}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "3.097",
       "DurationMax": "3.097",
@@ -620,9 +708,9 @@
       "Name": "Play_Box_Vanish",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Box_Vanish",
       "GUID": "{C2C79C8E-C989-4561-9B9B-44CAD9913FC8}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "1.3521458",
       "DurationMax": "1.4427708",
@@ -640,15 +728,53 @@
       "Name": "Play_BoxRed_Open",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_BoxRed_Open",
       "GUID": "{F39364F7-9F6D-4506-A9AB-515E1D433693}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "2.055",
       "DurationMax": "2.055",
       "MediaRefs": [
        {
         "Id": "272950559"
+       }
+      ]
+     },
+     {
+      "Id": "2945729896",
+      "Name": "Play_Bucket_Fall",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Bucket_Fall",
+      "GUID": "{2D2DB374-5D31-41D0-83DC-1B9A9D7048AB}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.6809375",
+      "DurationMax": "2.8983126",
+      "MediaRefs": [
+       {
+        "Id": "115762900"
+       },
+       {
+        "Id": "185498381"
+       }
+      ]
+     },
+     {
+      "Id": "1796783538",
+      "Name": "Play_Bucket_Wear",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Bucket_Wear",
+      "GUID": "{78AD8CA4-1103-4E2B-844E-04B7C9E3445C}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "3.043729",
+      "DurationMax": "3.2230625",
+      "MediaRefs": [
+       {
+        "Id": "171312008"
+       },
+       {
+        "Id": "296106254"
        }
       ]
      },
@@ -672,9 +798,9 @@
       "Name": "Play_Clock_Tick_Loop",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Clock_Tick_Loop",
       "GUID": "{B2EA164E-A4A3-4D54-AF28-ACEB10B0FD6B}",
-      "MaxAttenuation": "10",
+      "MaxAttenuation": "6",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "10",
+      "MaxFiniteAttenuation": "6",
       "DurationType": "Infinite",
       "MediaRefs": [
        {
@@ -780,9 +906,9 @@
       "Name": "Play_Jack_Spring",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Jack_Spring",
       "GUID": "{5FE034E6-6BAE-457B-A52E-68822949B3AC}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "2.627",
       "DurationMax": "2.627",
@@ -793,13 +919,28 @@
       ]
      },
      {
+      "Id": "714285952",
+      "Name": "Play_Lamp_Hum_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Lamp_Hum_Loop",
+      "GUID": "{F60ECD5A-089F-4183-ACA2-BE459A61408E}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "86151999"
+       }
+      ]
+     },
+     {
       "Id": "2055967775",
       "Name": "Play_Mimic_Chomp",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Mimic_Chomp",
       "GUID": "{9C4BA574-BBC3-4637-AC6A-2F30F142F638}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "3.009875",
       "DurationMax": "3.009875",
@@ -814,9 +955,9 @@
       "Name": "Play_Nut_Attack",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Attack",
       "GUID": "{6A8F7367-59BB-41C4-AE8A-A06C9651DAD5}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.87072915",
       "DurationMax": "1.0159583",
@@ -837,9 +978,9 @@
       "Name": "Play_Nut_Bite",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Bite",
       "GUID": "{4EE761B5-C65F-4D0A-9294-BC35D963C965}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "2.469",
       "DurationMax": "2.469",
@@ -854,9 +995,9 @@
       "Name": "Play_Nut_Grab",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Grab",
       "GUID": "{361A8886-C12A-435E-BCFD-62C5DDA061C5}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.89",
       "DurationMax": "1.143",
@@ -877,9 +1018,9 @@
       "Name": "Play_Nut_Step",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Step",
       "GUID": "{E561DB29-4208-4C22-8F2D-3187AAEC0C7D}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.364",
       "DurationMax": "0.475",
@@ -906,12 +1047,12 @@
       "Name": "Play_Nut_Windup",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Windup",
       "GUID": "{2D7BFD98-67E0-4E88-B5A9-BEE20D600238}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
-      "DurationMin": "1.3115",
-      "DurationMax": "1.3352292",
+      "DurationMin": "2.5115",
+      "DurationMax": "2.5352292",
       "MediaRefs": [
        {
         "Id": "154782475"
@@ -926,9 +1067,9 @@
       "Name": "Play_Ornament_Break",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Break",
       "GUID": "{E4F3F7CE-D505-44A8-88FF-7B39789A5EC1}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.68202084",
       "DurationMax": "0.9245",
@@ -949,9 +1090,9 @@
       "Name": "Play_Ornament_Hang",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Hang",
       "GUID": "{CB6F14A8-B08C-40C1-B28C-77E8D3E1D010}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.8384167",
       "DurationMax": "1.2930208",
@@ -1020,9 +1161,9 @@
       "Name": "Play_Snowball_Hit",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowball_Hit",
       "GUID": "{1BD0F7B2-80A3-4BDB-96AF-48B3D7B0DE3C}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.9485",
       "DurationMax": "1.1964166",
@@ -1042,13 +1183,53 @@
       ]
      },
      {
+      "Id": "2409926442",
+      "Name": "Play_Snowman_Head_Land",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Head_Land",
+      "GUID": "{3E82DC30-60EB-449B-BDDB-CCD850B800A9}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.2883542",
+      "DurationMax": "1.2883542",
+      "MediaRefs": [
+       {
+        "Id": "904273811"
+       }
+      ]
+     },
+     {
+      "Id": "1451646219",
+      "Name": "Play_Snowman_Hit",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Hit",
+      "GUID": "{8E024AF1-481B-4273-92B5-8A7D7FBE036A}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.4938959",
+      "DurationMax": "1.6616875",
+      "MediaRefs": [
+       {
+        "Id": "318784995"
+       },
+       {
+        "Id": "603465559"
+       },
+       {
+        "Id": "750164005"
+       }
+      ]
+     },
+     {
       "Id": "3519358695",
       "Name": "Play_Snowman_Laugh",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Laugh",
       "GUID": "{AB9F92F1-B3F0-435B-BC25-3B043BC05FD5}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "1.6484792",
       "DurationMax": "2.1589167",
@@ -1062,13 +1243,45 @@
       ]
      },
      {
+      "Id": "1125901817",
+      "Name": "Play_Snowman_Rebuild",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Rebuild",
+      "GUID": "{380924F9-25DD-4478-A988-5B7F9AAC03AB}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.7691042",
+      "DurationMax": "0.7691042",
+      "MediaRefs": [
+       {
+        "Id": "303818198"
+       }
+      ]
+     },
+     {
+      "Id": "3810135322",
+      "Name": "Play_Snowman_Roll_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Roll_Loop",
+      "GUID": "{88A0C227-CB98-4CC4-9644-4BE1773243B7}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "218902467"
+       }
+      ]
+     },
+     {
       "Id": "4004748556",
       "Name": "Play_Snowman_Throw",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Throw",
       "GUID": "{373875A8-CE9A-4955-92D0-DC94820BD734}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "0.69577086",
       "DurationMax": "0.86235416",
@@ -1089,9 +1302,9 @@
       "Name": "Play_Star_Place",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Star_Place",
       "GUID": "{FD3602CE-8CF8-442B-900C-4540D8B6B51D}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "3.3565416",
       "DurationMax": "3.3565416",
@@ -1106,9 +1319,9 @@
       "Name": "Play_Stove_Fire_Loop",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Stove_Fire_Loop",
       "GUID": "{9D9F1A77-4A82-4E05-BB81-074D097FBF4A}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "6",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "6",
       "DurationType": "Infinite",
       "MediaRefs": [
        {
@@ -1121,9 +1334,9 @@
       "Name": "Play_Tree_Enrage",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_Enrage",
       "GUID": "{6A184805-D6E8-4D44-862F-03C410755472}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "2.7718542",
       "DurationMax": "2.7718542",
@@ -1138,9 +1351,9 @@
       "Name": "Play_Tree_Snore",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_Snore",
       "GUID": "{8E90FFED-1EF0-4A76-B012-F8C30334A85A}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "Infinite",
       "MediaRefs": [
        {
@@ -1165,9 +1378,9 @@
       "Name": "Play_Tree_WakeUp",
       "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_WakeUp",
       "GUID": "{7F197E07-A0CB-421C-8B1E-508A580C75E9}",
-      "MaxAttenuation": "30",
+      "MaxAttenuation": "12",
       "MaxAttenuationType": "Finite",
-      "MaxFiniteAttenuation": "30",
+      "MaxFiniteAttenuation": "12",
       "DurationType": "OneShot",
       "DurationMin": "2.9492292",
       "DurationMax": "2.9492292",
@@ -1193,6 +1406,28 @@
       "Name": "Stop_Clock_Tick_Loop",
       "ObjectPath": "\\Events\\Default Work Unit\\Stop_Clock_Tick_Loop",
       "GUID": "{DE66CCB7-E01B-437C-99B1-09683499ECAA}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3789804482",
+      "Name": "Stop_Lamp_Hum_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Lamp_Hum_Loop",
+      "GUID": "{9FE172A0-9EAB-4636-AB41-AAEF7AB30835}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "169920800",
+      "Name": "Stop_Snowman_Roll_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Snowman_Roll_Loop",
+      "GUID": "{4C0D6334-7800-4695-8846-7F4A62A8279D}",
       "MaxAttenuation": "0",
       "MaxAttenuationType": "Finite",
       "DurationType": "OneShot",
@@ -1246,6 +1481,6 @@
     ]
    }
   ],
-  "FileHash": "{3D690CF4-2B06-D320-2151-C6DBA1E388E1}"
+  "FileHash": "{7EEEDC8B-AC62-B4DC-E624-2DD79CCE2F56}"
  }
 }

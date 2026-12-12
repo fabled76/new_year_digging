@@ -51,6 +51,7 @@ namespace Snowball
         private bool canDig;
         private bool striking;
         private float footstepDistance;
+        private bool lastStepOnSnow = true;
 
         private void Start()
         {
@@ -197,7 +198,7 @@ namespace Snowball
         {
             striking = hitSnowman;
             nextDig = Time.time + DigInterval;
-            if (!hitSnowman && GameAudio.Play(SoundCue.Dig, gameObject) != 0)
+            if (GameAudio.Play(hitSnowman ? SoundCue.SnowmanHit : SoundCue.Dig, gameObject) != 0)
                 return;
             audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
             audioSource.PlayOneShot(crunch, 0.25f);
@@ -211,6 +212,8 @@ namespace Snowball
             Vector3 feet = motor.transform.position;
             footstepDistance += Vector3.ProjectOnPlane(feet - previousFeet, Vector3.up).magnitude;
             float stride = motor.IsCrouching ? .44f : .65f;
+            if (!lastStepOnSnow)
+                stride *= 2.4f;
             if (footstepDistance < stride)
                 return;
 
@@ -218,6 +221,7 @@ namespace Snowball
             bool snowUnderfoot = Physics.Raycast(feet + Vector3.up * .25f, Vector3.down, out RaycastHit floor,
                 .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && snow.OwnsCollider(floor.collider);
             GameAudio.Footstep(gameObject, snowUnderfoot);
+            lastStepOnSnow = snowUnderfoot;
         }
 
         private void LateUpdate()

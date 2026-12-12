@@ -38,6 +38,9 @@ namespace Snowball
         private Vector3 bucketLanding;
         private Quaternion bucketLandedRotation;
         private bool bucketFalling;
+        private bool headLanded, rebuildStarted;
+        private uint rollId;
+        private float rollTimer;
 
         internal Vector3 GripPosition => snowballGrip.position;
         internal bool CanBeStruck => hitBox != null && headPivot != null;
@@ -102,6 +105,7 @@ namespace Snowball
                 return;
 
             AttachBucket(view.transform);
+            GameAudio.Play(SoundCue.BucketWear, view.gameObject);
             bucketRenderer.shadowCastingMode = ShadowCastingMode.Off;
             Vector3 center = BucketCollider.center;
             Vector3 half = BucketCollider.size * .5f;
@@ -114,6 +118,7 @@ namespace Snowball
         {
             bucketPivot.SetParent(null, true);
             bucketPivot.SetPositionAndRotation(pose.position, pose.rotation);
+            GameAudio.PlayAt(SoundCue.BucketFall, pose.position);
             if (BucketCollider == null)
                 return;
 
@@ -158,6 +163,7 @@ namespace Snowball
         internal void BeginStumble(SnowVolume snow, Vector3 attacker)
         {
             headStart = new Pose(headPivot.position, headPivot.rotation);
+            headLanded = rebuildStarted = false;
             Vector3 forward = Vector3.ProjectOnPlane(attacker - transform.position, Vector3.up).normalized;
             if (forward.sqrMagnitude < .01f)
                 forward = transform.forward;
@@ -210,6 +216,17 @@ namespace Snowball
                 return;
             }
 
+            if (!headLanded)
+            {
+                headLanded = true;
+                GameAudio.PlayAt(SoundCue.SnowmanHeadLand, headLanding);
+            }
+            if (!rebuildStarted && elapsed >= FallTime + LookTime)
+            {
+                rebuildStarted = true;
+                GameAudio.Play(SoundCue.SnowmanRebuild, gameObject);
+            }
+
             t = Mathf.SmoothStep(0f, 1f, (elapsed - FallTime - LookTime) / RebuildTime);
             PlaceOnArc(headPivot, headLanding, transform.TransformPoint(HeadMount), facing, transform.rotation, t, .17f);
         }
@@ -229,6 +246,28 @@ namespace Snowball
             part.SetPositionAndRotation(position, Quaternion.Slerp(fromRotation, toRotation, t));
         }
 
+        internal void SetRolling(bool moving, float delta)
+        {
+            rollTimer = moving ? .25f : rollTimer - delta;
+            bool rolling = rollTimer > 0f;
+            if (rolling == (rollId != 0))
+                return;
+            if (rolling)
+                rollId = GameAudio.Play(SoundCue.SnowmanRoll, gameObject);
+            else
+            {
+                GameAudio.Stop(rollId);
+                rollId = 0;
+            }
+        }
+
+        private void OnDisable()
+        {
+            GameAudio.Stop(rollId);
+            rollId = 0;
+            rollTimer = 0f;
+        }
+
         internal void Roll(Vector3 displacement, float delta)
         {
             Vector3 travel = Vector3.ProjectOnPlane(displacement, Vector3.up);
@@ -239,6 +278,8 @@ namespace Snowball
                 ballRotation = Quaternion.AngleAxis(distance / RollingRadius * Mathf.Rad2Deg, axis) * ballRotation;
             }
             rollingBall.rotation = ballRotation;
+
+            SetRolling(distance > .2f * delta, delta);
 
             float pitch = Mathf.Lerp(22f, -7f, (distance / Mathf.Max(delta, .0001f)) / .7f);
             leftPitch = Mathf.MoveTowards(leftPitch, pitch, 175f * delta);
