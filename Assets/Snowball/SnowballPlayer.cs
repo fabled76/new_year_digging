@@ -40,6 +40,7 @@ namespace Snowball
         [SerializeField] private RoundLayout roundLayout = new();
 
         private SnowVolume snow;
+        private Camera viewCamera;
         private SnowballRun run;
         private Garland garland;
         private AudioSource audioSource;
@@ -81,6 +82,7 @@ namespace Snowball
             }
 
             audioSource = GetComponent<AudioSource>();
+            viewCamera = GetComponent<Camera>();
             crunch = MakeCrunch();
             packedImpact = MakeCrunch(SnowSurface.Packed);
             iceImpact = MakeCrunch(SnowSurface.Ice);
@@ -383,8 +385,11 @@ namespace Snowball
             float stroke = 4f * phase * (1f - phase);
             Vector3 swing = striking ? new(-.028f, -.024f, .056f) :
                 Vector3.Lerp(new(-.008f, .004f, .018f), new(-.014f, -.013f, .026f), crouchGrip);
-            Vector3 position = shovelRestPosition + new Vector3(-.052f, -.057f, .027f) * crouchGrip + swing * stroke;
-            Quaternion grip = Quaternion.Euler(new Vector3(14f, -13f, 19f) * crouchGrip);
+            float wideView = Mathf.InverseLerp(2f, 2.9f, viewCamera.aspect);
+            Vector3 position = shovelRestPosition + new Vector3(-.042f, -.050f, .024f) * crouchGrip + swing * stroke
+                + Vector3.right * (.055f * wideView);
+            float wideRoll = -19f * wideView;
+            Quaternion grip = Quaternion.Euler(new Vector3(12f, -5f, -7f) * crouchGrip + Vector3.forward * wideRoll);
             Quaternion rotation = shovelRestRotation * grip * Quaternion.Euler((striking ? 23f : 9f) * stroke, -5f * stroke, 0f);
             shovelGrip.SetLocalPositionAndRotation(position, rotation);
         }
