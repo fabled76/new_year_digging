@@ -45,6 +45,7 @@ namespace Snowball
         private Garland garland;
         private BlackoutLighting blackoutLighting;
         private GameMenu menu;
+        private WinterIntro intro;
         private AudioSource audioSource;
         private AudioClip crunch;
         private AudioClip packedImpact;
@@ -111,6 +112,15 @@ namespace Snowball
         private void Update()
         {
             var keyboard = Keyboard.current;
+            if (intro != null)
+            {
+                if (intro.Tick(keyboard?.escapeKey.wasPressedThisFrame == true, StartFirstNight))
+                {
+                    intro.Dispose();
+                    intro = null;
+                }
+                return;
+            }
             var mouse = Mouse.current;
             if (snow == null || menu == null || menu.UpdateInput() || keyboard == null || mouse == null)
                 return;
@@ -381,7 +391,7 @@ namespace Snowball
 
         private void LateUpdate()
         {
-            if (menu?.BlocksGameplay == true)
+            if (intro != null || menu?.BlocksGameplay == true)
             {
                 endNightHeld = -1f;
                 garland?.HidePreview();
@@ -434,6 +444,13 @@ namespace Snowball
         }
 
         private void StartCampaign()
+        {
+            intro = WinterIntro.Begin(viewCamera, menu.Settings.Master * menu.Settings.Effects);
+            if (intro == null)
+                StartFirstNight();
+        }
+
+        private void StartFirstNight()
         {
             run.BeginCampaign();
             RestartRun();
@@ -514,6 +531,7 @@ namespace Snowball
 
         private void OnDestroy()
         {
+            intro?.Dispose();
             menu?.Dispose();
             blackoutLighting?.SetActive(false);
             if (snow == null)
