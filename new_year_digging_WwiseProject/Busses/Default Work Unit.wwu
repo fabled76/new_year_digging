@@ -9,6 +9,523 @@
 							<ObjectRef Name="System" ID="{D8EB0164-0FC3-45D5-8353-DD9C9379990F}" WorkUnitID="{37977F9A-F684-4630-B677-F6B768E1A3D1}"/>
 						</Reference>
 					</ReferenceList>
+					<ChildrenList>
+						<Bus Name="Music" ID="{8D3C1182-776C-40CD-95B1-892C3672E3CC}">
+							<ChildrenList>
+								<AuxBus Name="Aux_Music_TapeMono" ID="{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}">
+									<PropertyList>
+										<Property Name="BusChannelConfig" Type="int32">
+											<ValueList>
+												<Value>16641</Value>
+											</ValueList>
+										</Property>
+									</PropertyList>
+									<ObjectLists>
+										<ObjectList Name="Effects">
+											<EffectSlot Name="" ID="{61F881BE-0975-4182-9EDB-45A361743FB5}" ShortID="921932556">
+												<ReferenceList>
+													<Reference Name="Effect">
+														<Custom>
+															<Effect Name="TapeMono_EQ" ID="{A68D1A8A-1E14-4561-8E83-0F66D66B7C86}" ShortID="93429098" PluginName="Wwise Parametric EQ" CompanyID="0" PluginID="105" PluginType="3">
+																<PropertyList>
+																	<Property Name="FilterTypeBand1" Type="int32" Value="1"/>
+																	<Property Name="FilterTypeBand2" Type="int32" Value="0"/>
+																	<Property Name="FrequencyBand1" Type="Real32" Value="280"/>
+																	<Property Name="FrequencyBand2" Type="Real32" Value="3800"/>
+																	<Property Name="FrequencyBand3" Type="Real32" Value="1400"/>
+																	<Property Name="GainBand3" Type="Real32" Value="3.5"/>
+																	<Property Name="OnOffBand3" Type="bool" Value="True"/>
+																	<Property Name="RolloffRateBand1" Type="int32" Value="24"/>
+																	<Property Name="RolloffRateBand2" Type="int32" Value="24"/>
+																</PropertyList>
+															</Effect>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</EffectSlot>
+										</ObjectList>
+									</ObjectLists>
+								</AuxBus>
+								<Bus Name="Music_Melody" ID="{E6965A0F-28F8-4CD5-AAF3-CC79A71D9539}">
+									<PropertyList>
+										<Property Name="BusChannelConfig" Type="int32">
+											<ValueList>
+												<Value>12546</Value>
+											</ValueList>
+										</Property>
+									</PropertyList>
+									<ReferenceList>
+										<Reference Name="UserAuxSend0">
+											<ObjectRef Name="Aux_Music_TapeMono" ID="{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}" WorkUnitID="{C6A13799-25A6-4B63-BFC8-7D78F0F0045B}"/>
+										</Reference>
+									</ReferenceList>
+									<ObjectLists>
+										<ObjectList Name="Effects">
+											<EffectSlot Name="" ID="{8FFE0D0B-066F-44D8-8849-0D71AB6A5DCB}" ShortID="578735755">
+												<ReferenceList>
+													<Reference Name="Effect">
+														<Custom>
+															<Effect Name="Melody_Wow" ID="{088F4EED-B2A8-4E6B-A4BB-B6602A19530D}" ShortID="74574125" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+																<PropertyList>
+																	<Property Name="DelayTime" Type="Real32" Value="10"/>
+																	<Property Name="DryLevel" Type="Real32" Value="0"/>
+																	<Property Name="ModDepth" Type="Real32" Value="0"/>
+																	<Property Name="ModFrequency" Type="Real32" Value="0.5"/>
+																</PropertyList>
+																<ObjectLists>
+																	<ObjectList Name="RTPC">
+																		<RTPC Name="" ID="{CF788F13-7A7C-4E6D-9501-31773D423581}" ShortID="71260407">
+																			<PropertyList>
+																				<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+																			</PropertyList>
+																			<ReferenceList>
+																				<Reference Name="ControlInput">
+																					<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+																				</Reference>
+																				<Reference Name="Curve">
+																					<Custom>
+																						<Curve Name="" ID="{612E3594-04EC-4C78-B2F3-DA29D59CF054}">
+																							<PropertyList>
+																								<Property Name="Flags" Type="int32" Value="1"/>
+																							</PropertyList>
+																							<PointList>
+																								<Point>
+																									<XPos>0</XPos>
+																									<YPos>0</YPos>
+																									<Flags>5</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>10</XPos>
+																									<YPos>0</YPos>
+																									<Flags>0</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>60</XPos>
+																									<YPos>45</YPos>
+																									<Flags>0</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>100</XPos>
+																									<YPos>85</YPos>
+																									<Flags>37</Flags>
+																								</Point>
+																							</PointList>
+																						</Curve>
+																					</Custom>
+																				</Reference>
+																			</ReferenceList>
+																		</RTPC>
+																	</ObjectList>
+																</ObjectLists>
+															</Effect>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</EffectSlot>
+											<EffectSlot Name="" ID="{B7AAEDE9-6239-4D08-80B5-9A0ED8A2F00F}" ShortID="57699398">
+												<ReferenceList>
+													<Reference Name="Effect">
+														<Custom>
+															<Effect Name="Melody_Flutter" ID="{5D66B487-A7E2-42CD-8DE9-52DD4FF3D1E7}" ShortID="175475705" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+																<PropertyList>
+																	<Property Name="DryLevel" Type="Real32" Value="0"/>
+																	<Property Name="ModDepth" Type="Real32" Value="0"/>
+																	<Property Name="ModFrequency" Type="Real32" Value="3.7"/>
+																</PropertyList>
+																<ObjectLists>
+																	<ObjectList Name="RTPC">
+																		<RTPC Name="" ID="{A35EF2BA-BA41-4F31-A850-B999447D6DCF}" ShortID="794174976">
+																			<PropertyList>
+																				<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+																			</PropertyList>
+																			<ReferenceList>
+																				<Reference Name="ControlInput">
+																					<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+																				</Reference>
+																				<Reference Name="Curve">
+																					<Custom>
+																						<Curve Name="" ID="{31F79629-3201-4DDA-99B0-2E2A0840A68B}">
+																							<PropertyList>
+																								<Property Name="Flags" Type="int32" Value="1"/>
+																							</PropertyList>
+																							<PointList>
+																								<Point>
+																									<XPos>0</XPos>
+																									<YPos>0</YPos>
+																									<Flags>5</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>35</XPos>
+																									<YPos>0</YPos>
+																									<Flags>0</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>100</XPos>
+																									<YPos>45</YPos>
+																									<Flags>37</Flags>
+																								</Point>
+																							</PointList>
+																						</Curve>
+																					</Custom>
+																				</Reference>
+																			</ReferenceList>
+																		</RTPC>
+																	</ObjectList>
+																</ObjectLists>
+															</Effect>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</EffectSlot>
+											<EffectSlot Name="" ID="{58BEBFB8-4333-49BF-82DB-EA8633F5F28E}" ShortID="172158028">
+												<ReferenceList>
+													<Reference Name="Effect">
+														<Custom>
+															<Effect Name="Melody_TapeSat" ID="{0EF562FC-BF25-4D81-84BA-A7F9DF7E8C49}" ShortID="907855930" PluginName="Wwise Guitar Distortion" CompanyID="0" PluginID="126" PluginType="3">
+																<PropertyList>
+																	<Property Name="DistortionDrive" Type="Real32" Value="40"/>
+																	<Property Name="DistortionType" Type="int32" Value="1"/>
+																	<Property Name="WetDryMix" Type="Real32" Value="0"/>
+																</PropertyList>
+																<ObjectLists>
+																	<ObjectList Name="RTPC">
+																		<RTPC Name="" ID="{378F9AA9-C5D6-4D84-BB3F-AED2ABFD4FEF}" ShortID="420504935">
+																			<PropertyList>
+																				<Property Name="PropertyName" Type="string" Value="WetDryMix"/>
+																			</PropertyList>
+																			<ReferenceList>
+																				<Reference Name="ControlInput">
+																					<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+																				</Reference>
+																				<Reference Name="Curve">
+																					<Custom>
+																						<Curve Name="" ID="{475AA294-D82C-43FF-98BF-C4721E75FB94}">
+																							<PropertyList>
+																								<Property Name="Flags" Type="int32" Value="1"/>
+																							</PropertyList>
+																							<PointList>
+																								<Point>
+																									<XPos>0</XPos>
+																									<YPos>0</YPos>
+																									<Flags>5</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>25</XPos>
+																									<YPos>0</YPos>
+																									<Flags>0</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>100</XPos>
+																									<YPos>70</YPos>
+																									<Flags>37</Flags>
+																								</Point>
+																							</PointList>
+																						</Curve>
+																					</Custom>
+																				</Reference>
+																			</ReferenceList>
+																		</RTPC>
+																	</ObjectList>
+																</ObjectLists>
+															</Effect>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</EffectSlot>
+										</ObjectList>
+										<ObjectList Name="RTPC">
+											<RTPC Name="" ID="{B517AE29-51BD-46FC-8742-A070CFD2D72B}" ShortID="429840601">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Lowpass"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{D1D1EB3B-26DB-40E0-B662-7F84AECCCD20}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="65537"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>60</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+											<RTPC Name="" ID="{DCEA80DD-62ED-47D7-B693-46052846D0CC}" ShortID="343011402">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="UserAuxSendVolume0"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{B3F87F0E-305A-4401-ADFF-DCD27AD24F1F}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>-96</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>20</XPos>
+																		<YPos>-96</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>60</XPos>
+																		<YPos>-6</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>0</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+											<RTPC Name="" ID="{4F2F6CFA-AF81-44D9-8905-C1AD70DA0A4A}" ShortID="395365599">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="BusVolume"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{56D63A7C-E68B-4C4E-BDC1-6368F2F673CB}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>-6</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</ObjectList>
+									</ObjectLists>
+								</Bus>
+								<Bus Name="Music_Base" ID="{ACB92D17-FC8E-47D4-B276-2764831ADBFA}">
+									<PropertyList>
+										<Property Name="BusChannelConfig" Type="int32">
+											<ValueList>
+												<Value>12546</Value>
+											</ValueList>
+										</Property>
+									</PropertyList>
+									<ReferenceList>
+										<Reference Name="UserAuxSend0">
+											<ObjectRef Name="Aux_Music_TapeMono" ID="{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}" WorkUnitID="{C6A13799-25A6-4B63-BFC8-7D78F0F0045B}"/>
+										</Reference>
+									</ReferenceList>
+									<ObjectLists>
+										<ObjectList Name="Effects">
+											<EffectSlot Name="" ID="{DAAA7F15-4464-4A03-9B6A-B20730848C60}" ShortID="776168019">
+												<ReferenceList>
+													<Reference Name="Effect">
+														<Custom>
+															<Effect Name="Base_Wow" ID="{5A5D4373-552F-47CA-BDD6-8AC6DA114A09}" ShortID="544665641" PluginName="Wwise Flanger" CompanyID="0" PluginID="125" PluginType="3">
+																<PropertyList>
+																	<Property Name="DelayTime" Type="Real32" Value="10"/>
+																	<Property Name="DryLevel" Type="Real32" Value="0"/>
+																	<Property Name="ModDepth" Type="Real32" Value="0"/>
+																	<Property Name="ModFrequency" Type="Real32" Value="0.35"/>
+																</PropertyList>
+																<ObjectLists>
+																	<ObjectList Name="RTPC">
+																		<RTPC Name="" ID="{82B991BE-7132-4010-9090-C01CD1635907}" ShortID="776614270">
+																			<PropertyList>
+																				<Property Name="PropertyName" Type="string" Value="ModDepth"/>
+																			</PropertyList>
+																			<ReferenceList>
+																				<Reference Name="ControlInput">
+																					<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+																				</Reference>
+																				<Reference Name="Curve">
+																					<Custom>
+																						<Curve Name="" ID="{EA05066F-3896-426F-9901-1C53547B6D53}">
+																							<PropertyList>
+																								<Property Name="Flags" Type="int32" Value="1"/>
+																							</PropertyList>
+																							<PointList>
+																								<Point>
+																									<XPos>0</XPos>
+																									<YPos>0</YPos>
+																									<Flags>5</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>40</XPos>
+																									<YPos>0</YPos>
+																									<Flags>0</Flags>
+																								</Point>
+																								<Point>
+																									<XPos>100</XPos>
+																									<YPos>50</YPos>
+																									<Flags>37</Flags>
+																								</Point>
+																							</PointList>
+																						</Curve>
+																					</Custom>
+																				</Reference>
+																			</ReferenceList>
+																		</RTPC>
+																	</ObjectList>
+																</ObjectLists>
+															</Effect>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</EffectSlot>
+										</ObjectList>
+										<ObjectList Name="RTPC">
+											<RTPC Name="" ID="{D582F07D-FC12-44BF-9F5D-D949A21DD661}" ShortID="850837208">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="Lowpass"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{697E8BE2-C681-4D64-A578-5128CC38F735}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="65537"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>0</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>25</XPos>
+																		<YPos>0</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>50</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+											<RTPC Name="" ID="{0223F437-B48B-42D1-BABC-112F4C82F5CA}" ShortID="46890484">
+												<PropertyList>
+													<Property Name="PropertyName" Type="string" Value="UserAuxSendVolume0"/>
+												</PropertyList>
+												<ReferenceList>
+													<Reference Name="ControlInput">
+														<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+													</Reference>
+													<Reference Name="Curve">
+														<Custom>
+															<Curve Name="" ID="{7107FFC2-17A8-40F1-8D2A-C91CA395B283}">
+																<PropertyList>
+																	<Property Name="Flags" Type="int32" Value="3"/>
+																</PropertyList>
+																<PointList>
+																	<Point>
+																		<XPos>0</XPos>
+																		<YPos>-96</YPos>
+																		<Flags>5</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>40</XPos>
+																		<YPos>-96</YPos>
+																		<Flags>0</Flags>
+																	</Point>
+																	<Point>
+																		<XPos>100</XPos>
+																		<YPos>-3</YPos>
+																		<Flags>37</Flags>
+																	</Point>
+																</PointList>
+															</Curve>
+														</Custom>
+													</Reference>
+												</ReferenceList>
+											</RTPC>
+										</ObjectList>
+									</ObjectLists>
+								</Bus>
+							</ChildrenList>
+							<ObjectLists>
+								<ObjectList Name="RTPC">
+									<RTPC Name="" ID="{2B9D7058-5BAA-46BE-8805-4C9CB5D5032C}" ShortID="66343353">
+										<PropertyList>
+											<Property Name="PropertyName" Type="string" Value="BusVolume"/>
+										</PropertyList>
+										<ReferenceList>
+											<Reference Name="ControlInput">
+												<ObjectRef Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}" WorkUnitID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}"/>
+											</Reference>
+											<Reference Name="Curve">
+												<Custom>
+													<Curve Name="" ID="{180DEDD9-DB74-4956-B680-24153A7DB700}">
+														<PropertyList>
+															<Property Name="Flags" Type="int32" Value="3"/>
+														</PropertyList>
+														<PointList>
+															<Point>
+																<XPos>0</XPos>
+																<YPos>0</YPos>
+																<Flags>5</Flags>
+															</Point>
+															<Point>
+																<XPos>100</XPos>
+																<YPos>-4</YPos>
+																<Flags>37</Flags>
+															</Point>
+														</PointList>
+													</Curve>
+												</Custom>
+											</Reference>
+										</ReferenceList>
+									</RTPC>
+								</ObjectList>
+							</ObjectLists>
+						</Bus>
+					</ChildrenList>
 				</Bus>
 			</ChildrenList>
 		</WorkUnit>

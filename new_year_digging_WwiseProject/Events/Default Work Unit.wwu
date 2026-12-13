@@ -461,6 +461,201 @@
 						</Action>
 					</ChildrenList>
 				</Event>
+				<Event Name="Play_Music_Gameplay" ID="{66822AC3-48C6-4661-A74F-7D7A83358510}">
+					<ChildrenList>
+						<Action Name="" ID="{46AA9BD9-2AB1-47D0-976D-F9403C12E20C}" ShortID="328209158">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Music_Gameplay_Loop" ID="{E218A907-E407-43D6-A9AC-29041836A3B3}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Music_Gameplay" ID="{26D9228C-D67E-4315-95BF-9249E812A25E}">
+					<ChildrenList>
+						<Action Name="" ID="{F4AEF688-E34F-4778-8383-9179BC48558E}" ShortID="831363113">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+								<Property Name="FadeTime" Type="Real64" Value="2"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Music_Gameplay_Loop" ID="{E218A907-E407-43D6-A9AC-29041836A3B3}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Shovel_Pickup" ID="{BF72B20B-2F47-4659-9A48-F66086FBC8FA}">
+					<ChildrenList>
+						<Action Name="" ID="{BE85109F-E64F-4EA2-B65F-13E802360E3D}" ShortID="279426526">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Shovel_Pickup" ID="{B937588C-43F8-4E28-8AFF-A8E59EDEFF7C}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Player_Jump" ID="{09B0406E-8824-4975-8DB7-26E6D992BB5E}">
+					<ChildrenList>
+						<Action Name="" ID="{DCEAADC7-0B55-4530-9818-7CEB3122508D}" ShortID="857157302">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Player_Jump" ID="{7413B1A6-77DE-48F3-A91C-79097E3BD31C}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Player_Land" ID="{7F335C48-CF6B-44C6-8847-89963B83B49C}">
+					<ChildrenList>
+						<Action Name="" ID="{84322A13-E9A4-4D46-BD05-8084D7D0FB70}" ShortID="542788053">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Player_Land" ID="{934ACA09-DE4B-4E13-8E80-9FF2041897E0}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Ornament_Pickup" ID="{E29C3C8A-A1C5-4035-AB88-350B41A437D3}">
+					<ChildrenList>
+						<Action Name="" ID="{12FD4D23-0008-4F1D-B533-3BB8AC6577F4}" ShortID="246433822">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Ornament_Pickup" ID="{48626C4A-820A-4AA9-9887-8D576CEB396B}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Ornament_Drop" ID="{D0665321-2351-4442-B827-8A6ADE097578}">
+					<ChildrenList>
+						<Action Name="" ID="{7AE82EE4-EE87-4824-BCAC-40FDD2ADFFCD}" ShortID="914799816">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Ornament_Drop" ID="{25F92B78-F0CE-4F3E-88B3-DA4ED820091E}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Nut_Alert" ID="{1CF9BDE2-3097-4974-8077-805B569BF701}">
+					<ChildrenList>
+						<Action Name="" ID="{F975606E-779A-4127-8739-E2890B42F13A}" ShortID="242451201">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Nut_Alert" ID="{8CC5D4C9-12BD-4B07-9F68-E3EB0AA929B6}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Garland_Bulb_On" ID="{6A795DF4-4A4E-42C9-8167-DE704191C3BB}">
+					<ChildrenList>
+						<Action Name="" ID="{44F170E9-2A34-4895-923D-AF592E406DF4}" ShortID="654493122">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Garland_Bulb_On" ID="{418FD5F6-92CB-4FB2-A345-EA763E2B3D23}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Garland_Bulb_Off" ID="{A750DC91-C5A8-4B97-B622-1AA01520F5A4}">
+					<ChildrenList>
+						<Action Name="" ID="{CB67FB2A-E7AE-4906-8AC7-E15907D96603}" ShortID="830674081">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Garland_Bulb_Off" ID="{3B7C0F2C-9AD2-4118-A07A-AA91FC0581CB}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Quota_Complete" ID="{FDCD8019-AFFF-40B3-9BE2-D3F81C944584}">
+					<ChildrenList>
+						<Action Name="" ID="{6E0C4F99-3190-40A0-BED6-AC2A86DD9AB7}" ShortID="32764750">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Quota_Complete" ID="{50986124-1448-4F4C-BAB8-613142EB187C}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Stinger_Win" ID="{F0EC5686-730D-41D9-8891-D625CD697F56}">
+					<ChildrenList>
+						<Action Name="" ID="{035B7962-4F30-4098-83B6-8349270257FC}" ShortID="607024783">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Stinger_Win" ID="{7D4EA91A-FBDC-4AC3-B54B-4FE6DE073290}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Ice_Break" ID="{FD3B0A90-D810-4ED7-8636-F775A15AAE0E}">
+					<ChildrenList>
+						<Action Name="" ID="{78D37EED-19C7-4D94-A22E-03D9BAA31138}" ShortID="947203807">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Ice_Break" ID="{77BFB556-3B63-425E-A3FB-4BDE37D56DD4}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Snow_Storm" ID="{B8544F31-29C8-4100-8485-8FA2B6DB71E4}">
+					<ChildrenList>
+						<Action Name="" ID="{0DE2F93B-C3EB-4D51-8EEE-2DEAEB433CA0}" ShortID="492564148">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snow_Storm" ID="{8478C1F8-AE55-421B-9645-21523028E82E}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Snow_Storm" ID="{FE577EBE-725D-4D7E-8FD7-B45BB5F9D4DA}">
+					<ChildrenList>
+						<Action Name="" ID="{57130B67-DDB8-41B4-B776-EE04A5DCC015}" ShortID="626057904">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+								<Property Name="FadeTime" Type="Real64" Value="1.5"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Snow_Storm" ID="{8478C1F8-AE55-421B-9645-21523028E82E}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_Chandelier_Fall" ID="{BF8D391E-1383-4E11-9F13-29E49CCEE05B}">
+					<ChildrenList>
+						<Action Name="" ID="{30C37433-87B1-4C1D-A168-8F2F44C53805}" ShortID="858250301">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Chandelier_Fall" ID="{E2E07CBA-13B6-4917-B757-FC9A2E8F6754}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_New_Year_Sound" ID="{7D83D823-20FF-4B20-8386-E2587911C76F}">
+					<ChildrenList>
+						<Action Name="" ID="{0BF88EEF-7D94-4DA9-A2FD-20D2A6931DF1}" ShortID="558872573">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="New_Year_Sound" ID="{CA8CF177-1C9F-43B2-81B7-EE07737E153D}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
 			</ChildrenList>
 		</WorkUnit>
 	</Events>

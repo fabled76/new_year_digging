@@ -73,7 +73,9 @@ namespace Snowball
             wind.loop = true;
             wind.ignoreListenerVolume = true;
             wind.volume = 0f;
-            wind.Play();
+            // Wwise storm (Snow_Storm_01); the procedural wind only plays if Wwise is not ready.
+            if (GameAudio.PlayCutscene(SoundCue.SnowStorm) == 0)
+                wind.Play();
 
             playerCamera.enabled = false;
             RenderSettings.fog = true;
@@ -183,6 +185,7 @@ namespace Snowball
             Time.timeScale = previousTimeScale;
             GameAudio.SetGameplayAudible(true);
             wind.Stop();
+            GameAudio.PlayCutscene(SoundCue.SnowStormStop);
             Object.Destroy(windClip);
             Object.Destroy(veil.transform.parent.gameObject);
             Object.Destroy(town);

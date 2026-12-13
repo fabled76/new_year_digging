@@ -313,6 +313,18 @@ namespace Snowball
             if (run.Reward == NightReward.Shovel)
                 swingDuration *= .8f;
             nextDig = Time.time + swingDuration;
+            if (surface == SnowSurface.Ice)
+            {
+                if (quiet && quietDigEmitter == null && GameAudio.Ready)
+                {
+                    quietDigEmitter = new GameObject("Quiet Dig Emitter");
+                    quietDigEmitter.transform.SetParent(transform, false);
+                }
+                uint ice = quiet ? GameAudio.PlayQuiet(SoundCue.IceBreak, quietDigEmitter)
+                    : GameAudio.Play(SoundCue.IceBreak, gameObject);
+                if (ice != 0)
+                    return;
+            }
             if (surface != SnowSurface.Loose)
             {
                 audioSource.pitch = Random.Range(.94f, 1.06f);
@@ -391,6 +403,16 @@ namespace Snowball
 
         private void UpdateFootsteps(Vector3 previousFeet)
         {
+            if (motor.Jumped)
+                GameAudio.Play(SoundCue.PlayerJump, gameObject);
+            if (motor.Landed)
+            {
+                Vector3 landing = motor.transform.position;
+                GameAudio.PlaySurface(SoundCue.PlayerLand, gameObject,
+                    Physics.Raycast(landing + Vector3.up * .25f, Vector3.down, out RaycastHit ground, .75f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && snow.OwnsCollider(ground.collider));
+                footstepDistance = 0f;
+            }
             if (!motor.IsGrounded)
                 return;
 

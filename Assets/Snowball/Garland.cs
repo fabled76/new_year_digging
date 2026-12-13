@@ -194,6 +194,7 @@ namespace Snowball
                 case Interaction.Retrieve:
                     bool owned = aimedChain == bulbs;
                     bool room = aimedChain == roomBulbs;
+                    GameAudio.PlayAt(SoundCue.GarlandBulbOff, aimedChain[aimedBulb].Light.transform.position);
                     if (room)
                         ceilingGarland.SetLoopVisible(false);
                     for (int i = aimedChain.Count - 1; i >= aimedBulb; i--)
@@ -235,6 +236,7 @@ namespace Snowball
 
             Bulb bulb = MakeLight(candidate, CableStart, bulbs.Count, $"Garland bulb {bulbs.Count + 1}");
             bulbs.Add(bulb);
+            GameAudio.PlayAt(SoundCue.GarlandBulbOn, bulb.Light.transform.position);
             cableLength += bulb.CableLength;
             carrying = Remaining > 0;
             HidePreview();

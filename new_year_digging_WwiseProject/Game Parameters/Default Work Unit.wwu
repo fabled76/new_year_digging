@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WwiseDocument Type="WorkUnit" ID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}" SchemaVersion="139">
 	<GameParameters>
-		<WorkUnit Name="Default Work Unit" ID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}" PersistMode="Standalone"/>
+		<WorkUnit Name="Default Work Unit" ID="{59853B58-8A3B-4FE7-B217-3BC6B8441E61}" PersistMode="Standalone">
+			<ChildrenList>
+				<GameParameter Name="Music_Corruption" ID="{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}">
+					<PropertyList>
+						<Property Name="InitialValue" Type="Real64" Value="0"/>
+						<Property Name="RTPCRamping" Type="int16" Value="1"/>
+						<Property Name="SlewRateDown" Type="Real64" Value="25"/>
+						<Property Name="SlewRateUp" Type="Real64" Value="25"/>
+					</PropertyList>
+				</GameParameter>
+			</ChildrenList>
+		</WorkUnit>
 	</GameParameters>
 </WwiseDocument>
