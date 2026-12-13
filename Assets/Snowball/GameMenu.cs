@@ -24,6 +24,7 @@ namespace Snowball
         private readonly Dictionary<GameAction, TMP_Text> bindingLabels = new();
         private readonly float gameTimeScale;
         private readonly Image backdrop;
+        private readonly RawImage mainBackground;
         private RectTransform panel;
         private RectTransform settingsArea;
         private RectTransform tabContent;
@@ -59,6 +60,15 @@ namespace Snowball
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             backdrop = Box("Backdrop", canvas.transform, Color.black);
             Stretch(backdrop.rectTransform);
+            mainBackground = Rect("Main Menu Background", canvas.transform).gameObject.AddComponent<RawImage>();
+            mainBackground.raycastTarget = false;
+            mainBackground.texture = Resources.Load<Texture2D>("MainMenuBackground");
+            if (mainBackground.texture != null)
+            {
+                var aspect = mainBackground.gameObject.AddComponent<AspectRatioFitter>();
+                aspect.aspectRatio = (float)mainBackground.texture.width / mainBackground.texture.height;
+                aspect.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            }
 
             events = Object.FindFirstObjectByType<EventSystem>();
             if (events == null)
@@ -120,6 +130,7 @@ namespace Snowball
                 return;
             bool fromMain = next == Page.Main || (next == Page.Settings && returnPage == Page.Main);
             backdrop.color = fromMain ? Color.black : new Color(.015f, .013f, .014f, .87f);
+            mainBackground.enabled = fromMain && mainBackground.texture != null;
             if (next == Page.Settings)
                 BuildSettings();
             else
