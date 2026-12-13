@@ -36,6 +36,9 @@ namespace Snowball
         [SerializeField] private TMP_Text dropHint;
         [SerializeField] private Sprite slotIdle;
         [SerializeField] private Sprite slotSelected;
+        [SerializeField] private Sprite compassDirection;
+        [SerializeField, HideInInspector] private Vector2 promptMinSize;
+        [SerializeField, HideInInspector] private Vector2 resultMinSize;
 
         private int displayedClockMinutes = -1;
         private int displayedTreeStage;
@@ -62,40 +65,53 @@ namespace Snowball
         private RectTransform dropFrame;
         private Vector2 dropFramePosition;
         private RectTransform resultFrame;
-        private Vector2 promptMinSize;
-        private Vector2 resultMinSize;
-        private float hintViewportWidth = -1f;
+        private Vector2 hintViewportSize;
+        private bool widgetsReady;
         private bool resultFitted;
         internal TMP_FontAsset MenuFont => resultTitle.font;
         internal GameBindings Bindings { get; set; }
         private int displayedBindingVersion = -1;
         private TMP_Text[] slotKeys;
 
-        private void Awake()
+        private void Awake() => PrepareWidgets();
+
+        private void PrepareWidgets()
         {
+            if (widgetsReady)
+                return;
+            widgetsReady = true;
             resultAction = resultPanel.transform.Find("Restart").GetComponent<TMP_Text>();
             resultFrame = (RectTransform)resultPanel.transform;
-            resultMinSize = resultFrame.rect.size;
-            resultStats = Instantiate(resultDetail, resultFrame);
-            resultStats.name = "Night Statistics";
-            resultReward = Instantiate(resultDetail, resultFrame);
-            resultReward.name = "Night Two Gift";
+            if (resultMinSize == Vector2.zero)
+                resultMinSize = resultFrame.rect.size;
+            resultStats = GetResultLabel("Night Statistics");
+            resultReward = GetResultLabel("Night Two Gift");
             promptFrame = (RectTransform)promptPanel.transform;
-            promptMinSize = promptFrame.rect.size;
+            if (promptMinSize == Vector2.zero)
+                promptMinSize = promptFrame.rect.size;
             if (dropHint != null)
-                dropFrame = CreateDropFrame();
-            compassSprite = CreateCompassSprite();
+            {
+                dropFrame = dropHint.transform.parent.name == "Drop Hint Frame"
+                    ? (RectTransform)dropHint.transform.parent : CreateDropFrame();
+                dropFramePosition = dropFrame.anchoredPosition;
+            }
             var directionImage = arrow.GetComponent<Image>();
-            directionImage.sprite = compassSprite;
-            directionImage.color = new Color32(214, 57, 41, 255);
-            arrow.localScale = Vector3.one;
-            elevation = Instantiate(arrow, radar);
-            elevation.name = "Elevation";
-            elevation.anchorMin = elevation.anchorMax = new Vector2(1f, .5f);
-            elevation.sizeDelta = new Vector2(20f, 20f);
-            elevation.GetComponent<Image>().color = new Color32(126, 223, 255, 255);
-            if (slots.Length > 0)
-                radar.anchoredPosition += Vector2.up * SlotHeightIncrease;
+            elevation = radar.Find("Elevation") as RectTransform;
+            if (elevation == null)
+            {
+                if (compassDirection == null)
+                    compassSprite = CreateCompassSprite();
+                directionImage.sprite = compassDirection != null ? compassDirection : compassSprite;
+                directionImage.color = new Color32(214, 57, 41, 255);
+                arrow.localScale = Vector3.one;
+                elevation = Instantiate(arrow, radar);
+                elevation.name = "Elevation";
+                elevation.anchorMin = elevation.anchorMax = new Vector2(1f, .5f);
+                elevation.sizeDelta = new Vector2(20f, 20f);
+                elevation.GetComponent<Image>().color = new Color32(126, 223, 255, 255);
+                if (slots.Length > 0)
+                    radar.anchoredPosition += Vector2.up * SlotHeightIncrease;
+            }
 
             itemIcons = Resources.LoadAll<Sprite>("Inventory Icons");
             if (slots.Length == SnowballRun.SlotCount)
@@ -104,6 +120,7 @@ namespace Snowball
                 TMP_Text lastLabel = slotItems[^1];
                 var extra = Instantiate(template, template.transform.parent);
                 extra.name = "Slot 4";
+                extra.rectTransform.anchoredPosition += template.rectTransform.anchoredPosition - slots[^2].rectTransform.anchoredPosition;
                 extra.transform.Find("Key").GetComponent<TMP_Text>().text = "4";
                 Array.Resize(ref slots, slots.Length + 1);
                 Array.Resize(ref slotItems, slotItems.Length + 1);
@@ -117,12 +134,26 @@ namespace Snowball
             originalSlotPositions = new Vector2[slots.Length];
             for (int i = 0; i < slots.Length; i++)
             {
-                slotIcons[i] = CreateSlotIcon(slots[i].rectTransform, slotItems[i].rectTransform);
-                slotValues[i] = CreateSlotValue(slots[i].rectTransform, slotItems[i]);
+                Transform icon = slots[i].transform.Find("Item Icon");
+                slotIcons[i] = icon != null ? icon.GetComponent<Image>() :
+                    CreateSlotIcon(slots[i].rectTransform, slotItems[i].rectTransform);
+                Transform value = slots[i].transform.Find("Points");
+                slotValues[i] = value != null ? value.GetComponent<TMP_Text>() :
+                    CreateSlotValue(slots[i].rectTransform, slotItems[i]);
                 slotKeys[i] = slots[i].transform.Find("Key")?.GetComponent<TMP_Text>();
                 originalSlotPositions[i] = slots[i].rectTransform.anchoredPosition;
                 UpdateSlotIcon(i, slotItems[i].text);
             }
+        }
+
+        private TMP_Text GetResultLabel(string label)
+        {
+            Transform existing = resultFrame.Find(label);
+            if (existing != null)
+                return existing.GetComponent<TMP_Text>();
+            TMP_Text text = Instantiate(resultDetail, resultFrame);
+            text.name = label;
+            return text;
         }
 
         internal void ShowDropHint(int slot)
@@ -158,13 +189,14 @@ namespace Snowball
             if (gameObject.activeSelf == run.IsCinematic)
                 gameObject.SetActive(!run.IsCinematic);
             if (run.IsCinematic) return;
+            clock.transform.parent.gameObject.SetActive(!run.IsOver);
             ornaments.transform.parent.gameObject.SetActive(!run.IsOver);
             if (health != null)
                 health.gameObject.SetActive(!run.IsOver);
             float now = Time.unscaledTime;
-            float viewportWidth = ((RectTransform)transform).rect.width;
-            bool refitHints = !Mathf.Approximately(viewportWidth, hintViewportWidth);
-            hintViewportWidth = viewportWidth;
+            Vector2 viewport = ((RectTransform)transform).rect.size;
+            bool refitHints = viewport != hintViewportSize;
+            hintViewportSize = viewport;
             int clockMinutes = run.ClockMinutes;
             if (displayedClockMinutes != clockMinutes)
             {
@@ -216,7 +248,7 @@ namespace Snowball
                 else if (endNightProgress >= 0f)
                     hint = $"HOLD E   END NIGHT   {Mathf.FloorToInt(endNightProgress * 10f) * 10}%";
                 else
-                    hint = run.CanEndNight ? run.ActionHint : garlandInteraction ?? run.ActionHint;
+                    hint = garlandInteraction ?? run.ActionHint;
                 if (captured && string.IsNullOrEmpty(hint))
                     hint = garlandPlacement ?? (now < quotaHintUntil ? "QUOTA MET   RETURN TO THE TREE" : string.Empty);
             }
@@ -251,16 +283,81 @@ namespace Snowball
             displayedReward = run.SelectedReward;
             if (run.CanStartNextNight)
             {
-                int cost = SecondNightRules.Cost(displayedReward);
-                string pick = run.Surplus >= 2 ? "UP / DOWN   CHANGE GIFT" : "GIFTS START AT +2";
-                resultReward.text = $"{SecondNightRules.Name(run.UpcomingModifier)}\n" +
-                    $"GIFT   {SecondNightRules.Name(displayedReward)}   {cost}/{run.Surplus}\n{pick}";
+                resultReward.text = FormatNightReward(run.UpcomingModifier, displayedReward, run.Surplus);
                 FitHintFrame(resultFrame, resultMinSize, 16f, resultTitle, resultDetail, resultStats, resultReward, resultAction);
             }
             else
                 FitHintFrame(resultFrame, resultMinSize, 16f, resultTitle, resultDetail, resultStats, resultAction);
             resultFitted = true;
         }
+
+        private static string FormatNightReward(NightModifier modifier, NightReward reward, int surplus)
+        {
+            int cost = SecondNightRules.Cost(reward);
+            int minimum = SecondNightRules.Cost(NightReward.Backpack);
+            string pick = surplus >= minimum ? "UP / DOWN   SELECT GIFT" : $"GIFTS START AT {minimum} POINTS";
+            return $"NIGHT 2   /   {SecondNightRules.Name(modifier)}\n{SecondNightRules.Name(reward)}\n" +
+                $"COST {cost}   /   {surplus} POINTS AVAILABLE\n{pick}";
+        }
+
+#if UNITY_EDITOR
+        public enum EditPreview { Gameplay, Garland, NightResults }
+
+        public void ShowEditPreview(EditPreview preview)
+        {
+            if (Application.isPlaying)
+                return;
+            PrepareWidgets();
+            bool results = preview == EditPreview.NightResults;
+            bool garland = preview == EditPreview.Garland;
+            clock.transform.parent.gameObject.SetActive(!results);
+            ornaments.transform.parent.gameObject.SetActive(!results);
+            clock.text = "20:00";
+            clock.color = Color.white;
+            ornaments.text = $"0/{RoundLayout.DefaultOrnamentPointQuota}";
+            if (health != null)
+            {
+                health.gameObject.SetActive(!results);
+                health.SetHealth(SnowballRun.MaxHealth, SnowballRun.MaxHealth);
+            }
+            if (phaseHintPanel != null)
+                phaseHintPanel.SetActive(false);
+            radar.gameObject.SetActive(!results);
+            radarTarget.text = "ORNAMENT";
+            radarDistance.text = "6.3 M";
+            arrow.gameObject.SetActive(true);
+            elevation.gameObject.SetActive(false);
+            reticle.SetActive(!results);
+            UpdateReticle(false, false);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].gameObject.SetActive(!results && i < SnowballRun.SlotCount);
+                slots[i].sprite = i == 0 ? slotSelected : slotIdle;
+                slotItems[i].text = i == 0 ? "SHOVEL" : i == 1 ? "BELL" : "";
+                UpdateSlotIcon(i, slotItems[i].text);
+                slotValues[i].gameObject.SetActive(i == 1);
+                if (i == 1)
+                    slotValues[i].text = "+3";
+            }
+            if (dropFrame != null)
+                dropFrame.gameObject.SetActive(false);
+
+            promptPanel.SetActive(garland);
+            prompt.text = Garland.HideGuideHint;
+            if (garland)
+                FitHintFrame(promptFrame, promptMinSize, 7f, prompt);
+            resultPanel.SetActive(results);
+            resultTitle.text = "YOU SURVIVED";
+            resultTitle.color = DigColor;
+            resultDetail.text = "NIGHT 1 COMPLETE";
+            resultStats.text = "TIME PLAYED   06:35\nDISTANCE TRAVELLED   84 M\nDIGS   24\nDEEPEST POINT   8 M";
+            resultReward.gameObject.SetActive(true);
+            resultReward.text = FormatNightReward(NightModifier.Freeze, NightReward.Backpack, 7);
+            resultAction.text = "ENTER   START NIGHT 2";
+            if (results)
+                FitHintFrame(resultFrame, resultMinSize, 16f, resultTitle, resultDetail, resultStats, resultReward, resultAction);
+        }
+#endif
 
         private void UpdatePhaseHint(SnowballRun run, float now, bool refit)
         {
@@ -272,8 +369,14 @@ namespace Snowball
                 displayedTreeStage = run.TreeStage;
                 bool introduction = displayedTreeStage == 0 && run.Modifier != NightModifier.None;
                 phaseHintUntil = displayedTreeStage > 0 || introduction ? now + 4f : 0f;
-                phaseHint.text = introduction ? SecondNightRules.Name(run.Modifier) :
-                    displayedTreeStage == 1 ? "THE TREE IS WAKING" : "THE TREE IS ENRAGED";
+                phaseHint.text = displayedTreeStage switch
+                {
+                    0 when introduction => SecondNightRules.Name(run.Modifier),
+                    1 => "THE TREE IS WAKING",
+                    2 when run.TunnelsBlocked => "THE TREE IS ENRAGED\nSOME TUNNELS ARE BLOCKED",
+                    2 => "THE TREE IS ENRAGED",
+                    _ => string.Empty
+                };
                 phaseHint.color = displayedTreeStage == 1 ? DigColor : WarningColor;
                 refit = true;
             }
@@ -375,7 +478,7 @@ namespace Snowball
 
         private void UpdateHotbar(SnowballRun run)
         {
-            int visibleSlots = Mathf.Min(slots.Length, run.InventorySlots);
+            int visibleSlots = run.IsOver ? 0 : Mathf.Min(slots.Length, run.InventorySlots);
             if (Bindings != null && displayedBindingVersion != Bindings.Version)
             {
                 displayedBindingVersion = Bindings.Version;
@@ -383,15 +486,17 @@ namespace Snowball
                     if (slotKeys[i] != null)
                         slotKeys[i].text = Bindings.BindingName(GameAction.SlotOne + i, compact: true);
             }
-            if (displayedSlots != visibleSlots && slots.Length > SnowballRun.SlotCount)
+            if (displayedSlots != visibleSlots)
             {
                 displayedSlots = visibleSlots;
-                Vector2 step = originalSlotPositions[2] - originalSlotPositions[1];
-                bool backpack = visibleSlots > SnowballRun.SlotCount;
                 for (int i = 0; i < slots.Length; i++)
                 {
-                    Vector2 original = i == 3 ? originalSlotPositions[2] + step : originalSlotPositions[i];
-                    slots[i].rectTransform.anchoredPosition = original - (backpack ? step * .5f : Vector2.zero);
+                    if (slots.Length > SnowballRun.SlotCount)
+                    {
+                        Vector2 step = originalSlotPositions[2] - originalSlotPositions[1];
+                        Vector2 original = originalSlotPositions[i];
+                        slots[i].rectTransform.anchoredPosition = original - (visibleSlots > SnowballRun.SlotCount ? step * .5f : Vector2.zero);
+                    }
                     slots[i].gameObject.SetActive(i < visibleSlots);
                 }
             }

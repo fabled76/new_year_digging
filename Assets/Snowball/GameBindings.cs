@@ -34,7 +34,7 @@ namespace Snowball
             ("DIG / STRIKE", MouseLeft, Key.None),
             ("INTERACT / END NIGHT", (int)Key.E, Key.None),
             ("DROP ITEM", (int)Key.Q, Key.None),
-            ("PLACE BULB", (int)Key.F, Key.None),
+            ("PLACE BULB / TOGGLE GUIDE", (int)Key.F, Key.None),
             ("REMOVE BUCKET", (int)Key.B, Key.None),
             ("SLOT 1", (int)Key.Digit1, Key.Numpad1),
             ("SLOT 2", (int)Key.Digit2, Key.Numpad2),

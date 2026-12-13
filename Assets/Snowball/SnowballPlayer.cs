@@ -39,6 +39,7 @@ namespace Snowball
         [SerializeField] private BoxCollider[] hutIceFootings = System.Array.Empty<BoxCollider>();
         [SerializeField] private Collider[] iceFoundations = System.Array.Empty<Collider>();
         [SerializeField] private Transform garlandBox;
+        [SerializeField] private CeilingGarland ceilingGarland;
         [SerializeField] private RoundLayout roundLayout = new();
 
         private SnowVolume snow;
@@ -105,9 +106,12 @@ namespace Snowball
                 additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
                 droppedShovel, nutcracker, gifts, roundLayout);
             if (garlandBox != null)
-                garland = new Garland(snow, motor.transform, garlandBox);
+                garland = new Garland(snow, motor.transform, garlandBox, ceilingGarland);
             ResetPlayer();
             menu = new GameMenu(viewCamera, hud != null ? hud.MenuFont : null, StartCampaign, () => RestartRun(), SetCursor);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            menu.NightTwoTest = StartNightTwoTest;
+#endif
             if (hud != null)
                 hud.Bindings = menu.Settings.Bindings;
         }
@@ -185,6 +189,12 @@ namespace Snowball
                 run.SelectSlot(2);
             else if (keys.Pressed(GameAction.SlotFour))
                 run.SelectSlot(3);
+            else
+            {
+                float scroll = mouse.scroll.ReadValue().y;
+                if (scroll != 0f)
+                    run.SelectSlot((run.ActiveSlot + run.InventorySlots + (scroll > 0f ? -1 : 1)) % run.InventorySlots);
+            }
 
             if (run.ActiveSlot != previousSlot && run.CanDropHeldItem)
                 hud?.ShowDropHint(run.ActiveSlot);
@@ -231,7 +241,7 @@ namespace Snowball
             garland?.UpdateAim(new Ray(transform.position, transform.forward));
             UpdateInteraction(keys.Pressed(GameAction.Interact), keys.Held(GameAction.Interact), Time.unscaledDeltaTime);
             if (keys.Pressed(GameAction.Garland) && garland != null)
-                run.Statistics.LongestGarland = Mathf.Max(run.Statistics.LongestGarland, garland.Place());
+                run.Statistics.LongestGarland = Mathf.Max(run.Statistics.LongestGarland, garland.UsePlacement());
             if (keys.Pressed(GameAction.Bucket))
                 run.RemoveBucket();
 
@@ -242,10 +252,14 @@ namespace Snowball
         {
             if (pressed)
             {
+                if (garland?.TryInteract() == true)
+                {
+                    endNightHeld = -1f;
+                    return;
+                }
                 if (!run.CanEndNight)
                 {
-                    if (garland?.TryInteract() != true)
-                        run.Interact();
+                    run.Interact();
                     return;
                 }
                 endNightHeld = 0f;
@@ -463,6 +477,14 @@ namespace Snowball
             run.BeginCampaign();
             RestartRun();
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void StartNightTwoTest()
+        {
+            StartFirstNight();
+            run.CompleteFirstNightForTest();
+        }
+#endif
 
         private void RestartRun(bool advanceNight = false)
         {

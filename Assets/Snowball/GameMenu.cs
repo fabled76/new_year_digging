@@ -41,6 +41,9 @@ namespace Snowball
 
         internal GameSettings Settings { get; }
         internal bool BlocksGameplay => page != Page.Game;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal Action NightTwoTest { private get; set; }
+#endif
 
         internal GameMenu(Camera camera, TMP_FontAsset font, Action beginGame, Action restartNight, Action<bool> captureCursor)
         {
@@ -177,6 +180,14 @@ namespace Snowball
             Show(Page.Game);
             restartNight();
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void OpenNightTwoTest()
+        {
+            Show(Page.Game);
+            NightTwoTest?.Invoke();
+        }
+#endif
 
         private static void Quit()
         {

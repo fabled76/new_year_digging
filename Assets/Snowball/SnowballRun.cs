@@ -281,6 +281,7 @@ namespace Snowball
         public int ClockMinutes => HasWon ? 0 : (MinutesPerDay - Mathf.CeilToInt(Remaining / SecondsPerGameMinute)) % MinutesPerDay;
         public bool IsNearMidnight => ClockMinutes >= FinalPhaseClock || Remaining <= 0f;
         internal int TreeStage => currentStage;
+        internal bool TunnelsBlocked { get; private set; }
         public int Night { get; private set; } = 1;
         public int Quota => Mathf.Clamp(firstNightQuota + (Night - 1) * QuotaIncreasePerNight, 1, availablePoints);
         public int OrnamentPoints { get; private set; }
@@ -338,6 +339,7 @@ namespace Snowball
             Victory.Reset();
             caveInFlurry.Clear();
             Remaining = NightDuration;
+            TunnelsBlocked = false;
             result = Result.Running;
             roundEntrance = controller.bounds.center;
             System.Array.Clear(slots, 0, slots.Length);
@@ -602,7 +604,7 @@ namespace Snowball
             foreach (GiftBox gift in gifts)
                 if (gift.Sealed)
                     protectedPoints.Add(gift.Center);
-            snow.CollapseApproaches(roundEntrance, playerCenter, protectedPoints);
+            TunnelsBlocked = snow.CollapseApproaches(roundEntrance, playerCenter, protectedPoints) > 0;
         }
 
         internal void TryEndNight()

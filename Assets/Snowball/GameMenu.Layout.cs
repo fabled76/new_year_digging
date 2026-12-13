@@ -19,12 +19,20 @@ namespace Snowball
 
         private void BuildNavigation(bool main)
         {
-            panel = Center("Navigation", canvas.transform, new Vector2(476f, main ? 330f : 458f));
+            float mainHeight = 330f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            mainHeight += 62f;
+#endif
+            panel = Center("Navigation", canvas.transform, new Vector2(476f, main ? mainHeight : 458f));
             var list = Column(panel, 12f);
             list.childAlignment = TextAnchor.MiddleCenter;
             string title = main ? Application.productName.Replace('_', ' ').ToUpperInvariant() : "PAUSED";
             Height(Label(title, panel, main ? 43 : 39, Accent).rectTransform, 78f);
             Button first = main ? MakeButton("START GAME", panel, StartGame) : MakeButton("RESUME", panel, () => Show(Page.Game));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (main)
+                MakeButton("TEST NIGHT 2", panel, OpenNightTwoTest);
+#endif
             MakeButton("SETTINGS", panel, OpenSettings);
             if (!main)
             {
@@ -88,6 +96,9 @@ namespace Snowball
                     SliderRow(body, "MOUSE SENSITIVITY", .03f, .40f, Settings.Sensitivity,
                         value => value.ToString("0.00"), Settings.SetSensitivity);
                     ChoiceRow(body, "INVERT Y", () => OnOff(Settings.InvertY), Settings.ToggleInvert);
+                    var inventory = Row(body, "CYCLE INVENTORY");
+                    var scrollBinding = Label("MOUSE WHEEL", inventory, 14f, Accent);
+                    AnchorRight(scrollBinding.rectTransform, new Vector2(206f, 32f), -4f);
                     for (int i = 0; i < (int)GameAction.Count; i++)
                     {
                         GameAction action = (GameAction)i;

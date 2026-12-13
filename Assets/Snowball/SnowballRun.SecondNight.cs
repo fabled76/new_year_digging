@@ -53,6 +53,22 @@ namespace Snowball
             SelectedReward = (NightReward)next;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void CompleteFirstNightForTest()
+        {
+            int target = Quota + SecondNightRules.Cost(NightReward.Shelter);
+            foreach (Ornament ornament in ornaments)
+            {
+                ornament.Hang();
+                OrnamentPoints += ornament.Points;
+                if (OrnamentPoints >= target)
+                    break;
+            }
+            FinishNight(Result.Won);
+            Victory.Tick(0f, skip: true);
+        }
+#endif
+
         private void PrepareNight(bool advance)
         {
             if (advance && CanStartNextNight)
