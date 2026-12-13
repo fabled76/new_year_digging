@@ -155,9 +155,9 @@ namespace Snowball
         internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging,
             string garlandInteraction, string garlandPlacement, float endNightProgress)
         {
-            if (gameObject.activeSelf == run.Finale.Active)
-                gameObject.SetActive(!run.Finale.Active);
-            if (run.Finale.Active) return;
+            if (gameObject.activeSelf == run.IsCinematic)
+                gameObject.SetActive(!run.IsCinematic);
+            if (run.IsCinematic) return;
             ornaments.transform.parent.gameObject.SetActive(!run.IsOver);
             if (health != null)
                 health.gameObject.SetActive(!run.IsOver);

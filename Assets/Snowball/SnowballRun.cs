@@ -243,11 +243,13 @@ namespace Snowball
         private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
         private readonly Animator treeAnimator;
         internal readonly MidnightAttack Finale;
+        internal readonly VictoryScene Victory;
         private readonly Ornament[] slots = new Ornament[SlotCount + 1];
         private Result result;
         private int currentStage = -1;
 
         public bool IsOver => result != Result.Running && !Finale.Active;
+        internal bool IsCinematic => Finale.Active || Victory.Active;
         internal Vector3? GarlandThreat => result == Result.Running && nutcracker != null && nutcracker.IsAwake
             ? nutcracker.transform.position + Vector3.up * .55f
             : null;
@@ -275,7 +277,7 @@ namespace Snowball
         public float Remaining { get; private set; }
         internal int ElapsedSeconds => Mathf.FloorToInt(NightDuration - Remaining);
         private float SecondsPerGameMinute => NightDuration / (MinutesPerDay - StartClock);
-        public int ClockMinutes => (MinutesPerDay - Mathf.CeilToInt(Remaining / SecondsPerGameMinute)) % MinutesPerDay;
+        public int ClockMinutes => HasWon ? 0 : (MinutesPerDay - Mathf.CeilToInt(Remaining / SecondsPerGameMinute)) % MinutesPerDay;
         public bool IsNearMidnight => ClockMinutes >= FinalPhaseClock || Remaining <= 0f;
         internal int TreeStage => currentStage;
         public int Night { get; private set; } = 1;
@@ -308,6 +310,7 @@ namespace Snowball
             this.ornamentSocket = ornamentSocket;
             this.treeAnimator = treeAnimator;
             Finale = new MidnightAttack(view, treeAnimator, snow);
+            Victory = new VictoryScene(view, treeAnimator, snow);
             this.snowman = new Snowman(snowman, snowmanSnowball, controller);
             this.nutcracker = nutcracker;
             this.layout = layout;
@@ -330,6 +333,7 @@ namespace Snowball
         {
             PrepareNight(advanceNight);
             Finale.Reset();
+            Victory.Reset();
             Remaining = NightDuration;
             result = Result.Running;
             roundEntrance = controller.bounds.center;
@@ -556,10 +560,16 @@ namespace Snowball
             int mines = layout?.Mines?.ActiveCount ?? 0;
             NightSummary = Statistics.Build(ElapsedSeconds, Mathf.CeilToInt(Remaining), HasWon, OrnamentsLost,
                 (layout?.BuildingCount ?? 0) + mines, mines);
-            if (result != Result.Defeated)
-                SetStage(HasWon ? 0 : 2);
-            if (result == Result.Midnight)
+            if (HasWon)
             {
+                GameAudio.Stop(treeVoice);
+                treeVoice = 0;
+                currentStage = -1;
+                Victory.Begin();
+            }
+            else if (result == Result.Midnight)
+            {
+                SetStage(2);
                 if (Modifier == NightModifier.Freeze)
                     snow.FreezeRemainingSnow(1f);
                 Finale.Begin();

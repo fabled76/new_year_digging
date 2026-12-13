@@ -121,6 +121,11 @@ namespace Snowball
                 }
                 return;
             }
+            if (run?.Victory.Active == true)
+            {
+                run.Victory.Tick(Time.unscaledDeltaTime, keyboard?.escapeKey.wasPressedThisFrame == true);
+                return;
+            }
             var mouse = Mouse.current;
             if (snow == null || menu == null || menu.UpdateInput() || keyboard == null || mouse == null)
                 return;
@@ -400,11 +405,11 @@ namespace Snowball
                 return;
             }
             garland?.RefreshLighting(run?.GarlandThreat);
-            bool showShovel = run != null && run.ShovelEquipped && !run.TreeAttacked;
+            bool showShovel = run != null && run.ShovelEquipped && !run.TreeAttacked && !run.HasWon;
             if (shovelView != null && shovelView.activeSelf != showShovel)
                 shovelView.SetActive(showShovel);
             bool captured = Cursor.lockState == CursorLockMode.Locked;
-            if (!captured || run == null || run.IsOver || run.Finale.Active)
+            if (!captured || run == null || run.IsOver || run.IsCinematic)
                 garland?.HidePreview();
             if (hud != null && run != null)
                 hud.Refresh(run, transform, captured, canDig, Time.time < nextDig,
@@ -458,6 +463,7 @@ namespace Snowball
 
         private void RestartRun(bool advanceNight = false)
         {
+            run.Victory.Reset();
             snow.Reset();
             ResetPlayer();
             run.Reset(advanceNight);
@@ -538,6 +544,7 @@ namespace Snowball
                 return;
 
             run?.Finale.Dispose();
+            run?.Victory.Reset();
             garland?.Dispose();
             snow.Dispose();
             Destroy(crunch);
