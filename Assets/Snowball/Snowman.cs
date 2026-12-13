@@ -342,6 +342,7 @@ namespace Snowball
                          !TryFloor(p, .85f, out _)))
                         break;
                     if (distance <= 4f && Blocked(snow, p - dir * .4f, p)) break;
+                    if (snow.HardSnowAlong(p, p + ChestOffset, SnowSurface.Packed)) break;
                     if (snow.Sample(p + Vector3.up * .22f) > .22f)
                     {
                         open += .4f;
@@ -412,6 +413,7 @@ namespace Snowball
                 next.y = Mathf.Max(next.y, floor + SnowmanRig.RollingRadius);
             if (snow.MovesIntoIce(position, next, Clearance)
                 || snow.MovesIntoIce(position + ChestOffset, next + ChestOffset, Clearance)
+                || snow.HardSnowAlong(position + ChestOffset, position + direction * .55f + ChestOffset, SnowSurface.Packed)
                 || Blocked(snow, position, next))
             {
                 movementSpeed = 0f;
@@ -428,11 +430,11 @@ namespace Snowball
                 Vector3 center = position;
                 center.y = tunnelLevel + DigRadius - SnowmanRig.RollingRadius;
                 Vector3 end = center + direction * DigReach;
-                snow.CarveFromView(center, end, DigRadius, center, body);
+                snow.CarveFromView(center, end, DigRadius, center, body, bySnowman: true);
                 if (!HasClearance(snow, next))
                 {
                     Vector3 upper = position + Vector3.up * .46f;
-                    snow.CarveFromView(upper, upper + direction * DigReach, DigRadius, upper, body);
+                    snow.CarveFromView(upper, upper + direction * DigReach, DigRadius, upper, body, bySnowman: true);
                 }
                 consecutiveCuts++;
                 digCooldown = mode == Mode.Flee ? .30f : DigInterval;

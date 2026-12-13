@@ -5,8 +5,11 @@ using UnityEngine.Rendering;
 
 namespace Snowball
 {
+    internal enum SnowSurface : byte { Loose, Packed, Ice }
+
     internal sealed class SnowVolume : IDisposable
     {
+        private enum CutPower { Full, Player, Snowman, Nutcracker }
         private const float Step = 0.4f;
         private const int ChunkSize = 8;
         private const int CachedCells = ChunkSize + 1;
@@ -29,6 +32,7 @@ namespace Snowball
 
         private readonly float[,,] field;
         private readonly float[,,] initialField;
+        private readonly SnowSurface[,,] surfaces;
         private readonly Mesh[,,] meshes;
         private readonly MeshCollider[,,] colliders;
         private readonly Collider[] nearby = new Collider[48];
@@ -43,9 +47,38 @@ namespace Snowball
         private readonly Vector3Int lastChunk;
         private readonly List<Vector3> vertices = new();
         private readonly List<Vector3> normals = new();
+        private readonly List<Color32> surfaceColors = new();
         private readonly List<int> triangles = new();
         private readonly float[] density = new float[8];
         private readonly int[] cellVertices = new int[CachedCells * CachedCells * CachedCells];
+
+        private readonly struct LooseApproach
+        {
+            private readonly Vector3 start;
+            private readonly Vector3 axis;
+            private readonly float inverseLengthSquared;
+            private readonly Bounds bounds;
+
+            public LooseApproach(Vector3 start, Vector3 end)
+            {
+                this.start = start;
+                axis = end - start;
+                inverseLengthSquared = 1f / Mathf.Max(.001f, axis.sqrMagnitude);
+                var span = new Bounds(start, Vector3.zero);
+                span.Encapsulate(end);
+                span.Expand(4.4f);
+                bounds = span;
+            }
+
+            public bool KeepsLoose(Vector3 point, float radius)
+            {
+                if (!bounds.Contains(point))
+                    return false;
+                Vector3 local = point - start;
+                float t = Mathf.Clamp01(Vector3.Dot(local, axis) * inverseLengthSquared);
+                return (local - axis * t).sqrMagnitude < radius * radius;
+            }
+        }
 
         private readonly struct Block
         {
@@ -157,6 +190,7 @@ namespace Snowball
             colliders = new MeshCollider[chunks.x, chunks.y, chunks.z];
             field = new float[cells.x + 1, cells.y + 1, cells.z + 1];
             initialField = new float[cells.x + 1, cells.y + 1, cells.z + 1];
+            surfaces = new SnowSurface[cells.x + 1, cells.y + 1, cells.z + 1];
 
             Bounds[] sphereBands = voids.ConvertAll(cavity => ExpandedBand(cavity.Bounds)).ToArray();
             Bounds[] boxBands = hollowBoxes.ConvertAll(cavity => ExpandedBand(cavity.Bounds)).ToArray();
@@ -197,10 +231,170 @@ namespace Snowball
 
         public void Reset()
         {
+            Array.Clear(surfaces, 0, surfaces.Length);
             Array.Copy(initialField, field, initialField.Length);
             geometry.gameObject.SetActive(false);
             Rebuild(Vector3Int.zero, lastChunk);
             root.SetActive(true);
+        }
+
+        internal void PlaceSurfaces(Vector3 start, IReadOnlyList<Vector3> locations, IReadOnlyList<Vector3> protectedSites, int night)
+        {
+            var dirty = new HashSet<Vector3Int>();
+            var approaches = new LooseApproach[locations.Count];
+            for (int i = 0; i < locations.Count; i++)
+                approaches[i] = new LooseApproach(start, locations[i] + Vector3.up * .86f);
+
+            int side = UnityEngine.Random.value < .5f ? -1 : 1;
+            for (int i = 0; i < locations.Count; i++)
+            {
+                Vector3 location = locations[i];
+                Vector3 outward = Vector3.ProjectOnPlane(location - start, Vector3.up).normalized;
+                if (outward == Vector3.zero)
+                    outward = Vector3.forward;
+                Vector3 tangent = Vector3.Cross(Vector3.up, outward);
+                float bias = side * (i % 2 == 0 ? 1f : -1f) * UnityEngine.Random.Range(3.0f, 5.2f);
+                Vector3 center = Vector3.Lerp(start, location, .62f) + tangent * bias + Vector3.up * .8f;
+                Quaternion rotation = Quaternion.LookRotation(outward) * Quaternion.Euler(-13f, 0f, bias * 7f);
+                PaintPacked(center, new(3.9f + (night - 1) * .65f, 2.15f, 1.65f), rotation);
+                if (night > 1)
+                    PaintPacked(Vector3.Lerp(start, location, .46f) - tangent * bias, new(2.1f, 1.4f, 1.3f), rotation);
+            }
+
+            if (snowSpheres.Count == 1)
+            {
+                Bounds globe = snowSpheres[0].Bounds;
+                float phase = UnityEngine.Random.Range(0f, 360f);
+                for (int i = 0; i < 4; i++)
+                    PaintIceRidge(globe, phase + i * 90f, i);
+            }
+
+            foreach (Vector3Int chunk in dirty)
+                BuildChunk(chunk.x, chunk.y, chunk.z);
+
+            void PaintPacked(Vector3 center, Vector3 radii, Quaternion rotation)
+            {
+                float width = Mathf.Max(radii.x, radii.y, radii.z);
+                Quaternion inverse = Quaternion.Inverse(rotation);
+                Paint(new Bounds(center, Vector3.one * (width * 2.2f)), point =>
+                {
+                    Vector3 local = inverse * (point - center);
+                    Vector3 unit = new(local.x / radii.x, local.y / radii.y, local.z / radii.z);
+                    float edge = .86f + .27f * Mathf.PerlinNoise(local.x * .8f + 15f, local.y * 1.1f + local.z * .7f + 28f);
+                    return unit.sqrMagnitude < edge ? SnowSurface.Packed : SnowSurface.Loose;
+                });
+            }
+
+            void PaintIceRidge(Bounds globe, float sector, int ridge)
+            {
+                float radius = globe.extents.x - .85f;
+                float ring = radius * (.41f + ridge * .045f);
+                Vector3 axis = PickRidgeAxis(globe.center, sector, ring);
+                Vector3 across = Quaternion.Euler(0f, ridge % 2 == 0 ? 65f : 105f, 0f) * axis;
+                Vector3 normal = Vector3.Cross(across, Vector3.up);
+                Vector3 middle = globe.center + axis * ring;
+                float halfHeight = Mathf.Sqrt(radius * radius - ring * ring);
+                float lean = UnityEngine.Random.Range(2.35f, 3.75f);
+                float halfWidth = UnityEngine.Random.Range(2.85f, 4.0f);
+                float halfDepth = UnityEngine.Random.Range(1.15f, 1.65f);
+                Vector3 foot = middle - Vector3.up * halfHeight - across * lean;
+                Vector3 crown = middle + Vector3.up * halfHeight + across * lean;
+                var region = new Bounds(foot, Vector3.zero);
+                region.Encapsulate(crown);
+                region.Expand(new Vector3(halfWidth * 3.5f, 0f, halfWidth * 3.5f));
+
+                Paint(region, point =>
+                {
+                    float height = Mathf.InverseLerp(foot.y, crown.y, point.y);
+                    float bow = Mathf.Sin(height * Mathf.PI);
+                    Vector3 center = Vector3.Lerp(foot, crown, height) + normal * (bow * .85f);
+                    Vector3 offset = point - center;
+                    float taper = Mathf.Lerp(1.23f, .30f, height) + bow * .16f;
+                    float x = Mathf.Abs(Vector3.Dot(offset, across)) / (halfWidth * taper);
+                    float z = Mathf.Abs(Vector3.Dot(offset, normal)) / (halfDepth * taper);
+                    float section = Mathf.Max(x, z) + Mathf.Min(x, z) * .38f;
+                    float edge = .93f + .18f * Mathf.PerlinNoise(height * 11f + ridge * 7.7f, x * 1.4f + z * 2.6f);
+                    if (section < edge && !NearProtectedSite(point))
+                        return SnowSurface.Ice;
+                    return section < edge + .27f ? SnowSurface.Packed : SnowSurface.Loose;
+                });
+            }
+
+            Vector3 PickRidgeAxis(Vector3 center, float sector, float ring)
+            {
+                Vector3 best = Vector3.forward;
+                float bestScore = float.NegativeInfinity;
+                for (int i = -3; i <= 3; i++)
+                {
+                    Vector3 axis = Quaternion.Euler(0f, sector + i * 7f, 0f) * Vector3.forward;
+                    Vector3 point = center + axis * ring;
+                    float score = ring;
+                    foreach (Vector3 location in locations)
+                    {
+                        Vector3 heading = Vector3.ProjectOnPlane(location - start, Vector3.up);
+                        Vector3 offset = Vector3.ProjectOnPlane(point - start, Vector3.up);
+                        float t = Mathf.Clamp01(Vector3.Dot(offset, heading) / Mathf.Max(.001f, heading.sqrMagnitude));
+                        score = Mathf.Min(score, (offset - heading * t).magnitude);
+                    }
+                    score += UnityEngine.Random.Range(0f, .55f);
+                    if (score <= bestScore)
+                        continue;
+                    bestScore = score;
+                    best = axis;
+                }
+                return best;
+            }
+
+            void Paint(Bounds region, Func<Vector3, SnowSurface> select)
+            {
+                Vector3Int low = Vector3Int.Max(Vector3Int.zero, Vector3Int.FloorToInt((region.min - origin) / Step));
+                Vector3Int high = Vector3Int.Min(cells, Vector3Int.CeilToInt((region.max - origin) / Step));
+                for (int z = low.z; z <= high.z; z++)
+                for (int y = low.y; y <= high.y; y++)
+                for (int x = low.x; x <= high.x; x++)
+                {
+                    if (field[x, y, z] > Step || surfaces[x, y, z] == SnowSurface.Ice)
+                        continue;
+                    Vector3 point = Position(new Vector3Int(x, y, z));
+                    if (!InsideGlobe(point, .65f))
+                        continue;
+                    SnowSurface surface = select(point);
+                    if (surfaces[x, y, z] >= surface || KeepsApproachLoose(point, surface))
+                        continue;
+                    surfaces[x, y, z] = surface;
+                    var sample = new Vector3Int(x, y, z);
+                    Vector3Int first = Vector3Int.Max(Vector3Int.zero, (sample - Vector3Int.one) / ChunkSize);
+                    Vector3Int last = Vector3Int.Min(lastChunk, (sample + Vector3Int.one) / ChunkSize);
+                    for (int cz = first.z; cz <= last.z; cz++)
+                    for (int cy = first.y; cy <= last.y; cy++)
+                    for (int cx = first.x; cx <= last.x; cx++)
+                        dirty.Add(new Vector3Int(cx, cy, cz));
+                }
+            }
+
+            bool KeepsApproachLoose(Vector3 point, SnowSurface surface)
+            {
+                float radius = surface == SnowSurface.Ice ? 2.15f : 1.80f;
+                foreach (LooseApproach approach in approaches)
+                    if (approach.KeepsLoose(point, radius))
+                        return true;
+                return false;
+            }
+
+            bool NearProtectedSite(Vector3 point)
+            {
+                foreach (Vector3 site in protectedSites)
+                    if ((point - site).sqrMagnitude < 1.35f * 1.35f)
+                        return true;
+                return false;
+            }
+        }
+
+        internal SnowSurface SurfaceAt(Vector3 point)
+        {
+            Vector3Int index = Vector3Int.RoundToInt((point - origin) / Step);
+            return index.x >= 0 && index.x <= cells.x && index.y >= 0 && index.y <= cells.y && index.z >= 0 && index.z <= cells.z
+                ? surfaces[index.x, index.y, index.z] : SnowSurface.Loose;
         }
 
         // Follow existing air from the tree, including tunnels dug during this round.
@@ -219,7 +413,11 @@ namespace Snowball
                 Vector3Int cell = open.Dequeue();
                 Vector3 point = Position(cell);
                 Vector3 floor = point - Vector3.up * Step;
-                float score = (floor - feet).sqrMagnitude;
+                Vector3 treeOffset = floor - tree;
+                float aboveFloor = Mathf.Max(0f, treeOffset.y + .56f);
+                float insideTreeChamber = 1f - Mathf.InverseLerp(3.2f, 6f, new Vector2(treeOffset.x, treeOffset.z).magnitude);
+                // High shelves near the tree can be connected air without a walkable descent to it.
+                float score = (floor - feet).sqrMagnitude + aboveFloor * aboveFloor * 34f * insideTreeChamber;
                 if (score < distance && At(cell) >= .31f && Sample(point + Vector3.up * .8f) >= .31f &&
                     Sample(floor) < .24f && !Blocked(point, .29f) && !Blocked(point + Vector3.up * .8f, .29f))
                 {
@@ -262,6 +460,16 @@ namespace Snowball
 
         internal bool InsideGlobe(Vector3 point, float margin) =>
             snowSpheres.Count != 1 || snowSpheres[0].Sample(point) <= -margin;
+
+        internal bool HasFixedObstacle(Vector3 point, float radius)
+        {
+            int count = Physics.OverlapSphereNonAlloc(point, radius, nearby, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (!OwnsCollider(nearby[i]) && nearby[i] is not CharacterController && nearby[i].attachedRigidbody == null)
+                    return true;
+            return false;
+        }
 
         internal bool WasDug(Vector3 point)
         {
@@ -348,6 +556,26 @@ namespace Snowball
             return FindDiggableObstruction(ray.origin, ray.direction, reach, clearance, out hit);
         }
 
+        internal bool FindShovelImpact(Ray ray, float reach, float clearance, Transform owner, out Vector3 hit, out SnowSurface surface)
+        {
+            if (FindPlayerDig(ray, reach, clearance, owner, out hit))
+            {
+                Vector3 inside = hit + ray.direction * (clearance + .08f);
+                if (FindObstruction(ray.origin, ray.direction, Mathf.Min(reach, Vector3.Distance(ray.origin, hit) + clearance * 2f),
+                    0f, out Vector3 face))
+                    inside = face + ray.direction * .14f;
+                surface = SurfaceAt(inside);
+                return true;
+            }
+
+            surface = SnowSurface.Ice;
+            if (!RaycastSolid(ray.origin, ray.direction, reach, owner, out RaycastHit obstacle) ||
+                !Array.Exists(ice, candidate => candidate == obstacle.collider))
+                return false;
+            hit = obstacle.point;
+            return true;
+        }
+
         internal bool RaycastSolid(Vector3 origin, Vector3 direction, float reach, Transform owner, out RaycastHit nearest)
         {
             nearest = default;
@@ -366,7 +594,20 @@ namespace Snowball
             return found;
         }
 
-        public bool HitsIce(Vector3 start, Vector3 direction, float reach) => IceDistance(start, direction, reach) < reach;
+        public bool HitsIce(Vector3 start, Vector3 direction, float reach) =>
+            IceDistance(start, direction, reach) < reach || HardSnowAlong(start, start + direction * reach, SnowSurface.Ice);
+
+        internal bool HardSnowAlong(Vector3 start, Vector3 end, SnowSurface minimum)
+        {
+            int steps = Mathf.CeilToInt(Vector3.Distance(start, end) / (Step * .5f));
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector3 point = Vector3.Lerp(start, end, (float)i / steps);
+                if (SurfaceAt(point) >= minimum && Sample(point) < .02f)
+                    return true;
+            }
+            return false;
+        }
 
         internal bool OwnsCollider(Collider collider) => collider.transform.parent == root.transform;
 
@@ -382,7 +623,7 @@ namespace Snowball
                 if (nextDistance < radius * radius && nextDistance < (surface.ClosestPoint(position) - position).sqrMagnitude)
                     return true;
             }
-            return false;
+            return HardSnowAlong(position, next, SnowSurface.Ice);
         }
 
         private float IceDistance(Vector3 start, Vector3 direction, float reach)
@@ -398,7 +639,10 @@ namespace Snowball
         }
 
         public void Carve(Vector3 start, Vector3 end, float radius) =>
-            ApplyCarve(start, end, radius, null, null);
+            ApplyCarve(start, end, radius, null, null, CutPower.Full);
+
+        internal void CarveNutcracker(Vector3 start, Vector3 end, float radius) =>
+            ApplyCarve(start, end, radius, null, null, CutPower.Nutcracker);
 
         internal void CarveTreePassage(Vector3 start, Vector3 end, Quaternion rotation)
         {
@@ -421,6 +665,20 @@ namespace Snowball
             RebuildCut(Vector3Int.Min(first, capFirst), Vector3Int.Max(last, capLast));
         }
 
+        internal void CarveSnowmanDen(Transform site)
+        {
+            Vector3 center = site.position;
+            Vector3 forward = site.forward;
+            // Keep a shallow floor under the rolling ball and two ways out of the den.
+            Vector3 low = center + Vector3.up * .40f;
+            Vector3 high = center + Vector3.up * .92f;
+            CutSnow(low - forward * 1.05f, low + forward * 1.75f, .93f, null, null,
+                out Vector3Int first, out Vector3Int last);
+            CutSnow(high - site.right * 1.44f, high + site.right * 1.44f, .91f, null, null,
+                out Vector3Int sideFirst, out Vector3Int sideLast);
+            RebuildCut(Vector3Int.Min(first, sideFirst), Vector3Int.Max(last, sideLast));
+        }
+
         internal void CarveLocation(Collider[] cutouts)
         {
             Vector3Int first = cells;
@@ -430,33 +688,33 @@ namespace Snowball
                 if (cutout is BoxCollider box)
                 {
                     var shape = new Block(box);
-                    Cut(shape.Bounds, shape.Sample);
+                    CutLocationShape(shape.Bounds, shape.Sample, ref first, ref last);
                 }
                 else if (cutout is SphereCollider sphere)
                 {
                     var shape = new Sphere(sphere);
-                    Cut(shape.Bounds, shape.Sample);
+                    CutLocationShape(shape.Bounds, shape.Sample, ref first, ref last);
                 }
             }
             RebuildCut(first, last);
+        }
 
-            void Cut(Bounds bounds, Func<Vector3, float> sample)
+        private void CutLocationShape(Bounds bounds, Func<Vector3, float> sample, ref Vector3Int first, ref Vector3Int last)
+        {
+            bounds = ExpandedBand(bounds);
+            Vector3Int min = Vector3Int.Max(Vector3Int.zero, Vector3Int.FloorToInt((bounds.min - origin) / Step));
+            Vector3Int max = Vector3Int.Min(cells, Vector3Int.CeilToInt((bounds.max - origin) / Step));
+            for (int z = min.z; z <= max.z; z++)
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
             {
-                bounds = ExpandedBand(bounds);
-                Vector3Int min = Vector3Int.Max(Vector3Int.zero, Vector3Int.FloorToInt((bounds.min - origin) / Step));
-                Vector3Int max = Vector3Int.Min(cells, Vector3Int.CeilToInt((bounds.max - origin) / Step));
-                for (int z = min.z; z <= max.z; z++)
-                for (int y = min.y; y <= max.y; y++)
-                for (int x = min.x; x <= max.x; x++)
-                {
-                    Vector3Int cell = new(x, y, z);
-                    float clearance = -sample(Position(cell));
-                    if (clearance <= field[x, y, z])
-                        continue;
-                    field[x, y, z] = clearance;
-                    first = Vector3Int.Min(first, cell);
-                    last = Vector3Int.Max(last, cell);
-                }
+                Vector3Int cell = new(x, y, z);
+                float clearance = -sample(Position(cell));
+                if (clearance <= field[x, y, z])
+                    continue;
+                field[x, y, z] = clearance;
+                first = Vector3Int.Min(first, cell);
+                last = Vector3Int.Max(last, cell);
             }
         }
 
@@ -475,19 +733,19 @@ namespace Snowball
 
                 void Cut(Vector3 offset, float radius)
                 {
-                    CutSnow(from + offset, to + offset, radius, null, null, out Vector3Int low, out Vector3Int high);
+                    CutSnow(from + offset, to + offset, radius, null, null, out Vector3Int low, out Vector3Int high, CutPower.Nutcracker);
                     first = Vector3Int.Min(first, low);
                     last = Vector3Int.Max(last, high);
                 }
             }
         }
 
-        internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner) =>
-            ApplyCarve(start, end, radius, view, owner);
+        internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner, bool bySnowman = false) =>
+            ApplyCarve(start, end, radius, view, owner, bySnowman ? CutPower.Snowman : CutPower.Player);
 
-        private void ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner)
+        private void ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner, CutPower power)
         {
-            CutSnow(start, end, radius, view, owner, out Vector3Int firstChange, out Vector3Int lastChange);
+            CutSnow(start, end, radius, view, owner, out Vector3Int firstChange, out Vector3Int lastChange, power);
             if (!RebuildCut(firstChange, lastChange))
                 return;
 
@@ -513,7 +771,7 @@ namespace Snowball
         }
 
         private void CutSnow(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner,
-            out Vector3Int firstChange, out Vector3Int lastChange)
+            out Vector3Int firstChange, out Vector3Int lastChange, CutPower power = CutPower.Full)
         {
             Vector3 padding = Vector3.one * radius;
             Vector3Int min = Vector3Int.Max(Vector3Int.zero,
@@ -534,14 +792,24 @@ namespace Snowball
                 Vector3 offset = point - start;
                 float along = Mathf.Clamp01(Vector3.Dot(offset, segment) * inverseLengthSquared);
                 float clearance = radius - (offset - segment * along).magnitude;
-                if (clearance < -Step || clearance <= field[x, y, z])
+                float current = field[x, y, z];
+                if (clearance < -Step || clearance <= current || surfaces[x, y, z] == SnowSurface.Ice)
                     continue;
+
+                if (surfaces[x, y, z] == SnowSurface.Packed)
+                {
+                    if (power == CutPower.Snowman)
+                        continue;
+                    if (power == CutPower.Player || power == CutPower.Nutcracker)
+                        clearance = Mathf.Min(clearance, current + (power == CutPower.Player ? .29f : .52f));
+                }
 
                 if (view.HasValue)
                 {
                     Vector3 ray = point - view.Value;
                     float distance = ray.magnitude;
-                    if (distance > .01f && RaycastSolid(view.Value, ray / distance, distance, owner, out _))
+                    if (distance > .01f && RaycastSolid(view.Value, ray / distance, distance, owner, out RaycastHit hit) &&
+                        !IsGiftSurfaceSample(hit, point, distance))
                         continue;
                 }
 
@@ -549,6 +817,17 @@ namespace Snowball
                 firstChange = Vector3Int.Min(firstChange, index);
                 lastChange = Vector3Int.Max(lastChange, index);
             }
+        }
+
+        private static bool IsGiftSurfaceSample(RaycastHit hit, Vector3 sample, float distance)
+        {
+            // A snow voxel may straddle the visible face of a buried box. Clear that voxel with
+            // the shovel, while solid geometry and snow beyond the box still stop the cut.
+            if (distance - hit.distance > Step * 1.35f)
+                return false;
+            GiftBox gift = hit.collider.GetComponentInParent<GiftBox>();
+            return gift != null && gift.CanOpen && gift.Shell == hit.collider &&
+                (gift.Shell.ClosestPoint(sample) - sample).sqrMagnitude < .0004f;
         }
 
         private void Rebuild(Vector3Int min, Vector3Int max)
@@ -563,6 +842,7 @@ namespace Snowball
         {
             vertices.Clear();
             normals.Clear();
+            surfaceColors.Clear();
             triangles.Clear();
             Array.Clear(cellVertices, 0, cellVertices.Length);
             Vector3Int first = new Vector3Int(chunkX, chunkY, chunkZ) * ChunkSize;
@@ -601,6 +881,7 @@ namespace Snowball
 
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
+            mesh.SetColors(surfaceColors);
             mesh.SetTriangles(triangles, 0);
             collider.sharedMesh = mesh;
         }
@@ -649,11 +930,17 @@ namespace Snowball
 
             Vector3 position = Vector3.zero;
             Vector3 normal = Vector3.zero;
+            int packed = 0, iceCrossings = 0;
             int crossings = 0;
             foreach (var (a, b) in CellEdges)
             {
                 if ((density[a] < IsoValue) == (density[b] < IsoValue))
                     continue;
+
+                Vector3Int solid = cell + Corners[density[a] < IsoValue ? a : b];
+                SnowSurface surface = surfaces[solid.x, solid.y, solid.z];
+                if (surface == SnowSurface.Packed) packed++;
+                if (surface == SnowSurface.Ice) iceCrossings++;
 
                 float t = (density[a] - IsoValue) / (density[a] - density[b]);
                 position += Vector3.LerpUnclamped(Corners[a], Corners[b], t);
@@ -665,6 +952,7 @@ namespace Snowball
             int index = vertices.Count;
             vertices.Add(Position(cell) + position * (Step / crossings));
             normals.Add(normal.normalized);
+            surfaceColors.Add(new Color32((byte)(packed * 255 / crossings), (byte)(iceCrossings * 255 / crossings), 0, 255));
             cellVertices[cacheIndex] = index + 1;
             return index;
         }

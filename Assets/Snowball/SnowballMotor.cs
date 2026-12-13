@@ -74,7 +74,7 @@ namespace Snowball
                 verticalSpeed = jump && !IsCrouching ? Mathf.Sqrt(-2f * gravity * jumpHeight) : -2f;
 
             verticalSpeed += gravity * delta;
-            float moveSpeed = IsCrouching ? speed * .5f : speed;
+            float moveSpeed = IsCrouching ? speed * .42f : speed;
             CollisionFlags contacts = controller.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * delta);
             if ((contacts & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
                 verticalSpeed = 0f;

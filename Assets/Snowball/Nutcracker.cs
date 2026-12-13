@@ -15,6 +15,8 @@ namespace Snowball
         private const float SearchTime = 8f;
         private const float DigHearingRange = 8f;
         private const float MuffledDigRange = 5.25f;
+        private const float QuietDigHearingRange = 4.5f;
+        private const float QuietMuffledDigRange = 2.5f;
         private const float DigRepeatWindow = 1.65f;
         private const float InvestigateTime = 10f;
         private const float ScanTime = 3.2f;
@@ -78,6 +80,9 @@ namespace Snowball
         private float routeBestDistance;
         private float timeWithoutProgress;
         private float nextPatrolCut;
+        private Vector3 patrolExit;
+        private float patrolExitBest;
+        private float patrolExitStall;
         private float stepTravel;
         private bool acted;
         private Vector3 retreatDirection;
@@ -134,6 +139,7 @@ namespace Snowball
             eyeProperties = new MaterialPropertyBlock();
         }
 
+        internal Vector3 HomePosition => home.position;
         internal void SetHome(Pose spawn) => home = spawn;
 
         internal void ResetEncounter()
@@ -148,6 +154,8 @@ namespace Snowball
             diggingOut = false;
             tunnelStall = nextCut = 0f;
             nextPatrolCut = 0f;
+            patrolExit = Vector3.zero;
+            patrolExitStall = 0f;
             stepTravel = 0f;
             sightGrace = 0f;
             digWindow = investigationTravel = investigationScan = 0f;
@@ -177,17 +185,22 @@ namespace Snowball
             Enter(State.Recover, "Idle");
         }
 
-        internal void HearDig(SnowVolume snow, Vector3 feet)
+        internal void HearDig(SnowVolume snow, Vector3 feet, bool quiet, SnowSurface surface)
         {
             if (state == State.Buried || diggingOut)
                 return;
 
-            Vector3 sound = feet + Vector3.up * .74f;
+            float hearingRange = quiet ? QuietDigHearingRange : DigHearingRange;
+            float muffledRange = quiet ? QuietMuffledDigRange : MuffledDigRange;
+            float impact = surface == SnowSurface.Loose ? 1f : surface == SnowSurface.Packed ? 1.24f : 1.36f;
+            hearingRange *= impact;
+            muffledRange *= impact;
+            Vector3 sound = feet + Vector3.up * (quiet ? .42f : .74f);
             Vector3 ear = transform.position + Vector3.up * ChestHeight;
             Vector3 offset = sound - ear;
             float distance = offset.magnitude;
-            if (distance > DigHearingRange || snow.HitsIce(ear, offset.normalized, distance) ||
-                (distance > MuffledDigRange && !HasClearView(snow, sound, DigHearingRange)))
+            if (distance > hearingRange || snow.HitsIce(ear, offset.normalized, distance) ||
+                (distance > muffledRange && !HasClearView(snow, sound, hearingRange)))
                 return;
 
             bool repeated = digWindow > 0f && (previousDig - feet).sqrMagnitude <= 2.4f * 2.4f;
@@ -321,10 +334,14 @@ namespace Snowball
                             Vector3 direction = patrol.Tick(snow, motion, transform.position, run.TreeTarget, step);
                             if (patrol.LeavingTree)
                                 movement = LeaveTree(snow, run.TreeTarget, step);
-                            else if (direction.sqrMagnitude > .01f)
-                                movement = Walk(direction, 1.48f, step);
-                            else if (patrol.NeedsTreeApproach)
-                                movement = ApproachTree(snow, run.TreeTarget, step);
+                            else
+                            {
+                                patrolExit = Vector3.zero;
+                                if (direction.sqrMagnitude > .01f)
+                                    movement = Walk(direction, 1.48f, step);
+                                else if (patrol.NeedsTreeApproach)
+                                    movement = ApproachTree(snow, run.TreeTarget, step);
+                            }
                         }
                     }
                     break;
@@ -472,6 +489,7 @@ namespace Snowball
             Vector3 heading = Vector3.ProjectOnPlane(tree - transform.position, Vector3.up).normalized;
             Vector3 target = tree - Vector3.up * .86f - heading * 1.15f;
             if (motion.TryFollowDrop(snow, target, out Vector3 approach) ||
+                motion.TryOpenSnowDescent(snow, tree - Vector3.up * .86f + heading * .65f, out approach) ||
                 motion.TryReachRaisedFloor(snow, target, out approach))
                 return motion.IsTraversing ? Vector3.zero : ChooseStep(snow, approach, 1.48f, delta);
             return ChooseStep(snow, heading, 1.48f, delta);
@@ -479,12 +497,22 @@ namespace Snowball
 
         private Vector3 LeaveTree(SnowVolume snow, Vector3 tree, float delta)
         {
-            // The west bank and east shelf have entrances on opposite sides of the tree chamber.
-            Vector3 target = tree + (home.position.x < tree.x - 4f
-                ? new Vector3(7.2f, -.35f, 1.12f)
-                : new Vector3(-7.2f, -.18f, -2.05f));
             Vector3 feet = transform.position;
-            Vector3 offset = target - feet;
+            float distance = Vector3.Distance(feet, patrolExit);
+            if (distance < patrolExitBest - .16f)
+            {
+                patrolExitBest = distance;
+                patrolExitStall = 0f;
+            }
+            patrolExitStall += delta;
+            if (patrolExit == Vector3.zero || patrolExitStall > 3.8f)
+            {
+                patrolExit = PickTreeExit(snow, tree, feet, patrolExit);
+                patrolExitBest = Vector3.Distance(feet, patrolExit);
+                patrolExitStall = 0f;
+            }
+
+            Vector3 offset = patrolExit - feet;
             Vector3 heading = Vector3.ProjectOnPlane(offset, Vector3.up).normalized;
             nextPatrolCut -= delta;
             if (nextPatrolCut <= 0f && !motion.WalkBlockedBySolid(snow, heading, 1.1f, out _) &&
@@ -492,13 +520,53 @@ namespace Snowball
             {
                 nextPatrolCut = .23f;
                 float rise = Mathf.Clamp(offset.y / Mathf.Max(1f, Vector3.ProjectOnPlane(offset, Vector3.up).magnitude), -.45f, .45f);
-                Vector3 cut = feet + heading * .65f + Vector3.up * (.56f + rise * .65f);
-                snow.Carve(cut, cut + Vector3.up * .78f, .62f);
+                Vector3 cut = feet + heading * .65f + Vector3.up * (.64f + Mathf.Max(0f, rise) * .65f);
+                snow.CarveNutcracker(cut, cut + Vector3.up * .78f, .62f);
             }
-            if (motion.TryReachRaisedFloor(snow, target, out Vector3 approach) ||
-                motion.TryFollowDrop(snow, target, out approach))
+            if (motion.TryReachRaisedFloor(snow, patrolExit, out Vector3 approach) ||
+                motion.TryFollowDrop(snow, patrolExit, out approach))
                 return motion.IsTraversing ? Vector3.zero : ChooseStep(snow, approach, 1.48f, delta);
             return ChooseStep(snow, heading, 1.48f, delta);
+        }
+
+        private Vector3 PickTreeExit(SnowVolume snow, Vector3 tree, Vector3 feet, Vector3 rejected)
+        {
+            Vector3 hub = new(tree.x, feet.y, tree.z);
+            Vector3 away = Vector3.ProjectOnPlane(tree - home.position, Vector3.up).normalized;
+            if (away == Vector3.zero)
+                away = transform.forward;
+            Vector3 target = hub + away * 7.4f;
+            float best = float.NegativeInfinity;
+            for (int i = -4; i <= 4; i++)
+            {
+                Vector3 heading = Quaternion.Euler(0f, 24f * i, 0f) * away;
+                Vector3 end = hub + heading * 7.4f;
+                Vector3 offset = Vector3.ProjectOnPlane(end - feet, Vector3.up);
+                float distance = offset.magnitude;
+                Vector3 path = offset.normalized;
+                float score = -.12f * Mathf.Abs(i);
+                if (rejected != Vector3.zero)
+                    score -= .75f * Mathf.Max(0f, 6f - Vector3.Distance(end, rejected));
+                for (float step = .65f; step <= distance; step += .55f)
+                {
+                    Vector3 point = feet + path * step;
+                    Vector3 chest = point + Vector3.up * ChestHeight;
+                    float density = snow.Sample(chest);
+                    if (snow.HasFixedObstacle(chest, .32f) || (density <= 0f && snow.SurfaceAt(chest) == SnowSurface.Ice))
+                    {
+                        score -= 14f + (distance - step);
+                        break;
+                    }
+                    score += density > .28f ? 1f : snow.SurfaceAt(chest) == SnowSurface.Packed ? -.54f : .07f;
+                    if (snow.Sample(point - Vector3.up * .48f) > .12f && !motion.HasFooting(snow, point))
+                        score -= .45f;
+                }
+                if (score <= best)
+                    continue;
+                best = score;
+                target = end;
+            }
+            return target;
         }
 
         private Vector3 DigTowardExit(SnowVolume snow, Vector3 tree, float delta)
@@ -529,6 +597,7 @@ namespace Snowball
                 {
                     tunnelExit = snow.FindConnectedExit(tree, feet);
                     tunnelBest = float.PositiveInfinity;
+                    tunnelStall = 0f;
                     bypassSide = -bypassSide;
                     return Vector3.zero;
                 }
@@ -542,9 +611,7 @@ namespace Snowball
                     float angle = ((i + 1) / 2) * 30f * (i % 2 == 0 ? -1 : 1) * bypassSide;
                     Vector3 candidate = Quaternion.Euler(0, angle, 0) * forward;
                     if (motion.WalkBlockedBySolid(snow, candidate, .94f, out _) ||
-                        (flat.magnitude > 1.6f &&
-                        (snow.Sample(feet + candidate * .85f - Vector3.up * .48f) > .05f ||
-                         snow.Sample(feet + candidate * 1.45f - Vector3.up * .48f) > .05f)))
+                        (flat.magnitude > 1.6f && !HasTunnelFloor(candidate, .85f) && !HasTunnelFloor(candidate, 1.45f)))
                         continue;
                     tunnelHeading = candidate;
                     if (angle != 0f)
@@ -553,8 +620,16 @@ namespace Snowball
                 }
                 if (tunnelHeading != Vector3.zero)
                 {
-                    Vector3 cut = feet + tunnelHeading * .68f + Vector3.up * (.56f + rise * .68f);
-                    snow.Carve(cut, cut + Vector3.up * .74f, .60f);
+                    Vector3 cut = feet + tunnelHeading * .68f + Vector3.up * (.64f + Mathf.Max(0f, rise) * .68f);
+                    snow.CarveNutcracker(cut, cut + Vector3.up * .74f, .60f);
+                }
+                else if (motion.TryFollowDrop(snow, tunnelExit, out Vector3 descent))
+                    return motion.IsTraversing ? Vector3.zero : Walk(descent, 1.32f, delta);
+
+                bool HasTunnelFloor(Vector3 direction, float distance)
+                {
+                    Vector3 predicted = feet + direction * distance + Vector3.up * (rise * distance);
+                    return snow.Sample(predicted - Vector3.up * .47f) <= .05f || motion.HasFooting(snow, predicted);
                 }
             }
             return Walk(tunnelHeading, 1.32f, delta);

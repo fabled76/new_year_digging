@@ -414,7 +414,7 @@ namespace Snowball
             // Keep the bottom of the cut above the footing or the ledge being gripped.
             float lower = Mathf.Max(feet.y, protectedFloor) + BreakRadius + .025f;
             float upper = Mathf.Max(lower, feet.y + body.height - .24f);
-            snow.Carve(new Vector3(feet.x, lower, feet.z),
+            snow.CarveNutcracker(new Vector3(feet.x, lower, feet.z),
                 new Vector3(feet.x, upper, feet.z), BreakRadius);
             snowBreakCooldown = BreakCooldown;
         }
@@ -629,7 +629,7 @@ namespace Snowball
                     }
                 }
             }
-            return true;
+            return !float.IsPositiveInfinity(best);
         }
 
         private static Vector3 SearchDirection(Vector3 outward, int index)

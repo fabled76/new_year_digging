@@ -11,8 +11,10 @@ namespace Snowball
         private const float Clearance = .26f;
         private const float Reach = 2.45f;
         private const float DigRadius = .92f;
-        private const float CrouchDigRadius = .67f;
+        private const float CrouchDigRadius = .60f;
         private const float DigInterval = .36f;
+        private const float CrouchDigInterval = .62f;
+        private const float EndNightHoldSeconds = .85f;
 
         [SerializeField] private Transform shovelGrip;
         [SerializeField] private GameObject shovelView;
@@ -42,6 +44,11 @@ namespace Snowball
         private Garland garland;
         private AudioSource audioSource;
         private AudioClip crunch;
+        private AudioClip packedImpact;
+        private AudioClip iceImpact;
+        private ParticleSystem shovelDebris;
+        private Mesh debrisMesh;
+        private GameObject quietDigEmitter;
         private Vector3 shovelRestPosition;
         private Quaternion shovelRestRotation;
         private Vector3 startPosition;
@@ -52,6 +59,9 @@ namespace Snowball
         private float pitch, yaw, nextDig;
         private bool canDig;
         private bool striking;
+        private float swingDuration = DigInterval;
+        private float crouchGrip;
+        private float endNightHeld = -1f;
         private float footstepDistance;
         private bool lastStepOnSnow = true;
 
@@ -72,6 +82,8 @@ namespace Snowball
 
             audioSource = GetComponent<AudioSource>();
             crunch = MakeCrunch();
+            packedImpact = MakeCrunch(SnowSurface.Packed);
+            iceImpact = MakeCrunch(SnowSurface.Ice);
             if (shovelGrip != null)
                 shovelGrip.GetLocalPositionAndRotation(out shovelRestPosition, out shovelRestRotation);
             transform.GetPositionAndRotation(out startPosition, out startRotation);
@@ -98,12 +110,14 @@ namespace Snowball
 
             if (run.Finale.Active)
             {
+                endNightHeld = -1f;
                 run.Tick(Time.deltaTime);
                 return;
             }
 
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
+                endNightHeld = -1f;
                 SetCursor(false);
                 return;
             }
@@ -125,6 +139,7 @@ namespace Snowball
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
+                endNightHeld = -1f;
                 if (mouse.leftButton.wasPressedThisFrame)
                     SetCursor(true);
                 motor.Step(Vector3.zero, false, Mathf.Min(Time.deltaTime, .05f));
@@ -155,10 +170,11 @@ namespace Snowball
             transform.localPosition = Vector3.MoveTowards(transform.localPosition, eye, 6f * Time.deltaTime);
 
             Vector3 hit = default;
+            SnowSurface surface = SnowSurface.Loose;
             Ray shovelRay = new(transform.position, transform.forward);
             bool canStrike = run.ShovelEquipped && run.CanStrikeSnowman(shovelRay);
             canDig = canStrike || (run.ShovelEquipped &&
-                snow.FindPlayerDig(shovelRay, Reach, Clearance, motor.transform, out hit));
+                snow.FindShovelImpact(shovelRay, Reach, Clearance, motor.transform, out hit, out surface));
             bool swing = canStrike ? mouse.leftButton.wasPressedThisFrame : mouse.leftButton.isPressed;
             if (canDig && swing && Time.time >= nextDig)
             {
@@ -168,7 +184,7 @@ namespace Snowball
                     SwingShovel(true);
                 }
                 else
-                    Dig(hit);
+                    Dig(hit, surface);
             }
 
             float forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
@@ -185,8 +201,7 @@ namespace Snowball
             }
 
             garland?.UpdateAim(new Ray(transform.position, transform.forward));
-            if (keyboard.eKey.wasPressedThisFrame && garland?.TryInteract() != true)
-                run.Interact();
+            UpdateInteraction(keyboard.eKey.wasPressedThisFrame, keyboard.eKey.isPressed, Time.unscaledDeltaTime);
             if (keyboard.fKey.wasPressedThisFrame)
                 garland?.Place();
             if (keyboard.bKey.wasPressedThisFrame)
@@ -195,26 +210,136 @@ namespace Snowball
             run.Tick(Time.deltaTime);
         }
 
-        private void Dig(Vector3 hit)
+        private void UpdateInteraction(bool pressed, bool held, float delta)
         {
-            Vector3 direction = transform.forward;
-            float back = Mathf.Min(.46f, Vector3.Distance(transform.position, hit));
-            Vector3 shoulderOffset = Vector3.down * (motor.IsCrouching ? .24f : .56f);
-            float radius = motor.IsCrouching ? CrouchDigRadius : DigRadius;
-            snow.CarveFromView(hit - direction * back + shoulderOffset,
-                hit + direction * .30f + shoulderOffset, radius, transform.position, motor.transform);
-            run.ReportPlayerDig(motor.transform.position);
-            SwingShovel(false);
+            if (pressed)
+            {
+                if (!run.CanEndNight)
+                {
+                    if (garland?.TryInteract() != true)
+                        run.Interact();
+                    return;
+                }
+                endNightHeld = 0f;
+            }
+
+            if (endNightHeld < 0f)
+                return;
+            if (!run.CanEndNight)
+            {
+                endNightHeld = -1f;
+                return;
+            }
+            if (!held)
+            {
+                endNightHeld = -1f;
+                if (run.IsCarrying)
+                    run.Interact();
+                return;
+            }
+
+            if (!pressed)
+                endNightHeld += delta;
+            if (endNightHeld >= EndNightHoldSeconds)
+            {
+                endNightHeld = -1f;
+                run.TryEndNight();
+            }
         }
 
-        private void SwingShovel(bool hitSnowman)
+        private void Dig(Vector3 hit, SnowSurface surface)
+        {
+            bool quiet = motor.IsCrouching;
+            Vector3 direction = transform.forward;
+            float back = Mathf.Min(.46f, Vector3.Distance(transform.position, hit));
+            Vector3 shoulderOffset = Vector3.down * (quiet ? .27f : .56f);
+            float radius = quiet ? CrouchDigRadius : DigRadius;
+            if (surface != SnowSurface.Ice)
+                snow.CarveFromView(hit - direction * back + shoulderOffset,
+                    hit + direction * (quiet ? .22f : .30f) + shoulderOffset, radius, transform.position, motor.transform);
+            EmitShovelDebris(hit, direction, surface, quiet);
+            run.ReportPlayerDig(motor.transform.position, quiet, surface);
+            SwingShovel(false, quiet, surface);
+        }
+
+        private void SwingShovel(bool hitSnowman, bool quiet = false, SnowSurface surface = SnowSurface.Loose)
         {
             striking = hitSnowman;
-            nextDig = Time.time + DigInterval;
-            if (GameAudio.Play(hitSnowman ? SoundCue.SnowmanHit : SoundCue.Dig, gameObject) != 0)
+            swingDuration = (quiet ? CrouchDigInterval : DigInterval) + (surface == SnowSurface.Packed ? .13f : 0f);
+            nextDig = Time.time + swingDuration;
+            if (surface != SnowSurface.Loose)
+            {
+                audioSource.pitch = Random.Range(.94f, 1.06f);
+                audioSource.PlayOneShot(surface == SnowSurface.Ice ? iceImpact : packedImpact, quiet ? .19f : .44f);
+                return;
+            }
+            if (quiet && quietDigEmitter == null && GameAudio.Ready)
+            {
+                quietDigEmitter = new GameObject("Quiet Dig Emitter");
+                quietDigEmitter.transform.SetParent(transform, false);
+            }
+            uint sound = quiet ? GameAudio.PlayQuietDig(quietDigEmitter) :
+                GameAudio.Play(hitSnowman ? SoundCue.SnowmanHit : SoundCue.Dig, gameObject);
+            if (sound != 0)
                 return;
             audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
-            audioSource.PlayOneShot(crunch, 0.25f);
+            audioSource.PlayOneShot(crunch, quiet ? .10f : .25f);
+        }
+
+        private void EmitShovelDebris(Vector3 hit, Vector3 direction, SnowSurface surface, bool quiet)
+        {
+            if (shovelDebris == null)
+            {
+                var effect = new GameObject("Shovel debris");
+                effect.transform.SetParent(transform, false);
+                shovelDebris = effect.AddComponent<ParticleSystem>();
+                shovelDebris.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var setup = shovelDebris.main;
+                setup.loop = false;
+                setup.playOnAwake = false;
+                setup.simulationSpace = ParticleSystemSimulationSpace.World;
+                setup.gravityModifier = .9f;
+                setup.maxParticles = 96;
+                var emission = shovelDebris.emission;
+                emission.enabled = false;
+                var shape = shovelDebris.shape;
+                shape.enabled = false;
+
+                debrisMesh = new Mesh { name = "Snow chip" };
+                debrisMesh.vertices = new[] { new Vector3(-.6f, -.3f, -.3f), new Vector3(.65f, -.3f, -.2f),
+                    new Vector3(.05f, -.36f, .62f), new Vector3(-.13f, .66f, .03f) };
+                debrisMesh.triangles = new[] { 0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0 };
+                debrisMesh.RecalculateNormals();
+                var renderer = effect.GetComponent<ParticleSystemRenderer>();
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = debrisMesh;
+                renderer.sharedMaterial = snowMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            if (!shovelDebris.isPlaying)
+                shovelDebris.Play();
+            Color32 tint = surface switch
+            {
+                SnowSurface.Packed => new Color32(255, 0, 0, 255),
+                SnowSurface.Ice => new Color32(0, 255, 0, 255),
+                _ => new Color32(0, 0, 0, 255)
+            };
+            int count = surface == SnowSurface.Ice ? 7 : quiet ? 10 : 18;
+            for (int i = 0; i < count; i++)
+            {
+                var chip = new ParticleSystem.EmitParams
+                {
+                    position = hit - direction * .16f + Random.insideUnitSphere * .095f,
+                    velocity = -direction * Random.Range(.55f, 1.55f) + Vector3.up * Random.Range(.4f, 1.8f) + Random.insideUnitSphere * .6f,
+                    startSize = surface == SnowSurface.Packed ? Random.Range(.065f, .16f) : Random.Range(.028f, .093f),
+                    startLifetime = Random.Range(.28f, .60f),
+                    rotation3D = Random.rotation.eulerAngles,
+                    angularVelocity3D = Random.insideUnitSphere * 180f,
+                    startColor = tint
+                };
+                shovelDebris.Emit(chip, 1);
+            }
         }
 
         private void UpdateFootsteps(Vector3 previousFeet)
@@ -248,16 +373,19 @@ namespace Snowball
                 garland?.HidePreview();
             if (hud != null && run != null)
                 hud.Refresh(run, transform, captured, canDig, Time.time < nextDig,
-                    garland?.InteractionHint, garland?.PlacementHint);
+                    garland?.InteractionHint, garland?.PlacementHint, endNightHeld / EndNightHoldSeconds);
 
             if (shovelGrip == null)
                 return;
 
-            float phase = Mathf.Clamp01(1f - (nextDig - Time.time) / DigInterval);
+            crouchGrip = Mathf.MoveTowards(crouchGrip, motor.IsCrouching ? 1f : 0f, 7f * Time.deltaTime);
+            float phase = Mathf.Clamp01(1f - (nextDig - Time.time) / swingDuration);
             float stroke = 4f * phase * (1f - phase);
-            Vector3 swing = striking ? new(-.028f, -.024f, .056f) : new(-.008f, .004f, .018f);
-            Vector3 position = shovelRestPosition + swing * stroke;
-            Quaternion rotation = shovelRestRotation * Quaternion.Euler((striking ? 23f : 9f) * stroke, -5f * stroke, 0f);
+            Vector3 swing = striking ? new(-.028f, -.024f, .056f) :
+                Vector3.Lerp(new(-.008f, .004f, .018f), new(-.014f, -.013f, .026f), crouchGrip);
+            Vector3 position = shovelRestPosition + new Vector3(-.052f, -.057f, .027f) * crouchGrip + swing * stroke;
+            Quaternion grip = Quaternion.Euler(new Vector3(14f, -13f, 19f) * crouchGrip);
+            Quaternion rotation = shovelRestRotation * grip * Quaternion.Euler((striking ? 23f : 9f) * stroke, -5f * stroke, 0f);
             shovelGrip.SetLocalPositionAndRotation(position, rotation);
         }
 
@@ -270,6 +398,9 @@ namespace Snowball
             pitch = Mathf.DeltaAngle(0f, startRotation.eulerAngles.x);
             yaw = startRotation.eulerAngles.y;
             nextDig = 0f;
+            crouchGrip = 0f;
+            endNightHeld = -1f;
+            shovelDebris?.Clear();
             footstepDistance = 0f;
             canDig = false;
         }
@@ -307,7 +438,7 @@ namespace Snowball
             Cursor.visible = !captured;
         }
 
-        private static AudioClip MakeCrunch()
+        private static AudioClip MakeCrunch(SnowSurface surface = SnowSurface.Loose)
         {
             const int sampleRate = 22050;
             var noise = new System.Random(892);
@@ -321,9 +452,15 @@ namespace Snowball
                 float envelope = Mathf.Min(t * 45f, 1f) * Mathf.Pow(1f - t, 2.2f);
                 float texture = 0.66f + 0.34f * Mathf.Cos(t * 61f);
                 samples[i] = (low * 0.72f + grain * 0.12f) * envelope * texture;
+                float seconds = (float)i / sampleRate;
+                if (surface == SnowSurface.Packed)
+                    samples[i] = samples[i] * 1.5f + .44f * Mathf.Sin(seconds * 920f) * Mathf.Exp(-seconds * 88f) * Mathf.Min(i * .05f, 1f);
+                else if (surface == SnowSurface.Ice)
+                    samples[i] = .42f * (Mathf.Sin(seconds * 11800f) + .43f * Mathf.Sin(seconds * 17100f))
+                        * Mathf.Exp(-seconds * 35f) * Mathf.Min(i * .055f, 1f) + samples[i] * .34f;
             }
 
-            AudioClip clip = AudioClip.Create("Snow crunch", samples.Length, 1, sampleRate, false);
+            AudioClip clip = AudioClip.Create($"Shovel impact ({surface})", samples.Length, 1, sampleRate, false);
             clip.SetData(samples, 0);
             return clip;
         }
@@ -337,6 +474,9 @@ namespace Snowball
             garland?.Dispose();
             snow.Dispose();
             Destroy(crunch);
+            Destroy(packedImpact);
+            Destroy(iceImpact);
+            Destroy(debrisMesh);
             SetCursor(false);
         }
     }

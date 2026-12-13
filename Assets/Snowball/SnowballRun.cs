@@ -73,7 +73,7 @@ namespace Snowball
                 {
                     "RED STAR" or "FIGURINE" or "MIDNIGHT KEEPSAKE" => 4,
                     "AIRSHIP" or "CLOCKWORK GEAR" or "CLOCK" or "BELL" => 3,
-                    "SHORT ICICLE" or "MEDIUM ICICLE" or "LONG ICICLE" => 2,
+                    "SHORT ICICLE" or "MEDIUM ICICLE" or "LONG ICICLE" or "COAL" => 2,
                     _ => 1
                 };
                 body = item.GetComponent<Rigidbody>();
@@ -179,7 +179,19 @@ namespace Snowball
                 }
             }
 
-            public void Reveal() => Drop(Gift.ReleasePosition, Item.rotation);
+            public void Reveal(SnowVolume snow)
+            {
+                Vector3 release = Gift.FindReleasePosition(snow, .19f);
+                if (snow.Sample(release) >= .19f && !snow.HasFixedObstacle(release, .19f))
+                {
+                    Drop(release, Item.rotation);
+                    return;
+                }
+
+                Item.position = release;
+                pinned = true;
+                Item.gameObject.SetActive(true);
+            }
 
             private void Place(Transform parent, Vector3 position, Quaternion rotation)
             {
@@ -234,6 +246,7 @@ namespace Snowball
         private int CarriedPoints => (slots[1]?.Points ?? 0) + (slots[2]?.Points ?? 0);
         private bool ToySlotsFull => FreeSlot() < 0;
         private bool QuotaMet => OrnamentPoints >= Quota;
+        internal bool CanEndNight => !IsOver && !Finale.Active && QuotaMet && CanReachTree();
         private bool GuideToShovel => !HasShovel && !QuotaMet;
         private bool GuideToTree => ToySlotsFull || OrnamentPoints + CarriedPoints >= Quota;
         public int ActiveSlot { get; private set; }
@@ -301,6 +314,22 @@ namespace Snowball
                 item.Room?.ResetRoom();
                 item.Reset(nutcracker != null && item.Item == nutcracker.Lure);
             }
+            if (layout != null)
+            {
+                var protectedSites = new List<Vector3>(ornaments.Length + gifts.Length * 2 + 2) { controller.bounds.center };
+                foreach (Ornament item in ornaments)
+                    protectedSites.Add(item.Item.position);
+                foreach (GiftBox gift in gifts)
+                {
+                    protectedSites.Add(gift.Center);
+                    protectedSites.Add(gift.ReleasePosition);
+                }
+                if (nutcracker != null)
+                    protectedSites.Add(nutcracker.HomePosition);
+                if (snowmanSite != null)
+                    protectedSites.Add(snowmanSite.position);
+                layout.PlaceSurfaces(snow, controller.bounds.center, protectedSites, Night);
+            }
             SetStage(0);
             snowman.Reset(snowmanSite);
             nutcracker?.ResetEncounter();
@@ -311,15 +340,17 @@ namespace Snowball
             if (layout == null)
                 return null;
 
-            layout.PlaceLocations(snow);
+            Vector3 start = controller.bounds.center;
+            layout.PlaceLocations(snow, start);
             MineCaves mines = layout.Mines;
             if (mines != null)
-                mines.Place(snow);
+                mines.Place(snow, layout.CanUseMineSite);
+            layout.PlaceGifts(snow);
             Physics.SyncTransforms();
             foreach (Ornament item in ornaments)
                 item.SetRoundSpawn(null);
 
-            Transform nutcrackerSite = nutcracker != null ? layout.NextNutcracker() : null;
+            Transform nutcrackerSite = nutcracker != null ? layout.NextNutcracker(snow) : null;
             if (nutcrackerSite != null)
             {
                 nutcracker.SetHome(new Pose(nutcrackerSite.position, nutcrackerSite.rotation));
@@ -330,7 +361,10 @@ namespace Snowball
 
             Transform snowmanSite = layout.NextSnowman();
             if (snowmanSite != null)
+            {
+                snow.CarveSnowmanDen(snowmanSite);
                 Relocate(layout.SnowmanOrnament, snowmanSite.TransformPoint(new Vector3(.74f, .15f, .40f)), snowmanSite.rotation);
+            }
 
             if (mines != null && mines.CartSocket != null)
                 Relocate(mines.CartToy, mines.CartSocket.position, mines.CartSocket.rotation);
@@ -341,26 +375,38 @@ namespace Snowball
             {
                 if (!item.CanRelocate || item.HasRoundSpawn)
                     continue;
+                if (layout.FixedOrnamentPose(item.Item) is Pose fixedPose)
+                {
+                    item.SetRoundSpawn(fixedPose);
+                    continue;
+                }
                 loose.Add(item);
                 if (layout.IsInLocation(item.StartParent))
                     sites.Add(item.HomePose);
             }
 
-            int outsideCount = Mathf.Min(loose.Count - sites.Count, scatterSites.Length);
+            var eligible = new List<Transform>(scatterSites.Length);
+            foreach (Transform site in scatterSites)
+                if (layout.CanScatter(site.position) && !snow.HasFixedObstacle(site.position, .30f))
+                    eligible.Add(site);
+            int outsideCount = Mathf.Min(loose.Count - sites.Count, eligible.Count);
             for (int i = 0; i < outsideCount; i++)
             {
-                int choice = Random.Range(i, scatterSites.Length);
-                (scatterSites[i], scatterSites[choice]) = (scatterSites[choice], scatterSites[i]);
-                Transform site = scatterSites[i];
+                int choice = Random.Range(i, eligible.Count);
+                (eligible[i], eligible[choice]) = (eligible[choice], eligible[i]);
+                Transform site = eligible[i];
                 sites.Add(new Pose(site.position, site.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)));
             }
 
-            for (int i = 0; i < sites.Count; i++)
+            for (int i = 0; i < loose.Count; i++)
             {
                 int choice = Random.Range(i, loose.Count);
                 (loose[i], loose[choice]) = (loose[choice], loose[i]);
-                loose[i].SetRoundSpawn(sites[i]);
             }
+            loose.Sort((a, b) => a.Points.CompareTo(b.Points));
+            sites.Sort((a, b) => (a.position - start).sqrMagnitude.CompareTo((b.position - start).sqrMagnitude));
+            for (int i = 0; i < sites.Count; i++)
+                loose[i].SetRoundSpawn(sites[i]);
             return snowmanSite;
         }
 
@@ -412,7 +458,7 @@ namespace Snowball
                 if (gift.Tick(delta))
                     foreach (Ornament item in ornaments)
                         if (item.Gift == gift)
-                            item.Reveal();
+                            item.Reveal(snow);
             nutcracker?.Tick(snow, controller.bounds, this, delta);
         }
 
@@ -426,10 +472,16 @@ namespace Snowball
             nutcracker?.Stop();
         }
 
-        internal void ReportPlayerDig(Vector3 feet)
+        internal void TryEndNight()
+        {
+            if (CanEndNight)
+                FinishNight();
+        }
+
+        internal void ReportPlayerDig(Vector3 feet, bool quiet, SnowSurface surface)
         {
             if (!IsOver && !Finale.Active)
-                nutcracker?.HearDig(snow, feet);
+                nutcracker?.HearDig(snow, feet, quiet, surface);
         }
 
         private void ApplyDamage(int damage)
@@ -545,7 +597,7 @@ namespace Snowball
         }
 
         private bool CanWearBucket() => view != null && snowman.Rig != null && snowman.Rig.BucketOnGround &&
-            CanReach(snowman.Rig.BucketCollider.bounds.center, .20f, snowman.Rig.BucketCollider.transform);
+            CanReach(snowman.Rig.BucketCollider.bounds.center, .20f, snowman.Rig.BucketCollider.transform, snowman.Rig.BucketCollider);
 
         private Pose ImpactDropPose(BoxCollider box, bool isShovel, int directionIndex)
         {
@@ -614,24 +666,6 @@ namespace Snowball
             if (IsOver)
                 return;
 
-            if (QuotaMet && CanReachTree())
-            {
-                FinishNight();
-                return;
-            }
-            if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f, droppedShovel.transform))
-            {
-                droppedShovel.gameObject.SetActive(false);
-                SelectSlot(ShovelSlot);
-                return;
-            }
-
-            if (CanWearBucket())
-            {
-                snowman.Rig.WearBucket(view);
-                return;
-            }
-
             if (IsCarrying && CanReachTree())
             {
                 int slot = DecorationSlot();
@@ -642,6 +676,18 @@ namespace Snowball
                 OrnamentPoints += toy.Points;
                 if (ActiveSlot == slot)
                     SelectSlot(ShovelSlot);
+                return;
+            }
+            if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f, droppedShovel.transform, shovelCollisionBox))
+            {
+                droppedShovel.gameObject.SetActive(false);
+                SelectSlot(ShovelSlot);
+                return;
+            }
+
+            if (CanWearBucket())
+            {
+                snowman.Rig.WearBucket(view);
                 return;
             }
 
@@ -680,6 +726,7 @@ namespace Snowball
         }
 
         public string SlotName(int slot) => slot == ShovelSlot && HasShovel ? "SHOVEL" : slots[slot]?.Name ?? string.Empty;
+        public int SlotPoints(int slot) => slots[slot]?.Points ?? 0;
 
         private int DecorationSlot() => slots[ActiveSlot] != null ? ActiveSlot :
             System.Array.FindIndex(slots, ShovelSlot + 1, item => item != null);
@@ -758,21 +805,24 @@ namespace Snowball
             {
                 if (IsOver)
                     return string.Empty;
-                if (QuotaMet && CanReachTree())
-                    return "E   END NIGHT";
-                if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f, droppedShovel.transform))
+                if ((QuotaMet || IsCarrying) && CanReachTree())
+                {
+                    string decorate = IsCarrying ? $"E   DECORATE +{slots[DecorationSlot()].Points}" : string.Empty;
+                    if (!QuotaMet)
+                        return decorate;
+                    return IsCarrying ? decorate + "   /   HOLD E   END NIGHT" : "HOLD E   END NIGHT";
+                }
+                if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f, droppedShovel.transform, shovelCollisionBox))
                     return "E   PICK UP SHOVEL";
                 if (CanWearBucket())
                     return "E   WEAR BUCKET / B   REMOVE";
-                if (IsCarrying && CanReachTree())
-                    return $"E   DECORATE   +{slots[DecorationSlot()].Points}";
                 if (FindReachableGift() != null)
                     return "E   OPEN GIFT";
                 Ornament target = FindReachableOrnament();
                 if (target == null)
                     return string.Empty;
                 if (FreeSlot() < 0)
-                    return "INVENTORY FULL";
+                    return $"INVENTORY FULL   /   {target.Points} PTS";
                 return target == stolenToy ? $"E   TAKE BACK   {target.Points} PTS" : $"E   PICK UP   {target.Points} PTS";
             }
         }
@@ -780,7 +830,7 @@ namespace Snowball
         private GiftBox FindReachableGift()
         {
             foreach (GiftBox gift in gifts)
-                if (gift.CanOpen && CanReach(gift.Center, .33f, gift.transform))
+                if (gift.CanOpen && CanReach(gift.Center, .33f, gift.transform, gift.Shell))
                     return gift;
             return null;
         }
@@ -800,7 +850,7 @@ namespace Snowball
 
                 Vector3 offset = item.Item.position - player.position;
                 float alignment = Vector3.Dot(offset.normalized, player.forward);
-                if (1f - alignment < closestAim && CanReach(item.Item.position, .3f, item.Item))
+                if (1f - alignment < closestAim && CanReach(item.Item.position, .3f, item.Item, item.RadarCollider as BoxCollider))
                 {
                     closestAim = 1f - alignment;
                     best = item;
@@ -811,19 +861,29 @@ namespace Snowball
 
         private bool CanReachTree() => CanReach(TreeTarget, .65f, treeAnimator.transform);
 
-        private bool CanReach(Vector3 target, float aimRadius, Transform targetObject)
+        private bool CanReach(Vector3 target, float aimRadius, Transform targetObject, BoxCollider targetBox = null)
         {
-            Vector3 offset = target - player.position;
-            if (offset.sqrMagnitude > InteractReach * InteractReach)
-                return false;
+            Vector3 eye = player.position;
+            bool useBox = targetBox != null && targetBox.enabled && targetBox.gameObject.activeInHierarchy;
+            if (useBox && targetBox.Raycast(new Ray(eye, player.forward), out RaycastHit aimed, InteractReach))
+                return HasReachPath(player.forward, aimed.distance, targetObject);
 
+            Vector3 offset = (useBox ? targetBox.bounds.center : target) - eye;
             float along = Vector3.Dot(offset, player.forward);
             if (along < 0f || (offset - player.forward * along).sqrMagnitude > aimRadius * aimRadius)
                 return false;
 
             float distance = offset.magnitude;
             Vector3 direction = offset.normalized;
-            return !IsPathBlocked(player.position, offset, targetObject)
+            if (useBox && targetBox.Raycast(new Ray(eye, direction), out RaycastHit face, distance))
+                distance = face.distance;
+
+            return distance <= InteractReach && HasReachPath(direction, distance, targetObject);
+        }
+
+        private bool HasReachPath(Vector3 direction, float distance, Transform targetObject)
+        {
+            return !IsPathBlocked(player.position, direction * distance, targetObject)
                 && !snow.HitsIce(player.position, direction, distance)
                 && !snow.FindObstruction(player.position, direction, distance, 0f, out _);
         }

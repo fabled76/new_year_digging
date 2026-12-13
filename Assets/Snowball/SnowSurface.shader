@@ -36,6 +36,7 @@ Shader "Snowball/Packed Snow"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                half4 surface : COLOR;
             };
 
             struct Varyings
@@ -44,6 +45,7 @@ Shader "Snowball/Packed Snow"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS : TEXCOORD1;
                 half fogFactor : TEXCOORD3;
+                half2 surface : TEXCOORD5;
                 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                     half3 localLighting : TEXCOORD4;
                 #endif
@@ -59,6 +61,8 @@ Shader "Snowball/Packed Snow"
                 output.positionWS = position.positionWS;
                 output.positionCS = position.positionCS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                // Authored preview meshes with no material weights use the loose snow finish.
+                output.surface = input.surface.rg * (1.0h - input.surface.b);
                 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
                     output.localLighting = VertexLighting(output.positionWS, output.normalWS);
                 #endif
@@ -95,6 +99,32 @@ Shader "Snowball/Packed Snow"
                 return light.color * facing * light.distanceAttenuation * light.shadowAttenuation;
             }
 
+            half3 IceGlint(Light light, float3 normal, float3 view)
+            {
+                float3 halfway = SafeNormalize(light.direction + view);
+                float highlight = pow(saturate(dot(normal, halfway)), 28.0) * saturate(3.0 * dot(normal, light.direction));
+                return light.color * highlight * light.distanceAttenuation * light.shadowAttenuation;
+            }
+
+            float IceFractures(float2 uv)
+            {
+                float2 cell = floor(uv);
+                float2 local = frac(uv);
+                float nearest = 8.0, second = 8.0;
+                [unroll] for (int y = -1; y <= 1; y++)
+                [unroll] for (int x = -1; x <= 1; x++)
+                {
+                    float2 offset = float2(x, y);
+                    float2 id = cell + offset;
+                    float2 seed = float2(Hash(float3(id, 3.0)), Hash(float3(id, 7.0))) * .76 + .12;
+                    float2 d = offset + seed - local;
+                    float distance = dot(d, d);
+                    second = min(second, max(nearest, distance));
+                    nearest = min(nearest, distance);
+                }
+                return 1.0 - smoothstep(.015, .062, second - nearest);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 p = input.positionWS;
@@ -102,6 +132,9 @@ Shader "Snowball/Packed Snow"
                 float3 face = cross(ddy(p), ddx(p));
                 float3 n = dot(face, face) > 1e-20 ? normalize(face) : normalize(input.normalWS);
                 n *= dot(n, input.normalWS) < 0.0 ? -1.0 : 1.0;
+                float packed = smoothstep(.10, .80, input.surface.x);
+                float ice = smoothstep(.09, .76, input.surface.y);
+                float3 view = GetWorldSpaceNormalizeViewDir(p);
                 float exterior = smoothstep(_ShellRadius - 2.4, _ShellRadius - 1.65, length(p))
                     * saturate(0.5 + dot(normalize(input.normalWS), normalize(p)));
                 float4 shadowCoord = 0;
@@ -118,17 +151,22 @@ Shader "Snowball/Packed Snow"
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
                 half3 localLighting = 0;
+                half3 glints = ice > .01 ? IceGlint(key, n, view) : 0;
                 #if defined(_ADDITIONAL_LIGHTS)
                     const half4 shadowMask = half4(1, 1, 1, 1);
                     #if USE_CLUSTER_LIGHT_LOOP
                         UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
                         {
-                            localLighting += SnowLight(GetAdditionalLight(lightIndex, p, shadowMask), n);
+                            Light light = GetAdditionalLight(lightIndex, p, shadowMask);
+                            localLighting += SnowLight(light, n);
+                            if (ice > .01) glints += IceGlint(light, n, view);
                         }
                     #endif
                     uint lightCount = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(lightCount)
-                        localLighting += SnowLight(GetAdditionalLight(lightIndex, p, shadowMask), n);
+                        Light light = GetAdditionalLight(lightIndex, p, shadowMask);
+                        localLighting += SnowLight(light, n);
+                        if (ice > .01) glints += IceGlint(light, n, view);
                     LIGHT_LOOP_END
                 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
                     localLighting = input.localLighting;
@@ -143,7 +181,21 @@ Shader "Snowball/Packed Snow"
                 float snow = floor(saturate(0.28 + 0.62 * patches + 0.17 * grain) * 7.0) / 7.0;
                 float3 albedo = lerp(float3(0.41, 0.50, 0.64), float3(0.82, 0.89, 0.95), snow);
                 albedo = lerp(albedo, float3(0.77, 0.84, 0.90), exterior * 0.45);
-                return half4(MixFog(albedo * lighting, input.fogFactor), 1.0);
+                float layers = frac(p.y * 3.9 + p.x * .27 - p.z * .19 + Noise(p * 1.7) * .54);
+                float stratum = saturate(smoothstep(.22, .58, layers) * .73 + grain * .15 + patches * .23);
+                albedo = lerp(albedo, lerp(float3(.19, .29, .41), float3(.46, .61, .74), stratum), packed);
+                if (ice > .01)
+                {
+                    float3 axes = abs(normalize(input.normalWS));
+                    float2 plane = axes.y > max(axes.x, axes.z) ? p.xz : (axes.x > axes.z ? p.zy : p.xy);
+                    float cracks = IceFractures(plane * float2(2.15, 2.95) + p.y * .21);
+                    float blueBands = floor(Noise(p * 3.0) * 5.0) / 5.0;
+                    float frost = pow(1.0 - saturate(dot(n, view)), 3.0);
+                    float3 iceColor = lerp(float3(.065, .32, .48), float3(.31, .75, .86), blueBands);
+                    iceColor = lerp(iceColor, float3(.74, .91, .94), saturate(cracks * .60 + frost * .35));
+                    albedo = lerp(albedo, iceColor, ice);
+                }
+                return half4(MixFog(albedo * lighting + glints * ice * .42, input.fogFactor), 1.0);
             }
             ENDHLSL
         }

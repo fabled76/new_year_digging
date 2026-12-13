@@ -24,12 +24,31 @@ namespace Snowball
         private Transform spring;
         private Transform opener;
         private Vector3 springFront;
+        private Vector3 openingEye;
+        private Vector3 openingFace;
 
         internal bool CanOpen => state == State.Closed;
         internal bool Sealed => state == State.Closed || state == State.Opening;
         internal Vector3 Center => shell.bounds.center;
         internal BoxCollider Shell => shell;
         internal Vector3 ReleasePosition => releasePoint.position;
+
+        internal Vector3 FindReleasePosition(SnowVolume snow, float clearance)
+        {
+            if (IsClear(ReleasePosition))
+                return ReleasePosition;
+
+            Vector3 direction = (openingEye - openingFace).normalized;
+            for (float distance = .22f; distance <= 1.65f; distance += .22f)
+            {
+                Vector3 point = openingFace + direction * distance;
+                if (IsClear(point))
+                    return point;
+            }
+            return ReleasePosition;
+
+            bool IsClear(Vector3 point) => snow.Sample(point) >= clearance && !snow.HasFixedObstacle(point, clearance);
+        }
 
         private void Awake()
         {
@@ -60,6 +79,10 @@ namespace Snowball
         internal void BeginOpen(Transform viewer)
         {
             opener = viewer;
+            openingEye = viewer.position;
+            openingFace = shell.ClosestPoint(openingEye);
+            if (shell.Raycast(new Ray(openingEye, viewer.forward), out RaycastHit hit, 2.2f))
+                openingFace = hit.point;
             state = State.Opening;
             timeLeft = openDuration;
             animator.Play(Open, 0, 0f);

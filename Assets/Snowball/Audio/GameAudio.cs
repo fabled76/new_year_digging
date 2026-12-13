@@ -74,6 +74,19 @@ namespace Snowball
             return AkUnitySoundEngine.PostEvent((uint)cue, target);
         }
 
+        internal static uint PlayQuietDig(GameObject target)
+        {
+            if (!Ready || target == null || !target.activeInHierarchy)
+                return 0;
+
+            EnsureEmitter(target);
+            const ulong allListeners = ulong.MaxValue;
+            if (AkUnitySoundEngine.SetGameObjectOutputBusVolume(AkUnitySoundEngine.GetAkGameObjectID(target),
+                allListeners, .4f) != AKRESULT.AK_Success)
+                return 0;
+            return AkUnitySoundEngine.PostEvent((uint)SoundCue.Dig, target);
+        }
+
         internal static void PlayAt(SoundCue cue, Vector3 position)
         {
             if (!Ready)

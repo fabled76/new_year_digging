@@ -49,10 +49,15 @@ namespace Snowball
         private Image[] slotIcons;
         private Sprite[] itemIcons;
         private TMP_Text resultAction;
+        private TMP_Text[] slotValues;
+        private RectTransform promptFrame;
+        private float promptMinWidth;
 
         private void Awake()
         {
             resultAction = resultPanel.transform.Find("Restart").GetComponent<TMP_Text>();
+            promptFrame = (RectTransform)promptPanel.transform;
+            promptMinWidth = promptFrame.rect.width;
             compassSprite = CreateCompassSprite();
             var directionImage = arrow.GetComponent<Image>();
             directionImage.sprite = compassSprite;
@@ -68,9 +73,11 @@ namespace Snowball
 
             itemIcons = Resources.LoadAll<Sprite>("Inventory Icons");
             slotIcons = new Image[slots.Length];
+            slotValues = new TMP_Text[slots.Length];
             for (int i = 0; i < slots.Length; i++)
             {
                 slotIcons[i] = CreateSlotIcon(slots[i].rectTransform, slotItems[i].rectTransform);
+                slotValues[i] = CreateSlotValue(slots[i].rectTransform, slotItems[i]);
                 UpdateSlotIcon(i, slotItems[i].text);
             }
         }
@@ -84,7 +91,7 @@ namespace Snowball
         internal void ClearDropHint() => dropHintSlot = -1;
 
         internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging,
-            string garlandInteraction, string garlandPlacement)
+            string garlandInteraction, string garlandPlacement, float endNightProgress)
         {
             if (gameObject.activeSelf == run.Finale.Active)
                 gameObject.SetActive(!run.Finale.Active);
@@ -125,13 +132,23 @@ namespace Snowball
             string hint = string.Empty;
             if (!run.IsOver)
             {
-                hint = captured ? garlandInteraction ?? run.ActionHint : "CLICK TO RESUME";
+                if (!captured)
+                    hint = "CLICK TO RESUME";
+                else if (endNightProgress >= 0f)
+                    hint = $"HOLD E   END NIGHT   {Mathf.FloorToInt(endNightProgress * 10f) * 10}%";
+                else
+                    hint = run.CanEndNight ? run.ActionHint : garlandInteraction ?? run.ActionHint;
                 if (captured && string.IsNullOrEmpty(hint))
                     hint = garlandPlacement ?? string.Empty;
             }
             promptPanel.SetActive(hint.Length != 0);
             if (prompt.text != hint)
+            {
                 prompt.text = hint;
+                float textWidth = Mathf.Max(promptMinWidth - 14f, prompt.GetPreferredValues(hint).x);
+                prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
+                promptFrame.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth + 14f);
+            }
 
             resultPanel.SetActive(run.IsOver);
             if (!run.IsOver)
@@ -171,7 +188,26 @@ namespace Snowball
                     slotItems[i].text = item;
                     UpdateSlotIcon(i, item);
                 }
+                int points = run.SlotPoints(i);
+                slotValues[i].gameObject.SetActive(points > 0);
+                if (points > 0)
+                    slotValues[i].SetText("+{0}", points);
             }
+        }
+
+        private TMP_Text CreateSlotValue(RectTransform slot, TMP_Text itemLabel)
+        {
+            TMP_Text value = Instantiate(itemLabel, slot);
+            value.name = "Points";
+            value.color = DigColor;
+            value.alignment = TextAlignmentOptions.Right;
+            RectTransform rect = value.rectTransform;
+            rect.anchorMin = rect.anchorMax = Vector2.one;
+            rect.pivot = Vector2.one;
+            rect.anchoredPosition = new Vector2(-9f, -4f);
+            rect.sizeDelta = new Vector2(30f, 18f);
+            value.gameObject.SetActive(false);
+            return value;
         }
 
         private static Image CreateSlotIcon(RectTransform slot, RectTransform label)
