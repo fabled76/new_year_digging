@@ -168,7 +168,7 @@ namespace Snowball
                 var cell = new Vector3Int(x, y, z);
                 float density = At(cell);
                 SnowSurface surface = surfaces[x, y, z];
-                if (initialField[x, y, z] > .04f || surface == SnowSurface.Ice)
+                if (initialField[x, y, z] > .04f || surface >= SnowSurface.Ice)
                     continue;
 
                 Vector3 position = Position(cell);

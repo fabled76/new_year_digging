@@ -244,6 +244,7 @@ namespace Snowball
         private readonly Animator treeAnimator;
         internal readonly MidnightAttack Finale;
         internal readonly VictoryScene Victory;
+        private readonly CaveInFlurry caveInFlurry;
         private readonly Ornament[] slots = new Ornament[SlotCount + 1];
         private Result result;
         private int currentStage = -1;
@@ -311,6 +312,7 @@ namespace Snowball
             this.treeAnimator = treeAnimator;
             Finale = new MidnightAttack(view, treeAnimator, snow);
             Victory = new VictoryScene(view, treeAnimator, snow);
+            caveInFlurry = new CaveInFlurry(view);
             this.snowman = new Snowman(snowman, snowmanSnowball, controller);
             this.nutcracker = nutcracker;
             this.layout = layout;
@@ -334,6 +336,7 @@ namespace Snowball
             PrepareNight(advanceNight);
             Finale.Reset();
             Victory.Reset();
+            caveInFlurry.Clear();
             Remaining = NightDuration;
             result = Result.Running;
             roundEntrance = controller.bounds.center;
@@ -381,11 +384,11 @@ namespace Snowball
 
         private Transform AssignRoundSpawns()
         {
+            Vector3 start = controller.bounds.center;
+            layout?.PlaceLocations(snow, start);
+            snow.BuildIceFootings();
             if (layout == null)
                 return null;
-
-            Vector3 start = controller.bounds.center;
-            layout.PlaceLocations(snow, start);
             MineCaves mines = layout.Mines;
             if (mines != null)
                 mines.Place(snow, layout.CanUseMineSite);
@@ -482,6 +485,7 @@ namespace Snowball
             if (IsOver)
                 return;
 
+            caveInFlurry.Tick(delta);
             Bounds playerBounds = controller.bounds;
             if (snow.InsideGlobe(playerBounds.center, 0f))
                 Statistics.Explore(layout, controller.transform.position, playerBounds.center);
@@ -498,6 +502,7 @@ namespace Snowball
             SetStage(stage);
             if (finalPhaseStarted)
             {
+                caveInFlurry.Begin();
                 foreach (Snowman enemy in snowmen)
                     enemy.Enrage();
                 CollapseTreeApproaches(playerBounds.center);
@@ -554,6 +559,7 @@ namespace Snowball
 
         private void FinishNight(Result outcome)
         {
+            caveInFlurry.Clear();
             result = outcome;
             if (CanStartNextNight)
                 upcomingModifier = (NightModifier)Random.Range(1, 4);
@@ -578,6 +584,8 @@ namespace Snowball
                 enemy.StopBall();
             nutcracker?.Stop();
         }
+
+        internal void DisposeFlurry() => caveInFlurry.Dispose();
 
         private void CollapseTreeApproaches(Vector3 playerCenter)
         {

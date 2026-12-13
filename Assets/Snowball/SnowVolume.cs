@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Snowball
 {
-    internal enum SnowSurface : byte { Loose, Packed, Ice }
+    internal enum SnowSurface : byte { Loose, Packed, Ice, FoundationIce }
 
     internal sealed partial class SnowVolume : IDisposable
     {
@@ -356,7 +356,7 @@ namespace Snowball
                 for (int y = low.y; y <= high.y; y++)
                 for (int x = low.x; x <= high.x; x++)
                 {
-                    if (field[x, y, z] > Step || surfaces[x, y, z] == SnowSurface.Ice)
+                    if (field[x, y, z] > Step || surfaces[x, y, z] >= SnowSurface.Ice)
                         continue;
                     Vector3 point = Position(new Vector3Int(x, y, z));
                     if (!InsideGlobe(point, .65f))
@@ -397,7 +397,7 @@ namespace Snowball
         {
             Vector3Int index = Vector3Int.RoundToInt((point - origin) / Step);
             return index.x >= 0 && index.x <= cells.x && index.y >= 0 && index.y <= cells.y && index.z >= 0 && index.z <= cells.z
-                ? surfaces[index.x, index.y, index.z] : SnowSurface.Loose;
+                ? (SnowSurface)Mathf.Min((int)surfaces[index.x, index.y, index.z], (int)SnowSurface.Ice) : SnowSurface.Loose;
         }
 
         // Follow existing air from the tree, including tunnels dug during this round.
@@ -720,7 +720,7 @@ namespace Snowball
             {
                 Vector3Int cell = new(x, y, z);
                 float clearance = -sample(Position(cell));
-                if (clearance <= field[x, y, z])
+                if (clearance <= field[x, y, z] || surfaces[x, y, z] == SnowSurface.FoundationIce)
                     continue;
                 field[x, y, z] = clearance;
                 first = Vector3Int.Min(first, cell);
@@ -805,10 +805,12 @@ namespace Snowball
                 float clearance = radius - (offset - segment * along).magnitude;
                 float current = field[x, y, z];
                 bool breaksFrozenSnow = power == CutPower.Tree && frostOrder != null;
-                if (clearance < -Step || clearance <= current || (surfaces[x, y, z] == SnowSurface.Ice && !breaksFrozenSnow))
+                SnowSurface surface = surfaces[x, y, z];
+                if (clearance < -Step || clearance <= current || surface == SnowSurface.FoundationIce ||
+                    (surface == SnowSurface.Ice && !breaksFrozenSnow))
                     continue;
 
-                if (surfaces[x, y, z] == SnowSurface.Packed)
+                if (surface == SnowSurface.Packed)
                 {
                     if (power == CutPower.Snowman)
                         continue;
@@ -952,7 +954,7 @@ namespace Snowball
                 Vector3Int solid = cell + Corners[density[a] < IsoValue ? a : b];
                 SnowSurface surface = surfaces[solid.x, solid.y, solid.z];
                 if (surface == SnowSurface.Packed) packed++;
-                if (surface == SnowSurface.Ice) iceCrossings++;
+                if (surface >= SnowSurface.Ice) iceCrossings++;
 
                 float t = (density[a] - IsoValue) / (density[a] - density[b]);
                 position += Vector3.LerpUnclamped(Corners[a], Corners[b], t);

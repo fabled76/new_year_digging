@@ -57,7 +57,7 @@ namespace Snowball
                 for (int z = first.z; z <= last.z; z++)
                 for (int y = first.y; y <= last.y; y++)
                 for (int x = first.x; x <= last.x; x++)
-                    if (field[x, y, z] <= IsoValue && surfaces[x, y, z] != SnowSurface.Ice)
+                    if (field[x, y, z] <= IsoValue && surfaces[x, y, z] < SnowSurface.Ice)
                     {
                         surfaces[x, y, z] = SnowSurface.Ice;
                         changed = true;
@@ -210,7 +210,7 @@ namespace Snowball
                 float top = Mathf.Lerp(from.y, to.y, t) - .07f;
                 float edge = (offset - flat * t).magnitude - .86f;
                 float density = Mathf.Max(edge, Mathf.Max(point.y - top, top - .80f - point.y));
-                if (density > Step * .55f || density >= field[x, y, z])
+                if (density > Step * .55f || density >= field[x, y, z] || surfaces[x, y, z] == SnowSurface.FoundationIce)
                     continue;
 
                 if (density < 0f && field[x, y, z] > 0f)

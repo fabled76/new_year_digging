@@ -4207,10 +4207,11 @@ MonoBehaviour:
   - {fileID: 1759060565}
   - {fileID: 0}
   - {fileID: 1915902638}
-  iceFoundations:
-  - {fileID: 277215297}
+  treeIceFooting: {fileID: 277215297}
+  hutIceFootings:
   - {fileID: 394606095}
   - {fileID: 1588940774}
+  iceFoundations:
   - {fileID: 217163756}
   - {fileID: 481315397}
   - {fileID: 1970951608}

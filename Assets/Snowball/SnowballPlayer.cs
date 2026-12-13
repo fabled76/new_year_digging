@@ -35,6 +35,8 @@ namespace Snowball
         [SerializeField] private Nutcracker nutcracker;
         [SerializeField] private Rigidbody droppedShovel;
         [SerializeField] private Rigidbody[] sceneProps = System.Array.Empty<Rigidbody>();
+        [SerializeField] private BoxCollider treeIceFooting;
+        [SerializeField] private BoxCollider[] hutIceFootings = System.Array.Empty<BoxCollider>();
         [SerializeField] private Collider[] iceFoundations = System.Array.Empty<Collider>();
         [SerializeField] private Transform garlandBox;
         [SerializeField] private RoundLayout roundLayout = new();
@@ -97,6 +99,7 @@ namespace Snowball
             propStarts = System.Array.ConvertAll(sceneProps, body => body != null
                 ? new Pose(body.transform.localPosition, body.transform.localRotation) : default);
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations, roundLayout?.RegisterLocationCutouts());
+            snow.SetIceFootings(treeIceFooting, hutIceFootings);
             blackoutLighting = new BlackoutLighting();
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
                 additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
@@ -545,6 +548,7 @@ namespace Snowball
 
             run?.Finale.Dispose();
             run?.Victory.Reset();
+            run?.DisposeFlurry();
             garland?.Dispose();
             snow.Dispose();
             Destroy(crunch);
