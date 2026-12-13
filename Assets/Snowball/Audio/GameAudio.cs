@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Snowball
@@ -21,8 +22,13 @@ namespace Snowball
         private uint stoveId;
         private uint clockId;
         private const string LanternGroup = "Lanterns between dig sites";
-        private readonly System.Collections.Generic.List<uint> lampIds = new();
+        private readonly List<uint> lampIds = new();
+        private enum Channel { Effects, QuietEffects, Ambience }
+        private readonly Dictionary<GameObject, Channel> emitters = new();
+        private readonly List<GameObject> deadEmitters = new();
+        private static float masterVolume = 1f, effectsVolume = 1f, ambienceVolume = 1f, gameplayVolume = 1f;
         internal static bool Ready => active != null && active.bankId != 0 && AkUnitySoundEngine.IsInitialized();
+        internal static float UnityEffects => effectsVolume;
 
         private void Awake()
         {
@@ -55,7 +61,12 @@ namespace Snowball
                 return;
             }
 
-            ambienceId = Play(SoundCue.SnowAmbience, listener != null ? listener.gameObject : null);
+            if (listener != null)
+            {
+                var ambience = new GameObject("Snow Ambience Emitter");
+                ambience.transform.SetParent(listener.transform, false);
+                ambienceId = Play(SoundCue.SnowAmbience, ambience);
+            }
             stoveId = Play(SoundCue.StoveFire, stove != null ? stove.gameObject : null);
             clockId = Play(SoundCue.ClockTick, clock != null ? clock.gameObject : null);
             GameObject lanterns = GameObject.Find(LanternGroup);
@@ -70,7 +81,8 @@ namespace Snowball
             if (!Ready || target == null || !target.activeInHierarchy)
                 return 0;
 
-            EnsureEmitter(target);
+            TrackEmitter(target, cue is SoundCue.SnowAmbience or SoundCue.StoveFire or SoundCue.ClockTick or SoundCue.LampHum
+                ? Channel.Ambience : Channel.Effects);
             return AkUnitySoundEngine.PostEvent((uint)cue, target);
         }
 
@@ -79,11 +91,7 @@ namespace Snowball
             if (!Ready || target == null || !target.activeInHierarchy)
                 return 0;
 
-            EnsureEmitter(target);
-            const ulong allListeners = ulong.MaxValue;
-            if (AkUnitySoundEngine.SetGameObjectOutputBusVolume(AkUnitySoundEngine.GetAkGameObjectID(target),
-                allListeners, .4f) != AKRESULT.AK_Success)
-                return 0;
+            TrackEmitter(target, Channel.QuietEffects);
             return AkUnitySoundEngine.PostEvent((uint)SoundCue.Dig, target);
         }
 
@@ -104,7 +112,7 @@ namespace Snowball
             if (!Ready)
                 return;
 
-            EnsureEmitter(target);
+            TrackEmitter(target, Channel.Effects);
             AkUnitySoundEngine.SetSwitch(SurfaceSwitch, snow ? SnowSurface : FloorSurface, target);
             AkUnitySoundEngine.PostEvent((uint)SoundCue.Footstep, target);
         }
@@ -113,6 +121,51 @@ namespace Snowball
         {
             if (playingId != 0 && AkUnitySoundEngine.IsInitialized())
                 AkUnitySoundEngine.StopPlayingID(playingId, 120);
+        }
+
+        internal static void SetMix(float master, float effects, float ambience)
+        {
+            masterVolume = master;
+            effectsVolume = effects;
+            ambienceVolume = ambience;
+            ApplyMix();
+        }
+
+        internal static void SetGameplayAudible(bool audible)
+        {
+            gameplayVolume = audible ? 1f : 0f;
+            ApplyMix();
+        }
+
+        private static void ApplyMix()
+        {
+            AudioListener.volume = masterVolume * gameplayVolume;
+            if (!Ready)
+                return;
+            foreach (var (target, channel) in active.emitters)
+                if (target == null)
+                    active.deadEmitters.Add(target);
+                else if (target.activeInHierarchy)
+                    ApplyVolume(target, channel);
+            foreach (GameObject target in active.deadEmitters)
+                active.emitters.Remove(target);
+            active.deadEmitters.Clear();
+        }
+
+        private static void TrackEmitter(GameObject target, Channel channel)
+        {
+            EnsureEmitter(target);
+            active.emitters[target] = channel;
+            ApplyVolume(target, channel);
+        }
+
+        private static void ApplyVolume(GameObject target, Channel channel)
+        {
+            float channelVolume = channel == Channel.Ambience ? ambienceVolume : effectsVolume;
+            if (channel == Channel.QuietEffects)
+                channelVolume *= .4f;
+            AkUnitySoundEngine.SetGameObjectOutputBusVolume(AkUnitySoundEngine.GetAkGameObjectID(target),
+                ulong.MaxValue, masterVolume * gameplayVolume * channelVolume);
         }
 
         private static void EnsureEmitter(GameObject target)

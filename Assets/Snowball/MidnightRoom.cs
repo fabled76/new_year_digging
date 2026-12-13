@@ -61,7 +61,7 @@ namespace Snowball
 
             triggered = true;
             toast.Stop();
-            effects.PlayOneShot(chime);
+            effects.PlayOneShot(chime, GameAudio.UnityEffects);
         }
 
         private void Update() => Tick(Time.deltaTime);
@@ -93,7 +93,7 @@ namespace Snowball
             {
                 impacted = true;
                 chandelierLight.intensity = lightIntensity * .26f;
-                effects.PlayOneShot(fall);
+                effects.PlayOneShot(fall, GameAudio.UnityEffects);
             }
 
             float open = Mathf.SmoothStep(0f, 1f, (elapsed - FallSeconds) / OpenSeconds);

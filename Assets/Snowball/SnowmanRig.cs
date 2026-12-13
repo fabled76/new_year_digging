@@ -38,15 +38,17 @@ namespace Snowball
         private Vector3 bucketLanding;
         private Quaternion bucketLandedRotation;
         private bool bucketFalling;
+        private bool bucketDamaged;
         private bool headLanded, rebuildStarted;
         private uint rollId;
         private float rollTimer;
 
         internal Vector3 GripPosition => snowballGrip.position;
+        internal bool DropsBucket { get; set; } = true;
         internal bool CanBeStruck => hitBox != null && headPivot != null;
         internal BoxCollider BucketCollider { get; private set; }
         internal bool BucketWorn => bucketPivot != null && bucketPivot.parent != null && bucketPivot.parent != transform;
-        internal bool BucketOnGround => BucketCollider != null && bucketPivot.parent == null && !bucketFalling;
+        internal bool BucketOnGround => BucketCollider != null && bucketPivot.parent == null && !bucketFalling && !bucketDamaged;
 
         private void Awake()
         {
@@ -131,6 +133,12 @@ namespace Snowball
             BucketCollider.enabled = true;
         }
 
+        internal void BreakWornBucket(Pose pose)
+        {
+            bucketDamaged = true;
+            DropBucket(pose);
+        }
+
         private void AttachBucket(Transform parent)
         {
             if (BucketCollider != null)
@@ -155,6 +163,7 @@ namespace Snowball
                 AttachBucket(transform);
                 bucketPivot.localPosition = BucketMount;
                 bucketFalling = false;
+                bucketDamaged = false;
             }
         }
 
@@ -169,7 +178,7 @@ namespace Snowball
                 forward = transform.forward;
             Vector3 side = Vector3.Cross(Vector3.up, forward);
             headLanding = FindLanding(snow, forward * .48f - side * .14f, .12f);
-            if (bucketPivot.parent != transform)
+            if (!DropsBucket || bucketPivot.parent != transform)
                 return;
 
             bucketStart = new Pose(bucketPivot.position, bucketPivot.rotation);
@@ -294,6 +303,32 @@ namespace Snowball
             float pitch = Mathf.Atan2(-offset.y, new Vector2(offset.x, offset.z).magnitude) * Mathf.Rad2Deg;
             leftPitch = Mathf.MoveTowards(leftPitch, 11f, 260f * delta);
             rightPitch = Mathf.MoveTowards(rightPitch, Mathf.Clamp(pitch - 11f, -38f, 32f), 260f * delta);
+            ApplyArms();
+        }
+
+        internal void Taunt(int peekSide, float elapsed, float duration)
+        {
+            if (headPivot == null)
+                return;
+
+            float phase = Mathf.Clamp01(elapsed / duration);
+            float weight = Mathf.Sin(phase * Mathf.PI);
+            float bob = Mathf.Sin(elapsed * 19f) * weight;
+            Vector3 lean = new Vector3(peekSide * .13f * weight, .035f * bob, .035f * weight);
+            Quaternion tilt = Quaternion.Euler(bob * 8f, 0f, -peekSide * 14f * weight);
+            headPivot.SetLocalPositionAndRotation(HeadMount + lean, tilt);
+            if (bucketPivot.parent == transform)
+                bucketPivot.SetLocalPositionAndRotation(BucketMount + lean, tilt);
+            leftArm.localRotation = leftRest * Quaternion.Euler(22f - 76f * weight, 0f, 20f * bob);
+        }
+
+        internal void EndTaunt()
+        {
+            if (headPivot == null)
+                return;
+            ReattachHead();
+            if (bucketPivot.parent == transform)
+                bucketPivot.SetLocalPositionAndRotation(BucketMount, Quaternion.identity);
             ApplyArms();
         }
 

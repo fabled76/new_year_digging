@@ -120,7 +120,7 @@ namespace Snowball
                 if (biteId == 0 && source != null)
                 {
                     source.pitch = 1f;
-                    source.PlayOneShot(crack, .65f);
+                    source.PlayOneShot(crack, .65f * GameAudio.UnityEffects);
                 }
             }
             float kick = Mathf.Clamp01(1f - hit / .32f);

@@ -7,9 +7,9 @@ namespace Snowball
 {
     internal enum SnowSurface : byte { Loose, Packed, Ice }
 
-    internal sealed class SnowVolume : IDisposable
+    internal sealed partial class SnowVolume : IDisposable
     {
-        private enum CutPower { Full, Player, Snowman, Nutcracker }
+        private enum CutPower { Full, Player, Snowman, Nutcracker, Tree }
         private const float Step = 0.4f;
         private const int ChunkSize = 8;
         private const int CachedCells = ChunkSize + 1;
@@ -231,6 +231,9 @@ namespace Snowball
 
         public void Reset()
         {
+            frostOrder = null;
+            frozenChunks = 0;
+            lateSnow.Clear();
             Array.Clear(surfaces, 0, surfaces.Length);
             Array.Copy(initialField, field, initialField.Length);
             geometry.gameObject.SetActive(false);
@@ -649,8 +652,8 @@ namespace Snowball
             // Sweep the lower branches and the narrower crown together.
             Vector3 branches = rotation * new Vector3(0f, .9f, -.4f);
             Vector3 crown = rotation * new Vector3(0f, 2.08f, -.24f);
-            CutSnow(start + branches, end + branches, 1.36f, null, null, out Vector3Int first, out Vector3Int last);
-            CutSnow(start + crown, end + crown, 1.01f, null, null, out Vector3Int crownFirst, out Vector3Int crownLast);
+            CutSnow(start + branches, end + branches, 1.36f, null, null, out Vector3Int first, out Vector3Int last, CutPower.Tree);
+            CutSnow(start + crown, end + crown, 1.01f, null, null, out Vector3Int crownFirst, out Vector3Int crownLast, CutPower.Tree);
             RebuildCut(Vector3Int.Min(first, crownFirst), Vector3Int.Max(last, crownLast));
         }
 
@@ -699,6 +702,13 @@ namespace Snowball
             RebuildCut(first, last);
         }
 
+        internal static bool IsInsideLocationCutout(Collider cutout, Vector3 point) => cutout switch
+        {
+            BoxCollider box => new Block(box).Sample(point) < -.10f,
+            SphereCollider sphere => new Sphere(sphere).Sample(point) < -.10f,
+            _ => false
+        };
+
         private void CutLocationShape(Bounds bounds, Func<Vector3, float> sample, ref Vector3Int first, ref Vector3Int last)
         {
             bounds = ExpandedBand(bounds);
@@ -740,14 +750,14 @@ namespace Snowball
             }
         }
 
-        internal void CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner, bool bySnowman = false) =>
+        internal bool CarveFromView(Vector3 start, Vector3 end, float radius, Vector3 view, Transform owner, bool bySnowman = false) =>
             ApplyCarve(start, end, radius, view, owner, bySnowman ? CutPower.Snowman : CutPower.Player);
 
-        private void ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner, CutPower power)
+        private bool ApplyCarve(Vector3 start, Vector3 end, float radius, Vector3? view, Transform owner, CutPower power)
         {
             CutSnow(start, end, radius, view, owner, out Vector3Int firstChange, out Vector3Int lastChange, power);
             if (!RebuildCut(firstChange, lastChange))
-                return;
+                return false;
 
             int count = Physics.OverlapCapsuleNonAlloc(start, end, radius + .5f, nearby,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
@@ -757,6 +767,7 @@ namespace Snowball
                 if (body != null && !body.isKinematic)
                     body.WakeUp();
             }
+            return true;
         }
 
         private bool RebuildCut(Vector3Int first, Vector3Int last)
@@ -793,7 +804,8 @@ namespace Snowball
                 float along = Mathf.Clamp01(Vector3.Dot(offset, segment) * inverseLengthSquared);
                 float clearance = radius - (offset - segment * along).magnitude;
                 float current = field[x, y, z];
-                if (clearance < -Step || clearance <= current || surfaces[x, y, z] == SnowSurface.Ice)
+                bool breaksFrozenSnow = power == CutPower.Tree && frostOrder != null;
+                if (clearance < -Step || clearance <= current || (surfaces[x, y, z] == SnowSurface.Ice && !breaksFrozenSnow))
                     continue;
 
                 if (surfaces[x, y, z] == SnowSurface.Packed)

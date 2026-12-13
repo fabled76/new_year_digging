@@ -10,6 +10,8 @@ namespace Snowball
     {
         private const float AlertRange = 4.8f;
         private const float PursuitRange = 6.8f;
+        private const float SightHalfAngle = 60f;
+        private const float SightRecognitionTime = .5f;
         private const float HearingLeash = 10.5f;
         private const float BreachHearingRange = 2.4f;
         private const float SearchTime = 8f;
@@ -17,18 +19,28 @@ namespace Snowball
         private const float MuffledDigRange = 5.25f;
         private const float QuietDigHearingRange = 4.5f;
         private const float QuietMuffledDigRange = 2.5f;
+        private const float ShatterHearingRange = 8f;
+        private const float MuffledShatterRange = 4f;
+        private const float FootstepHearingRange = 3f;
+        private const float MuffledFootstepRange = 1.5f;
         private const float DigRepeatWindow = 1.65f;
         private const float InvestigateTime = 10f;
         private const float ScanTime = 3.2f;
         private static readonly int EyeEmission = Shader.PropertyToID("_EmissionColor");
         private const float AttackRange = 1.42f;
         private const float AttackHeight = .85f;
+        private const float CloseAttackSpeed = 1.25f;
+        private const float LungeRange = 2.70f;
+        private const float LungeDistance = 1.08f;
+        private const float LungeStart = .20f;
+        private const float LungeContact = .51f;
         private const float SwingReach = 1.90f;
         private const float SwingHeight = 1.08f;
         private const float SwingHalfAngle = 62f;
         private const float ChestHeight = .86f;
         private const float RetreatTime = 4.5f;
         private const float RecoveryTime = .85f;
+        private const float SnowballStunTime = 2.4f;
         private const float TimeBetweenAttacks = 2.8f;
         private const float RewindInterval = 24f;
         private const float PursuitRewindInterval = 48f;
@@ -36,7 +48,7 @@ namespace Snowball
         private const float TurnRate = 450f;
         private const float ChaseSpeed = 2.25f;
         private const float WalkProbe = .40f;
-        private enum State { Buried, WindUp, Guard, Attack, Grab, Retreat, Bite, Recover }
+        private enum State { Buried, WindUp, Guard, Attack, Grab, Retreat, Bite, Recover, Stunned }
 
         [SerializeField] private Animator animator;
         [SerializeField] private Transform grip;
@@ -63,6 +75,7 @@ namespace Snowball
         private Vector3 tunnelHeading;
         private float tunnelBest;
         private float sightGrace;
+        private float timeInView;
         private Vector3 lastSeenPosition;
         private Vector3 previousDig, heardFeet, scanHeading, lastSeenHeading;
         private float digWindow, investigationTravel, investigationScan;
@@ -85,6 +98,9 @@ namespace Snowball
         private float patrolExitStall;
         private float stepTravel;
         private bool acted;
+        private Vector3 lungeDirection;
+        private float lungeRemaining;
+        private bool swingConnected;
         private Vector3 retreatDirection;
         private Transform leftPupil;
         private Transform rightPupil;
@@ -102,6 +118,7 @@ namespace Snowball
         private bool eyesGlowing;
 
         internal Transform Lure => lure;
+        internal bool IsAwake => body != null && body.enabled && state != State.Buried;
 
         private void Awake()
         {
@@ -157,7 +174,7 @@ namespace Snowball
             patrolExit = Vector3.zero;
             patrolExitStall = 0f;
             stepTravel = 0f;
-            sightGrace = 0f;
+            sightGrace = timeInView = 0f;
             digWindow = investigationTravel = investigationScan = 0f;
             lastSeenHeading = transform.forward;
             lastSeenPosition = home.position;
@@ -180,9 +197,22 @@ namespace Snowball
         internal void Stop()
         {
             hasGazeTarget = false;
-            sightGrace = digWindow = investigationTravel = investigationScan = 0f;
+            sightGrace = timeInView = digWindow = investigationTravel = investigationScan = 0f;
             SetEyesGlowing(false);
             Enter(State.Recover, "Idle");
+        }
+
+        internal bool TryStun()
+        {
+            if (!IsAwake || state == State.Stunned)
+                return false;
+
+            hasGazeTarget = false;
+            sightGrace = timeInView = digWindow = investigationTravel = investigationScan = 0f;
+            SetEyesGlowing(false);
+            ClearPursuitRoute();
+            Enter(State.Stunned, "Idle");
+            return true;
         }
 
         internal void HearDig(SnowVolume snow, Vector3 feet, bool quiet, SnowSurface surface)
@@ -196,11 +226,7 @@ namespace Snowball
             hearingRange *= impact;
             muffledRange *= impact;
             Vector3 sound = feet + Vector3.up * (quiet ? .42f : .74f);
-            Vector3 ear = transform.position + Vector3.up * ChestHeight;
-            Vector3 offset = sound - ear;
-            float distance = offset.magnitude;
-            if (distance > hearingRange || snow.HitsIce(ear, offset.normalized, distance) ||
-                (distance > muffledRange && !HasClearView(snow, sound, hearingRange)))
+            if (!CanHear(snow, sound, hearingRange, muffledRange))
                 return;
 
             bool repeated = digWindow > 0f && (previousDig - feet).sqrMagnitude <= 2.4f * 2.4f;
@@ -210,6 +236,37 @@ namespace Snowball
                 return;
 
             digWindow = 0f;
+            InvestigateAt(feet);
+        }
+
+        internal void HearOrnamentShatter(SnowVolume snow, Vector3 impact)
+        {
+            if (state != State.Buried && !diggingOut &&
+                CanHear(snow, impact + Vector3.up * .12f, ShatterHearingRange, MuffledShatterRange))
+                InvestigateAt(impact);
+        }
+
+        internal void HearFootstep(SnowVolume snow, Vector3 feet)
+        {
+            if (state == State.Guard && !diggingOut && !Investigating && sightGrace <= 0f &&
+                CanHear(snow, feet + Vector3.up * .20f, FootstepHearingRange, MuffledFootstepRange))
+                InvestigateAt(feet);
+        }
+
+        private bool CanHear(SnowVolume snow, Vector3 sound, float range, float muffledRange)
+        {
+            Vector3 ear = transform.position + Vector3.up * ChestHeight;
+            Vector3 offset = sound - ear;
+            float distance = offset.magnitude;
+            if (distance > range)
+                return false;
+            Vector3 direction = offset.normalized;
+            return !snow.HitsIce(ear, direction, distance) &&
+                (distance <= muffledRange || !snow.FindObstruction(ear, direction, distance, .055f, out _));
+        }
+
+        private void InvestigateAt(Vector3 feet)
+        {
             if (!Investigating)
             {
                 patrol.Interrupt();
@@ -223,21 +280,36 @@ namespace Snowball
         internal void Tick(SnowVolume snow, Bounds player, SnowballRun run, float delta)
         {
             float step = Mathf.Min(delta, .05f);
+            if (state == State.Stunned)
+            {
+                StepMotion(snow, run, Vector3.zero, step);
+                timeInState += delta;
+                if (timeInState >= SnowballStunTime && !motion.IsTraversing)
+                    Enter(State.Guard, "Idle");
+                return;
+            }
             attackCooldown = Mathf.Max(0f, attackCooldown - delta);
             digWindow = Mathf.Max(0f, digWindow - delta);
             Vector3 offset = player.center - transform.position;
             Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
             float sightRange = state == State.Buried ? AlertRange : PursuitRange;
             Vector3 headTarget = player.center + Vector3.up * (.65f * player.extents.y);
-            bool withinSight = offset.sqrMagnitude < sightRange * sightRange;
+            bool withinSight = offset.sqrMagnitude < sightRange * sightRange &&
+                Vector3.Angle(transform.forward, flat) <= SightHalfAngle;
             bool seesHead = withinSight && state != State.Buried && SeesPlayer(snow, run, headTarget, sightRange);
-            bool canSee = seesHead || (withinSight && SeesPlayer(snow, run, player.center, sightRange));
+            bool visible = seesHead || (withinSight && SeesPlayer(snow, run, player.center, sightRange));
+            timeInView = visible ? Mathf.Min(SightRecognitionTime, timeInView + delta) : 0f;
+            bool canSee = timeInView >= SightRecognitionTime;
             bool inAttackRange = flat.sqrMagnitude <= AttackRange * AttackRange &&
                 Mathf.Abs(offset.y - ChestHeight) <= AttackHeight;
             bool hadSight = hasGazeTarget;
+            bool wasPursuing = sightGrace > 0f;
             hasGazeTarget = canSee && state != State.Buried;
             gazeTarget = seesHead ? headTarget : player.center;
             sightGrace = canSee ? SearchTime : Mathf.Max(0f, sightGrace - delta);
+            run.Statistics.TrackChase(delta, sightGrace > 0f);
+            if (wasPursuing && sightGrace <= 0f)
+                run.Statistics.ChasesEscaped++;
             if (state != State.Buried && state != State.WindUp)
             {
                 float rewindRate = sightGrace > 0f ? RewindInterval / PursuitRewindInterval : 1f;
@@ -257,7 +329,7 @@ namespace Snowball
                 diggingOut = false;
             }
             SetEyesGlowing(state != State.Buried && sightGrace > 0f);
-            if (motion.IsTraversing || TryEscapePit(snow, step))
+            if (motion.IsTraversing || (state != State.Attack && TryEscapePit(snow, step)))
             {
                 StepMotion(snow, run, Vector3.zero, step);
                 return;
@@ -265,6 +337,7 @@ namespace Snowball
 
             timeInState += delta;
             Vector3 movement = Vector3.zero;
+            bool strike = false;
             switch (state)
             {
                 case State.Buried:
@@ -300,12 +373,24 @@ namespace Snowball
                         Enter(State.WindUp, "WindUp", 1.15f);
                         break;
                     }
-                    if (canSee && inAttackRange &&
-                        HasClearView(snow, player.center, AttackRange + .4f))
+                    if (canSee && inAttackRange)
                     {
                         Turn(flat, step);
                         if (attackCooldown <= 0f && Vector3.Angle(transform.forward, flat) <= 24f)
-                            Enter(State.Attack, "Attack");
+                            Enter(State.Attack, "Attack", CloseAttackSpeed);
+                    }
+                    else if (canSee && attackCooldown <= 0f && motion.CanPlan &&
+                        flat.sqrMagnitude > AttackRange * AttackRange && flat.sqrMagnitude <= LungeRange * LungeRange &&
+                        Mathf.Abs(offset.y - ChestHeight) <= AttackHeight &&
+                        CanLungeStep(snow, flat.normalized, .23f))
+                    {
+                        Turn(flat, step);
+                        if (Vector3.Angle(transform.forward, flat) <= 16f)
+                        {
+                            Enter(State.Attack, "LungeAttack");
+                            lungeDirection = flat.normalized;
+                            lungeRemaining = LungeDistance;
+                        }
                     }
                     else
                     {
@@ -346,16 +431,17 @@ namespace Snowball
                     }
                     break;
                 case State.Attack:
-                    if (timeInState < clipTime * .15f)
+                    bool lunging = currentClip == "LungeAttack";
+                    if (!lunging && timeInState < clipTime * .15f)
                         Turn(flat, step);
-                    if (!acted && timeInState >= clipTime * .44f)
+                    if (lunging && !acted)
+                        movement = LungeStep(snow, flat, delta, step);
+                    strike = !acted && timeInState >= clipTime * (lunging ? LungeContact : .44f);
+                    if (acted && timeInState >= clipTime)
                     {
-                        acted = true;
-                        if (CanLandSwing(snow, run, player.center, flat))
-                            run.ReceiveNutcrackerHit();
+                        bool canGrab = swingConnected && run.CanStealToy;
+                        Enter(canGrab ? State.Grab : State.Recover, canGrab ? "Grab" : "Idle");
                     }
-                    if (state == State.Attack && timeInState >= clipTime)
-                        Enter(run.CanStealToy ? State.Grab : State.Recover, run.CanStealToy ? "Grab" : "Idle");
                     break;
                 case State.Grab:
                     if (run.TryGetTheftTarget(out Vector3 toy))
@@ -396,6 +482,12 @@ namespace Snowball
             }
 
             StepMotion(snow, run, movement, step);
+            if (strike && state == State.Attack)
+            {
+                acted = true;
+                flat = Vector3.ProjectOnPlane(player.center - transform.position, Vector3.up);
+                swingConnected = CanLandSwing(snow, run, player.center, flat) && run.ReceiveNutcrackerHit();
+            }
         }
 
         private Vector3 Investigate(SnowVolume snow, float delta)
@@ -403,7 +495,7 @@ namespace Snowball
             if (investigationTravel > 0f)
             {
                 investigationTravel = Mathf.Max(0f, investigationTravel - delta);
-                if (NearSearchPoint(heardFeet))
+                if (NearSearchPoint(heardFeet, .75f))
                 {
                     investigationTravel = 0f;
                     investigationScan = ScanTime;
@@ -424,10 +516,10 @@ namespace Snowball
             return Vector3.zero;
         }
 
-        private bool NearSearchPoint(Vector3 feet)
+        private bool NearSearchPoint(Vector3 feet, float radius = .55f)
         {
             Vector3 offset = feet - transform.position;
-            return Mathf.Abs(offset.y) < .68f && offset.x * offset.x + offset.z * offset.z < .55f * .55f;
+            return Mathf.Abs(offset.y) < .68f && offset.x * offset.x + offset.z * offset.z < radius * radius;
         }
 
         private void LookAround(Vector3 heading, float elapsed, float delta)
@@ -668,7 +760,8 @@ namespace Snowball
                 bypassCommit = 0f;
                 walkingRoute.Clear();
                 timeWithoutProgress = 0f;
-                Enter(State.Guard, "Idle");
+                if (state != State.Stunned)
+                    Enter(State.Guard, "Idle");
             }
             else if (traversing && !motion.IsTraversing)
                 Play("Idle");
@@ -762,6 +855,36 @@ namespace Snowball
             }
             walkingRoute.Clear();
             return false;
+        }
+
+        private bool CanLungeStep(SnowVolume snow, Vector3 direction, float distance)
+        {
+            Vector3 feet = transform.position;
+            Vector3 next = feet + direction * distance;
+            Vector3 center = Vector3.up * .62f;
+            return !motion.WalkBlockedBySolid(snow, direction, distance, out _) &&
+                !snow.MovesIntoIce(feet + center, next + center, body.radius) &&
+                motion.WalkClearance(snow, next) && motion.HasFooting(snow, next);
+        }
+
+        private Vector3 LungeStep(SnowVolume snow, Vector3 target, float delta, float step)
+        {
+            float start = clipTime * LungeStart;
+            float end = clipTime * LungeContact;
+            float progress = Mathf.InverseLerp(start, end, timeInState);
+            float previous = Mathf.InverseLerp(start, end, timeInState - Mathf.Min(delta, step));
+            float travel = LungeDistance * (Mathf.SmoothStep(0f, 1f, progress) - Mathf.SmoothStep(0f, 1f, previous));
+            float space = Vector3.Dot(target, lungeDirection) - (AttackRange - .10f);
+            travel = Mathf.Min(travel, Mathf.Min(lungeRemaining, space));
+            if (travel <= 0f)
+                return Vector3.zero;
+            if (!motion.CanPlan || !CanLungeStep(snow, lungeDirection, travel))
+            {
+                lungeRemaining = 0f;
+                return Vector3.zero;
+            }
+            lungeRemaining -= travel;
+            return lungeDirection * travel;
         }
 
         private bool CanLandSwing(SnowVolume snow, SnowballRun run, Vector3 target, Vector3 flat)
@@ -924,6 +1047,8 @@ namespace Snowball
             state = next;
             timeInState = 0f;
             acted = false;
+            swingConnected = false;
+            lungeRemaining = 0f;
             Play(clip, speed);
             switch (next)
             {

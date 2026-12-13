@@ -9,12 +9,16 @@ namespace Snowball
 {
     internal sealed class Garland : IDisposable
     {
-        private const int Capacity = 8;
+        internal const int StandardCapacity = 8;
+        private const int MaxCapacity = StandardCapacity * 2;
         private const float Reach = 2.45f;
         private const float CableLength = 8f;
         private const float MinimumSpacing = .32f;
         private const float BaseHalfHeight = .065f;
         private const float BaseOffset = .071f;
+        private const float FlickerRange = 4.5f;
+        private const float ExtinguishRange = 1.15f;
+        private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
 
         private enum Interaction { None, Take, Retrieve }
 
@@ -37,10 +41,13 @@ namespace Snowball
         private readonly Transform props;
         private readonly Transform preview;
         private readonly LineRenderer previewCable;
-        private readonly MeshRenderer[] stock = new MeshRenderer[Capacity];
-        private readonly List<Transform> bulbs = new(Capacity);
+        private readonly MeshRenderer[] stock = new MeshRenderer[MaxCapacity];
+        private readonly List<(Light Light, MeshRenderer Glass, float CableLength)> bulbs = new(MaxCapacity);
+        private readonly List<Light> guideLights = new();
+        private readonly List<MeshRenderer> guideGlass = new();
+        private readonly MaterialPropertyBlock bulbProperties = new();
         private readonly List<Material> materials = new();
-        private readonly (Color Color, Material Material)[] bulbStyles = new (Color, Material)[Capacity];
+        private readonly (Color Color, Material Material)[] bulbStyles = new (Color, Material)[MaxCapacity];
         private readonly System.Random colorRandom = new();
         private (float Intensity, float Range, float Glow, LightShadows Shadows) lighting;
         private readonly Material socketMaterial;
@@ -49,10 +56,13 @@ namespace Snowball
         private Pose candidate;
         private bool canPlace;
         private Interaction interaction;
+        private float cableLength;
+        private int capacity = StandardCapacity;
+        private readonly Pose boxHome;
 
         private Vector3 BoxSocket => box.TransformPoint(0f, .16f, .20f);
-        private Vector3 CableStart => bulbs.Count == 0 ? BoxSocket : bulbs[^1].position;
-        private int Remaining => Capacity - bulbs.Count;
+        private Vector3 CableStart => bulbs.Count == 0 ? BoxSocket : bulbs[^1].Light.transform.position;
+        private int Remaining => capacity - bulbs.Count;
 
         internal string InteractionHint => interaction switch
         {
@@ -68,6 +78,7 @@ namespace Snowball
             this.snow = snow;
             this.owner = owner;
             this.box = box;
+            boxHome = new Pose(box.position, box.rotation);
             lightSettings = box.GetComponent<GarlandLightSettings>();
             lighting = lightSettings != null ? lightSettings.Values : GarlandLightSettings.Defaults;
             props = new GameObject("Garland props").transform;
@@ -83,14 +94,15 @@ namespace Snowball
             Shape(PrimitiveType.Cube, "Cable socket", props, new Vector3(0f, .16f, .178f), new Vector3(.11f, .08f, .05f), socketMaterial);
             for (int i = 0; i < stock.Length; i++)
             {
-                Color color = BulbColors[i];
+                Color color = BulbColors[i % BulbColors.Length];
                 var bulbMaterial = MakeMaterial($"Garland bulb {i + 1}", color, color * lighting.Glow);
                 bulbStyles[i] = (color, bulbMaterial);
                 stock[i] = Shape(PrimitiveType.Sphere, "Packed bulb", props,
-                    new Vector3((i % 4 - 1.5f) * .105f, .22f, (i / 4 - .5f) * .12f),
+                    new Vector3((i % 4 - 1.5f) * .105f, .22f + (i / 8) * .03f, (i / 4 % 2 - .5f) * .12f),
                     new Vector3(.064f, .049f, .089f), bulbMaterial).GetComponent<MeshRenderer>();
             }
             ShuffleBulbs();
+            ShowStock(true);
 
             preview = new GameObject("Bulb placement preview").transform;
             preview.SetParent(props, false);
@@ -136,7 +148,8 @@ namespace Snowball
                     ShowStock(false);
                     break;
                 case Interaction.Retrieve:
-                    Object.Destroy(bulbs[^1].gameObject);
+                    Object.Destroy(bulbs[^1].Light.gameObject);
+                    cableLength = Mathf.Max(0f, cableLength - bulbs[^1].CableLength);
                     bulbs.RemoveAt(bulbs.Count - 1);
                     carrying = true;
                     break;
@@ -148,19 +161,30 @@ namespace Snowball
             return true;
         }
 
-        internal void Place()
+        internal float Place()
         {
             if (!canPlace)
-                return;
+                return cableLength;
 
             Vector3 from = CableStart;
-            var style = bulbStyles[bulbs.Count];
-            Transform bulb = new GameObject($"Garland bulb {bulbs.Count + 1}").transform;
-            bulb.SetParent(props);
-            bulb.SetPositionAndRotation(candidate.position, candidate.rotation);
-            MakeBulbBody(bulb, socketMaterial, style.Material);
-            SetCable(MakeCable(bulb, cableMaterial), from, bulb.position);
+            var (light, glass) = MakeLight(candidate, from, bulbs.Count, $"Garland bulb {bulbs.Count + 1}");
+            float segmentLength = Vector3.Distance(from, light.transform.position);
+            bulbs.Add((light, glass, segmentLength));
+            cableLength += segmentLength;
+            carrying = Remaining > 0;
+            HidePreview();
+            return cableLength;
+        }
 
+        private (Light Light, MeshRenderer Glass) MakeLight(Pose pose, Vector3? from, int index, string name)
+        {
+            var style = bulbStyles[index % bulbStyles.Length];
+            Transform bulb = new GameObject(name).transform;
+            bulb.SetParent(props);
+            bulb.SetPositionAndRotation(pose.position, pose.rotation);
+            MeshRenderer glass = MakeBulbBody(bulb, socketMaterial, style.Material);
+            if (from is Vector3 start)
+                SetCable(MakeCable(bulb, cableMaterial), start, bulb.position);
             var light = bulb.gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = style.Color;
@@ -168,25 +192,85 @@ namespace Snowball
             light.GetUniversalAdditionalLightData().usePipelineSettings = false;
             light.shadowBias = .035f;
             light.shadowNormalBias = .15f;
-
-            bulbs.Add(bulb);
-            carrying = Remaining > 0;
-            HidePreview();
+            return (light, glass);
         }
 
-        internal void RefreshLighting()
+        internal void LightShelterRoute(IReadOnlyList<Vector3> route)
         {
-            if (lightSettings == null)
-                return;
-            var settings = lightSettings.Values;
-            if (lighting == settings)
-                return;
+            Vector3? previous = null;
+            for (int i = 1; i < route.Count; i++)
+            {
+                Vector3 from = route[i - 1], to = route[i];
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / 3.6f));
+                for (int k = 0; k < steps; k++)
+                    Add(Vector3.Lerp(from, to, (float)k / steps));
+            }
+            if (route.Count > 1)
+                Add(route[^1]);
 
-            lighting = settings;
-            foreach (var style in bulbStyles)
-                style.Material.SetColor("_EmissionColor", style.Color * lighting.Glow);
-            foreach (Transform bulb in bulbs)
-                ApplyLighting(bulb.GetComponent<Light>());
+            void Add(Vector3 feet)
+            {
+                Vector3 position = feet + Vector3.up * 1.65f;
+                if (Physics.Raycast(feet + Vector3.up, Vector3.up, out RaycastHit roof, 2f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) && roof.rigidbody == null)
+                    position = roof.point + roof.normal * .13f;
+                var (light, glass) = MakeLight(new Pose(position, Quaternion.FromToRotation(Vector3.up, Vector3.down)),
+                    previous, guideLights.Count, "Shelter garland bulb");
+                light.shadows = LightShadows.None;
+                guideLights.Add(light);
+                guideGlass.Add(glass);
+                previous = position;
+            }
+        }
+
+        internal void RefreshLighting(Vector3? threat)
+        {
+            var settings = lightSettings != null ? lightSettings.Values : lighting;
+            bool settingsChanged = lighting != settings;
+            if (settingsChanged)
+            {
+                lighting = settings;
+                foreach (var style in bulbStyles)
+                    style.Material.SetColor(Emission, style.Color * lighting.Glow);
+            }
+
+            for (int i = 0; i < bulbs.Count; i++)
+            {
+                var (light, glass, _) = bulbs[i];
+                if (settingsChanged)
+                    ApplyLighting(light);
+                SetFlicker(light, glass, i);
+            }
+
+            for (int i = 0; i < guideLights.Count; i++)
+            {
+                Light light = guideLights[i];
+                if (settingsChanged)
+                    light.range = lighting.Range;
+                SetFlicker(light, guideGlass[i], i);
+            }
+
+            void SetFlicker(Light light, MeshRenderer glass, int index)
+            {
+                float strength = 1f;
+                if (threat is Vector3 position)
+                {
+                    float distance = Vector3.Distance(light.transform.position, position);
+                    if (distance <= ExtinguishRange)
+                        strength = 0f;
+                    else if (distance < FlickerRange)
+                    {
+                        float flicker = Mathf.PerlinNoise(Time.time * 12f, 4.7f * index + .31f);
+                        float interference = Mathf.InverseLerp(FlickerRange, ExtinguishRange, distance);
+                        strength = Mathf.Lerp(1f, Mathf.InverseLerp(.25f, .72f, flicker), Mathf.Sqrt(interference));
+                    }
+                }
+
+                light.enabled = strength > 0f;
+                light.intensity = lighting.Intensity * strength;
+                bulbProperties.SetColor(Emission, light.color * (lighting.Glow * strength));
+                glass.SetPropertyBlock(bulbProperties);
+            }
         }
 
         private void ApplyLighting(Light light)
@@ -202,8 +286,8 @@ namespace Snowball
             float distance = offset.magnitude;
             if (distance < MinimumSpacing || distance > CableLength)
                 return false;
-            foreach (Transform bulb in bulbs)
-                if ((bulb.position - position).sqrMagnitude < MinimumSpacing * MinimumSpacing)
+            foreach (var bulb in bulbs)
+                if ((bulb.Light.transform.position - position).sqrMagnitude < MinimumSpacing * MinimumSpacing)
                     return false;
             return !PathBlocked(CableStart, offset / distance, distance);
         }
@@ -226,15 +310,27 @@ namespace Snowball
             canPlace = false;
         }
 
-        internal void Reset()
+        internal void Reset() => Reset(false, null);
+
+        internal void Reset(bool blackout, Pose? shelter)
         {
-            foreach (Transform bulb in bulbs)
-                Object.Destroy(bulb.gameObject);
+            foreach (var bulb in bulbs)
+                Object.Destroy(bulb.Light.gameObject);
             bulbs.Clear();
-            carrying = false;
+            foreach (Light light in guideLights)
+                Object.Destroy(light.gameObject);
+            guideLights.Clear();
+            guideGlass.Clear();
+            cableLength = 0f;
+            capacity = blackout ? MaxCapacity : StandardCapacity;
+            carrying = blackout;
+            Pose location = shelter is Pose remote
+                ? new Pose(remote.position + remote.rotation * (Vector3.right * .65f), remote.rotation)
+                : boxHome;
+            box.SetPositionAndRotation(location.position, location.rotation);
             interaction = Interaction.None;
             ShuffleBulbs();
-            ShowStock(true);
+            ShowStock(!carrying);
             HidePreview();
         }
 
@@ -252,8 +348,8 @@ namespace Snowball
 
         private void ShowStock(bool visible)
         {
-            foreach (MeshRenderer bulb in stock)
-                bulb.gameObject.SetActive(visible);
+            for (int i = 0; i < stock.Length; i++)
+                stock[i].gameObject.SetActive(visible && i < capacity);
         }
 
         private Material MakeMaterial(string name, Color color, Color emission)
@@ -265,12 +361,12 @@ namespace Snowball
             return material;
         }
 
-        private static void MakeBulbBody(Transform parent, Material baseMaterial, Material glassMaterial)
+        private static MeshRenderer MakeBulbBody(Transform parent, Material baseMaterial, Material glassMaterial)
         {
             Shape(PrimitiveType.Cylinder, "Base", parent, Vector3.down * BaseOffset,
                 new Vector3(.09f, BaseHalfHeight, .09f), baseMaterial);
-            Shape(PrimitiveType.Sphere, "Glass", parent, Vector3.zero,
-                new Vector3(.095f, .12f, .095f), glassMaterial);
+            return Shape(PrimitiveType.Sphere, "Glass", parent, Vector3.zero,
+                new Vector3(.095f, .12f, .095f), glassMaterial).GetComponent<MeshRenderer>();
         }
 
         private static GameObject Shape(PrimitiveType type, string name, Transform parent, Vector3 position,

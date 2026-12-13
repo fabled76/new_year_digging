@@ -43,6 +43,8 @@ namespace Snowball
         private Camera viewCamera;
         private SnowballRun run;
         private Garland garland;
+        private BlackoutLighting blackoutLighting;
+        private GameMenu menu;
         private AudioSource audioSource;
         private AudioClip crunch;
         private AudioClip packedImpact;
@@ -94,21 +96,26 @@ namespace Snowball
             propStarts = System.Array.ConvertAll(sceneProps, body => body != null
                 ? new Pose(body.transform.localPosition, body.transform.localRotation) : default);
             snow = new SnowVolume(snowBlocks, snowCavities, snowMaterial, iceFoundations, roundLayout?.RegisterLocationCutouts());
+            blackoutLighting = new BlackoutLighting();
             run = new SnowballRun(snow, transform, ornament, ornamentSocket, additionalOrnaments,
                 additionalOrnamentSockets, treeAnimator, snowman, snowmanSnowball, motor.GetComponent<CharacterController>(),
                 droppedShovel, nutcracker, gifts, roundLayout);
             if (garlandBox != null)
                 garland = new Garland(snow, motor.transform, garlandBox);
             ResetPlayer();
-            SetCursor(true);
+            menu = new GameMenu(viewCamera, hud != null ? hud.MenuFont : null, StartCampaign, () => RestartRun(), SetCursor);
+            if (hud != null)
+                hud.Bindings = menu.Settings.Bindings;
         }
 
         private void Update()
         {
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
-            if (snow == null || keyboard == null || mouse == null)
+            if (snow == null || menu == null || menu.UpdateInput() || keyboard == null || mouse == null)
                 return;
+            GameSettings settings = menu.Settings;
+            GameBindings keys = settings.Bindings;
 
             if (run.Finale.Active)
             {
@@ -117,22 +124,20 @@ namespace Snowball
                 return;
             }
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
-            {
-                endNightHeld = -1f;
-                SetCursor(false);
-                return;
-            }
-
-            if (keyboard.rKey.wasPressedThisFrame)
+            if (keys.Pressed(GameAction.Restart))
             {
                 RestartRun();
                 return;
             }
 
-            if (run.CanStartNextNight && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            if (run.CanStartNextNight)
             {
-                RestartRun(advanceNight: true);
+                if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
+                    run.CycleReward(-1);
+                else if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
+                    run.CycleReward(1);
+                if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+                    RestartRun(advanceNight: true);
                 return;
             }
 
@@ -148,26 +153,28 @@ namespace Snowball
                 return;
             }
 
-            Vector2 look = mouse.delta.ReadValue() * 0.13f;
+            Vector2 look = mouse.delta.ReadValue() * settings.Sensitivity;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
-            pitch = Mathf.Clamp(pitch - look.y, -89.9f, 89.9f);
+            pitch = Mathf.Clamp(pitch + look.y * (settings.InvertY ? 1f : -1f), -89.9f, 89.9f);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
 
             int previousSlot = run.ActiveSlot;
-            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame)
+            if (keys.Pressed(GameAction.SlotOne))
                 run.SelectSlot(0);
-            else if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame)
+            else if (keys.Pressed(GameAction.SlotTwo))
                 run.SelectSlot(1);
-            else if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame)
+            else if (keys.Pressed(GameAction.SlotThree))
                 run.SelectSlot(2);
+            else if (keys.Pressed(GameAction.SlotFour))
+                run.SelectSlot(3);
 
             if (run.ActiveSlot != previousSlot && run.CanDropHeldItem)
                 hud?.ShowDropHint(run.ActiveSlot);
 
-            if (keyboard.qKey.wasPressedThisFrame)
+            if (keys.Pressed(GameAction.Drop))
                 run.DropHeldItem();
 
-            motor.UpdateCrouch(keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
+            motor.UpdateCrouch(keys.Held(GameAction.Crouch));
             Vector3 eye = standingViewPosition - Vector3.up * motor.ViewDrop;
             transform.localPosition = Vector3.MoveTowards(transform.localPosition, eye, 6f * Time.deltaTime);
 
@@ -177,7 +184,7 @@ namespace Snowball
             bool canStrike = run.ShovelEquipped && run.CanStrikeSnowman(shovelRay);
             canDig = canStrike || (run.ShovelEquipped &&
                 snow.FindShovelImpact(shovelRay, Reach, Clearance, motor.transform, out hit, out surface));
-            bool swing = canStrike ? mouse.leftButton.wasPressedThisFrame : mouse.leftButton.isPressed;
+            bool swing = canStrike ? keys.Pressed(GameAction.Dig) : keys.Held(GameAction.Dig);
             if (canDig && swing && Time.time >= nextDig)
             {
                 if (canStrike)
@@ -189,12 +196,13 @@ namespace Snowball
                     Dig(hit, surface);
             }
 
-            float forward = Axis(keyboard.wKey.isPressed, keyboard.sKey.isPressed);
-            float strafe = Axis(keyboard.dKey.isPressed, keyboard.aKey.isPressed);
+            float forward = Axis(keys.Held(GameAction.Forward), keys.Held(GameAction.Backward));
+            float strafe = Axis(keys.Held(GameAction.Right), keys.Held(GameAction.Left));
             Vector3 input = Vector3.ClampMagnitude(new Vector3(strafe, 0f, forward), 1f);
             Vector3 previousFeet = motor.transform.position;
-            motor.Step(Quaternion.Euler(0f, yaw, 0f) * input, keyboard.spaceKey.wasPressedThisFrame,
+            motor.Step(Quaternion.Euler(0f, yaw, 0f) * input, keys.Pressed(GameAction.Jump),
                 Mathf.Min(Time.deltaTime, .05f));
+            run.Statistics.DistanceTravelled += Vector3.ProjectOnPlane(motor.transform.position - previousFeet, Vector3.up).magnitude;
             UpdateFootsteps(previousFeet);
             if (transform.position.y < startPosition.y - 30f)
             {
@@ -203,10 +211,10 @@ namespace Snowball
             }
 
             garland?.UpdateAim(new Ray(transform.position, transform.forward));
-            UpdateInteraction(keyboard.eKey.wasPressedThisFrame, keyboard.eKey.isPressed, Time.unscaledDeltaTime);
-            if (keyboard.fKey.wasPressedThisFrame)
-                garland?.Place();
-            if (keyboard.bKey.wasPressedThisFrame)
+            UpdateInteraction(keys.Pressed(GameAction.Interact), keys.Held(GameAction.Interact), Time.unscaledDeltaTime);
+            if (keys.Pressed(GameAction.Garland) && garland != null)
+                run.Statistics.LongestGarland = Mathf.Max(run.Statistics.LongestGarland, garland.Place());
+            if (keys.Pressed(GameAction.Bucket))
                 run.RemoveBucket();
 
             run.Tick(Time.deltaTime);
@@ -256,11 +264,13 @@ namespace Snowball
             float back = Mathf.Min(.46f, Vector3.Distance(transform.position, hit));
             Vector3 shoulderOffset = Vector3.down * (quiet ? .27f : .56f);
             float radius = quiet ? CrouchDigRadius : DigRadius;
-            if (surface != SnowSurface.Ice)
+            if (run.Reward == NightReward.Shovel)
+                radius *= 1.15f;
+            bool cutSnow = surface != SnowSurface.Ice &&
                 snow.CarveFromView(hit - direction * back + shoulderOffset,
                     hit + direction * (quiet ? .22f : .30f) + shoulderOffset, radius, transform.position, motor.transform);
             EmitShovelDebris(hit, direction, surface, quiet);
-            run.ReportPlayerDig(motor.transform.position, quiet, surface);
+            run.ReportPlayerDig(motor.transform.position, quiet, surface, cutSnow);
             SwingShovel(false, quiet, surface);
         }
 
@@ -268,11 +278,14 @@ namespace Snowball
         {
             striking = hitSnowman;
             swingDuration = (quiet ? CrouchDigInterval : DigInterval) + (surface == SnowSurface.Packed ? .13f : 0f);
+            if (run.Reward == NightReward.Shovel)
+                swingDuration *= .8f;
             nextDig = Time.time + swingDuration;
             if (surface != SnowSurface.Loose)
             {
                 audioSource.pitch = Random.Range(.94f, 1.06f);
-                audioSource.PlayOneShot(surface == SnowSurface.Ice ? iceImpact : packedImpact, quiet ? .19f : .44f);
+                audioSource.PlayOneShot(surface == SnowSurface.Ice ? iceImpact : packedImpact,
+                    (quiet ? .19f : .44f) * GameAudio.UnityEffects);
                 return;
             }
             if (quiet && quietDigEmitter == null && GameAudio.Ready)
@@ -285,7 +298,7 @@ namespace Snowball
             if (sound != 0)
                 return;
             audioSource.pitch = hitSnowman ? .68f : Random.Range(.89f, 1.12f);
-            audioSource.PlayOneShot(crunch, quiet ? .10f : .25f);
+            audioSource.PlayOneShot(crunch, (quiet ? .10f : .25f) * GameAudio.UnityEffects);
         }
 
         private void EmitShovelDebris(Vector3 hit, Vector3 direction, SnowSurface surface, bool quiet)
@@ -361,12 +374,22 @@ namespace Snowball
             bool snowUnderfoot = Physics.Raycast(feet + Vector3.up * .25f, Vector3.down, out RaycastHit floor,
                 .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && snow.OwnsCollider(floor.collider);
             GameAudio.Footstep(gameObject, snowUnderfoot);
+            if (!motor.IsCrouching)
+                run.ReportPlayerFootstep(feet);
             lastStepOnSnow = snowUnderfoot;
         }
 
         private void LateUpdate()
         {
-            garland?.RefreshLighting();
+            if (menu?.BlocksGameplay == true)
+            {
+                endNightHeld = -1f;
+                garland?.HidePreview();
+                if (hud != null)
+                    hud.gameObject.SetActive(false);
+                return;
+            }
+            garland?.RefreshLighting(run?.GarlandThreat);
             bool showShovel = run != null && run.ShovelEquipped && !run.TreeAttacked;
             if (shovelView != null && shovelView.activeSelf != showShovel)
                 shovelView.SetActive(showShovel);
@@ -410,13 +433,32 @@ namespace Snowball
             canDig = false;
         }
 
+        private void StartCampaign()
+        {
+            run.BeginCampaign();
+            RestartRun();
+        }
+
         private void RestartRun(bool advanceNight = false)
         {
             snow.Reset();
             ResetPlayer();
             run.Reset(advanceNight);
-            garland?.Reset();
-            hud?.ClearDropHint();
+            if (run.ShelterSpawn is Pose start)
+            {
+                motor.ResetPosition(start.position);
+                transform.rotation = start.rotation;
+                yaw = start.rotation.eulerAngles.y;
+                pitch = 0f;
+            }
+            bool blackout = run.Modifier == NightModifier.Blackout;
+            blackoutLighting.SetActive(blackout);
+            if (garland != null)
+            {
+                garland.Reset(blackout, run.ShelterSpawn);
+                garland.LightShelterRoute(run.ShelterRoute);
+            }
+            hud?.ResetRoundHints();
             for (int i = 0; i < sceneProps.Length; i++)
             {
                 Rigidbody body = sceneProps[i];
@@ -472,6 +514,8 @@ namespace Snowball
 
         private void OnDestroy()
         {
+            menu?.Dispose();
+            blackoutLighting?.SetActive(false);
             if (snow == null)
                 return;
 

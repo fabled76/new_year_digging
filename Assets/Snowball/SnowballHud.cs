@@ -10,6 +10,7 @@ namespace Snowball
     {
         private const float SlotHeightIncrease = 30f;
         private const float SlotIconSize = 40f;
+        private const float QuotaHintSeconds = 5f;
         private static readonly Color32 DigColor = new(238, 193, 139, 255);
         private static readonly Color32 ReticleColor = new(244, 237, 222, 230);
         private static readonly Color32 WarningColor = new(255, 138, 105, 255);
@@ -41,6 +42,8 @@ namespace Snowball
         private float phaseHintUntil;
         private int displayedOrnamentPoints = -1;
         private int displayedQuota = -1;
+        private bool displayedQuotaMet;
+        private float quotaHintUntil;
         private int displayedHealth = -1;
         private int dropHintSlot = -1;
         private float dropHintUntil;
@@ -49,15 +52,38 @@ namespace Snowball
         private Image[] slotIcons;
         private Sprite[] itemIcons;
         private TMP_Text resultAction;
+        private TMP_Text resultStats;
+        private TMP_Text resultReward;
+        private NightReward displayedReward;
+        private Vector2[] originalSlotPositions;
+        private int displayedSlots;
         private TMP_Text[] slotValues;
         private RectTransform promptFrame;
-        private float promptMinWidth;
+        private RectTransform dropFrame;
+        private Vector2 dropFramePosition;
+        private RectTransform resultFrame;
+        private Vector2 promptMinSize;
+        private Vector2 resultMinSize;
+        private float hintViewportWidth = -1f;
+        private bool resultFitted;
+        internal TMP_FontAsset MenuFont => resultTitle.font;
+        internal GameBindings Bindings { get; set; }
+        private int displayedBindingVersion = -1;
+        private TMP_Text[] slotKeys;
 
         private void Awake()
         {
             resultAction = resultPanel.transform.Find("Restart").GetComponent<TMP_Text>();
+            resultFrame = (RectTransform)resultPanel.transform;
+            resultMinSize = resultFrame.rect.size;
+            resultStats = Instantiate(resultDetail, resultFrame);
+            resultStats.name = "Night Statistics";
+            resultReward = Instantiate(resultDetail, resultFrame);
+            resultReward.name = "Night Two Gift";
             promptFrame = (RectTransform)promptPanel.transform;
-            promptMinWidth = promptFrame.rect.width;
+            promptMinSize = promptFrame.rect.size;
+            if (dropHint != null)
+                dropFrame = CreateDropFrame();
             compassSprite = CreateCompassSprite();
             var directionImage = arrow.GetComponent<Image>();
             directionImage.sprite = compassSprite;
@@ -72,12 +98,29 @@ namespace Snowball
                 radar.anchoredPosition += Vector2.up * SlotHeightIncrease;
 
             itemIcons = Resources.LoadAll<Sprite>("Inventory Icons");
+            if (slots.Length == SnowballRun.SlotCount)
+            {
+                Image template = slots[^1];
+                TMP_Text lastLabel = slotItems[^1];
+                var extra = Instantiate(template, template.transform.parent);
+                extra.name = "Slot 4";
+                extra.transform.Find("Key").GetComponent<TMP_Text>().text = "4";
+                Array.Resize(ref slots, slots.Length + 1);
+                Array.Resize(ref slotItems, slotItems.Length + 1);
+                slots[^1] = extra;
+                slotItems[^1] = extra.transform.Find(lastLabel.name).GetComponent<TMP_Text>();
+                extra.gameObject.SetActive(false);
+            }
             slotIcons = new Image[slots.Length];
             slotValues = new TMP_Text[slots.Length];
+            slotKeys = new TMP_Text[slots.Length];
+            originalSlotPositions = new Vector2[slots.Length];
             for (int i = 0; i < slots.Length; i++)
             {
                 slotIcons[i] = CreateSlotIcon(slots[i].rectTransform, slotItems[i].rectTransform);
                 slotValues[i] = CreateSlotValue(slots[i].rectTransform, slotItems[i]);
+                slotKeys[i] = slots[i].transform.Find("Key")?.GetComponent<TMP_Text>();
+                originalSlotPositions[i] = slots[i].rectTransform.anchoredPosition;
                 UpdateSlotIcon(i, slotItems[i].text);
             }
         }
@@ -86,9 +129,28 @@ namespace Snowball
         {
             dropHintSlot = slot;
             dropHintUntil = Time.unscaledTime + 2f;
+            if (dropHint != null && Bindings != null)
+            {
+                string text = Bindings.FormatHint("Q   DROP");
+                if (dropHint.text != text)
+                {
+                    dropHint.text = text;
+                    if (dropFrame != null)
+                        FitHintFrame(dropFrame, Vector2.zero, 7f, dropHint);
+                }
+            }
         }
 
         internal void ClearDropHint() => dropHintSlot = -1;
+
+        internal void ResetRoundHints()
+        {
+            ClearDropHint();
+            displayedQuotaMet = false;
+            quotaHintUntil = 0f;
+            resultFitted = false;
+            displayedTreeStage = -1;
+        }
 
         internal void Refresh(SnowballRun run, Transform view, bool captured, bool canDig, bool digging,
             string garlandInteraction, string garlandPlacement, float endNightProgress)
@@ -96,6 +158,13 @@ namespace Snowball
             if (gameObject.activeSelf == run.Finale.Active)
                 gameObject.SetActive(!run.Finale.Active);
             if (run.Finale.Active) return;
+            ornaments.transform.parent.gameObject.SetActive(!run.IsOver);
+            if (health != null)
+                health.gameObject.SetActive(!run.IsOver);
+            float now = Time.unscaledTime;
+            float viewportWidth = ((RectTransform)transform).rect.width;
+            bool refitHints = !Mathf.Approximately(viewportWidth, hintViewportWidth);
+            hintViewportWidth = viewportWidth;
             int clockMinutes = run.ClockMinutes;
             if (displayedClockMinutes != clockMinutes)
             {
@@ -111,20 +180,30 @@ namespace Snowball
                 ornaments.SetText("{0}/{1}", displayedOrnamentPoints, displayedQuota);
             }
 
-            UpdatePhaseHint(run);
+            if (displayedQuotaMet != run.QuotaMet)
+            {
+                displayedQuotaMet = run.QuotaMet;
+                quotaHintUntil = displayedQuotaMet ? now + QuotaHintSeconds : 0f;
+            }
+
+            UpdatePhaseHint(run, now, refitHints);
             if (health != null && displayedHealth != run.Health)
             {
                 displayedHealth = run.Health;
                 health.SetHealth(displayedHealth, SnowballRun.MaxHealth);
             }
 
-            UpdateRadar(run, view, Time.unscaledTime);
+            UpdateRadar(run, view, now);
             UpdateHotbar(run);
             if (!captured || run.IsOver || run.ActiveSlot != dropHintSlot ||
-                !run.CanDropHeldItem || Time.unscaledTime >= dropHintUntil)
+                !run.CanDropHeldItem || now >= dropHintUntil)
                 ClearDropHint();
-            if (dropHint != null)
-                dropHint.gameObject.SetActive(dropHintSlot >= 0);
+            if (dropFrame != null)
+            {
+                if (refitHints)
+                    FitHintFrame(dropFrame, Vector2.zero, 7f, dropHint);
+                dropFrame.gameObject.SetActive(dropHintSlot >= 0);
+            }
             reticle.SetActive(captured && !run.IsOver);
             if (reticle.activeSelf)
                 UpdateReticle(canDig, digging);
@@ -139,28 +218,51 @@ namespace Snowball
                 else
                     hint = run.CanEndNight ? run.ActionHint : garlandInteraction ?? run.ActionHint;
                 if (captured && string.IsNullOrEmpty(hint))
-                    hint = garlandPlacement ?? string.Empty;
+                    hint = garlandPlacement ?? (now < quotaHintUntil ? "QUOTA MET   RETURN TO THE TREE" : string.Empty);
             }
+            if (Bindings != null && hint.Length > 0)
+                hint = Bindings.FormatHint(hint);
             promptPanel.SetActive(hint.Length != 0);
-            if (prompt.text != hint)
+            if (prompt.text != hint || refitHints)
             {
                 prompt.text = hint;
-                float textWidth = Mathf.Max(promptMinWidth - 14f, prompt.GetPreferredValues(hint).x);
-                prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
-                promptFrame.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth + 14f);
+                if (hint.Length != 0)
+                    FitHintFrame(promptFrame, promptMinSize, 7f, prompt);
             }
+            PositionDropFrame();
 
             resultPanel.SetActive(run.IsOver);
             if (!run.IsOver)
+            {
+                resultFitted = false;
+                return;
+            }
+
+            string action = run.CanStartNextNight ? "ENTER   START NIGHT 2" : Bindings?.FormatHint("R   RESTART") ?? "R   RESTART";
+            if (resultFitted && !refitHints && displayedReward == run.SelectedReward && resultAction.text == action)
                 return;
 
             resultTitle.text = run.HasWon ? "YOU SURVIVED" : "GAME OVER";
             resultTitle.color = run.HasWon ? DigColor : WarningColor;
             resultDetail.text = run.HasWon ? $"NIGHT {run.Night} COMPLETE" : run.IsDefeated ? "OUT OF HEALTH" : "THE TREE WOKE UP";
-            resultAction.text = run.CanStartNextNight ? "ENTER   START NIGHT 2" : "R   RESTART";
+            resultStats.text = run.NightSummary;
+            resultAction.text = action;
+            resultReward.gameObject.SetActive(run.CanStartNextNight);
+            displayedReward = run.SelectedReward;
+            if (run.CanStartNextNight)
+            {
+                int cost = SecondNightRules.Cost(displayedReward);
+                string pick = run.Surplus >= 2 ? "UP / DOWN   CHANGE GIFT" : "GIFTS START AT +2";
+                resultReward.text = $"{SecondNightRules.Name(run.UpcomingModifier)}\n" +
+                    $"GIFT   {SecondNightRules.Name(displayedReward)}   {cost}/{run.Surplus}\n{pick}";
+                FitHintFrame(resultFrame, resultMinSize, 16f, resultTitle, resultDetail, resultStats, resultReward, resultAction);
+            }
+            else
+                FitHintFrame(resultFrame, resultMinSize, 16f, resultTitle, resultDetail, resultStats, resultAction);
+            resultFitted = true;
         }
 
-        private void UpdatePhaseHint(SnowballRun run)
+        private void UpdatePhaseHint(SnowballRun run, float now, bool refit)
         {
             if (phaseHintPanel == null || phaseHint == null)
                 return;
@@ -168,16 +270,132 @@ namespace Snowball
             if (displayedTreeStage != run.TreeStage)
             {
                 displayedTreeStage = run.TreeStage;
-                phaseHintUntil = displayedTreeStage > 0 ? Time.unscaledTime + 4f : 0f;
-                phaseHint.text = displayedTreeStage == 1 ? "THE TREE IS WAKING" : "THE TREE IS ENRAGED";
+                bool introduction = displayedTreeStage == 0 && run.Modifier != NightModifier.None;
+                phaseHintUntil = displayedTreeStage > 0 || introduction ? now + 4f : 0f;
+                phaseHint.text = introduction ? SecondNightRules.Name(run.Modifier) :
+                    displayedTreeStage == 1 ? "THE TREE IS WAKING" : "THE TREE IS ENRAGED";
                 phaseHint.color = displayedTreeStage == 1 ? DigColor : WarningColor;
+                refit = true;
             }
-            phaseHintPanel.SetActive(!run.IsOver && Time.unscaledTime < phaseHintUntil);
+            bool visible = !run.IsOver && now < phaseHintUntil;
+            phaseHintPanel.SetActive(visible);
+            if (visible && refit)
+                FitHintFrame((RectTransform)phaseHintPanel.transform, new Vector2(0f, 33f), 12f, phaseHint);
+        }
+
+        private RectTransform CreateDropFrame()
+        {
+            var source = promptFrame.GetComponent<Image>();
+            var frame = new GameObject("Drop Hint Frame", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            frame.gameObject.layer = dropHint.gameObject.layer;
+            frame.sprite = source.sprite;
+            frame.type = source.type;
+            frame.color = source.color;
+            frame.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+            frame.raycastTarget = false;
+            RectTransform text = dropHint.rectTransform;
+            RectTransform rect = frame.rectTransform;
+            rect.SetParent(text.parent, false);
+            rect.anchorMin = text.anchorMin;
+            rect.anchorMax = text.anchorMax;
+            rect.pivot = text.pivot;
+            dropFramePosition = rect.anchoredPosition = text.anchoredPosition;
+            text.SetParent(rect, false);
+            dropHint.gameObject.SetActive(true);
+            rect.gameObject.SetActive(false);
+            return rect;
+        }
+
+        private void PositionDropFrame()
+        {
+            if (dropFrame == null || !dropFrame.gameObject.activeSelf)
+                return;
+
+            dropFrame.anchoredPosition = dropFramePosition;
+            if (!promptPanel.activeSelf)
+                return;
+
+            const float gap = 6f;
+            Transform parent = dropFrame.parent;
+            Vector3 promptMin = parent.InverseTransformPoint(promptFrame.TransformPoint(promptFrame.rect.min));
+            Vector3 promptMax = parent.InverseTransformPoint(promptFrame.TransformPoint(promptFrame.rect.max));
+            Vector3 dropMin = parent.InverseTransformPoint(dropFrame.TransformPoint(dropFrame.rect.min));
+            Vector3 dropMax = parent.InverseTransformPoint(dropFrame.TransformPoint(dropFrame.rect.max));
+            if (dropMax.x > promptMin.x && dropMin.x < promptMax.x &&
+                dropMax.y > promptMin.y - gap && dropMin.y < promptMax.y)
+                dropFrame.anchoredPosition += Vector2.up * (promptMin.y - gap - dropMax.y);
+        }
+
+        private void FitHintFrame(RectTransform frame, Vector2 minimum, float topPadding, params TMP_Text[] labels)
+        {
+            const float edge = 12f;
+            const float horizontalPadding = 12f;
+            const float bottomPadding = 7f;
+            const float lineGap = 9f;
+            Rect viewport = ((RectTransform)transform).rect;
+            float frameX = transform.InverseTransformPoint(frame.position).x;
+            float maxWidth = float.PositiveInfinity;
+            if (frame.pivot.x > 0f)
+                maxWidth = (frameX - viewport.xMin - edge) / frame.pivot.x;
+            if (frame.pivot.x < 1f)
+                maxWidth = Mathf.Min(maxWidth, (viewport.xMax - frameX - edge) / (1f - frame.pivot.x));
+
+            float width = minimum.x;
+            foreach (TMP_Text label in labels)
+            {
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                width = Mathf.Max(width, Mathf.Ceil(label.GetPreferredValues(label.text, float.PositiveInfinity, float.PositiveInfinity).x)
+                    + horizontalPadding * 2f);
+            }
+            width = Mathf.Min(width, Mathf.Max(maxWidth, horizontalPadding * 2f + 1f));
+            float innerWidth = width - horizontalPadding * 2f;
+            float stackHeight = lineGap * (labels.Length - 1);
+            foreach (TMP_Text label in labels)
+            {
+                label.textWrappingMode = TextWrappingModes.Normal;
+                float height = Mathf.Ceil(label.GetPreferredValues(label.text, innerWidth, float.PositiveInfinity).y) + 2f;
+                RectTransform text = label.rectTransform;
+                text.anchorMin = text.anchorMax = new Vector2(.5f, 1f);
+                text.pivot = new Vector2(.5f, 1f);
+                text.sizeDelta = new Vector2(innerWidth, height);
+                stackHeight += height;
+            }
+
+            float contentHeight = topPadding + stackHeight + bottomPadding;
+            float frameHeight = Mathf.Max(minimum.y, contentHeight);
+            frame.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            frame.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, frameHeight);
+            float top = topPadding + (frameHeight - contentHeight) * .5f;
+            foreach (TMP_Text label in labels)
+            {
+                label.rectTransform.anchoredPosition = new Vector2(0f, -top);
+                top += label.rectTransform.rect.height + lineGap;
+            }
         }
 
         private void UpdateHotbar(SnowballRun run)
         {
-            for (int i = 0; i < slots.Length; i++)
+            int visibleSlots = Mathf.Min(slots.Length, run.InventorySlots);
+            if (Bindings != null && displayedBindingVersion != Bindings.Version)
+            {
+                displayedBindingVersion = Bindings.Version;
+                for (int i = 0; i < slots.Length; i++)
+                    if (slotKeys[i] != null)
+                        slotKeys[i].text = Bindings.BindingName(GameAction.SlotOne + i, compact: true);
+            }
+            if (displayedSlots != visibleSlots && slots.Length > SnowballRun.SlotCount)
+            {
+                displayedSlots = visibleSlots;
+                Vector2 step = originalSlotPositions[2] - originalSlotPositions[1];
+                bool backpack = visibleSlots > SnowballRun.SlotCount;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    Vector2 original = i == 3 ? originalSlotPositions[2] + step : originalSlotPositions[i];
+                    slots[i].rectTransform.anchoredPosition = original - (backpack ? step * .5f : Vector2.zero);
+                    slots[i].gameObject.SetActive(i < visibleSlots);
+                }
+            }
+            for (int i = 0; i < visibleSlots; i++)
             {
                 Sprite frame = i == run.ActiveSlot ? slotSelected : slotIdle;
                 if (slots[i].sprite != frame)

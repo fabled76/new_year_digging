@@ -28,6 +28,35 @@ namespace Snowball
                 UpdateMount();
         }
 
+        internal static Transform Alternate(Transform original, Vector3 position)
+        {
+            var root = new GameObject(original.name + " Night Two");
+            root.SetActive(false);
+            root.transform.SetParent(original.parent);
+            root.transform.SetPositionAndRotation(position, original.rotation);
+            root.transform.localScale = original.localScale;
+            if (original.TryGetComponent<TreeOrnamentMount>(out var source))
+            {
+                var mount = root.AddComponent<TreeOrnamentMount>();
+                mount.attachment = source.attachment;
+                mount.attachmentOffset = source.attachmentOffset;
+                mount.cordEnd = source.cordEnd;
+                if (source.cord != null)
+                {
+                    mount.cord = root.AddComponent<LineRenderer>();
+                    mount.cord.sharedMaterial = source.cord.sharedMaterial;
+                    mount.cord.widthCurve = source.cord.widthCurve;
+                    mount.cord.widthMultiplier = source.cord.widthMultiplier;
+                    mount.cord.shadowCastingMode = source.cord.shadowCastingMode;
+                    mount.cord.receiveShadows = source.cord.receiveShadows;
+                    mount.cord.positionCount = 2;
+                    mount.cord.enabled = false;
+                }
+            }
+            root.SetActive(true);
+            return root.transform;
+        }
+
         private void LateUpdate() => UpdateMount();
 
         private void UpdateMount()

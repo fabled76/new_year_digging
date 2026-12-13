@@ -18,7 +18,7 @@ namespace Snowball
         private bool freshFall;
         private bool released;
 
-        internal event Action Shattered;
+        internal event Action<Vector3> Shattered;
 
         private void Awake()
         {
@@ -57,7 +57,7 @@ namespace Snowball
             Vector3 point = collision.GetContact(0).point;
             GameAudio.PlayAt(SoundCue.OrnamentBreak, point);
             Burst(point);
-            Shattered?.Invoke();
+            Shattered?.Invoke(point);
         }
 
         private void OnCollisionStay(Collision collision)

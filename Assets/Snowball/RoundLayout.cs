@@ -36,6 +36,26 @@ namespace Snowball
             internal SiteKind Kind => siteKind;
 
             internal bool Contains(Transform parent) => root != null && parent != null && parent.IsChildOf(root);
+            internal bool ContainsPoint(Vector3 point)
+            {
+                if (geometry == null)
+                    return false;
+                foreach (Collider shape in geometry)
+                    if (shape != null && SnowVolume.IsInsideLocationCutout(shape, point))
+                        return true;
+                return false;
+            }
+
+            internal IEnumerable<Vector3> ShelterCenters()
+            {
+                if (geometry == null)
+                    yield break;
+                foreach (Collider shape in geometry)
+                    if (shape is BoxCollider box)
+                        yield return box.transform.TransformPoint(box.center);
+                    else if (shape is SphereCollider sphere)
+                        yield return sphere.transform.TransformPoint(sphere.center);
+            }
 
             internal Pose? OrnamentPose(Transform item) => root != null && fixedOrnament == item
                 ? new Pose(root.TransformPoint(fixedOrnamentHome.position), root.rotation * fixedOrnamentHome.rotation)
@@ -108,6 +128,17 @@ namespace Snowball
         internal int OrnamentPointQuota => ornamentPointQuota;
         internal Transform SnowmanOrnament => snowmanOrnament;
         internal MineCaves Mines => mines;
+        internal int BuildingCount => Array.FindAll(locations, location =>
+            location.Kind == SiteKind.Building && location.Root != null && location.Root.gameObject.activeInHierarchy).Length;
+
+        internal void VisitLocations(Vector3 center, HashSet<Transform> visited, HashSet<Transform> visitedMines)
+        {
+            foreach (Location location in locations)
+                if (location.Kind == SiteKind.Building && location.Root != null && location.Root.gameObject.activeInHierarchy &&
+                    !visited.Contains(location.Root) && location.ContainsPoint(center))
+                    visited.Add(location.Root);
+            mines?.Visit(center, visitedMines);
+        }
         internal Transform NextNutcracker(SnowVolume snow) => Reserve(nutcrackerSites, 3.65f, ref lastNutcracker, site =>
         {
             // A buried capsule needs a solid floor and space to make its first cut toward the hub.
@@ -176,7 +207,7 @@ namespace Snowball
         internal bool CanUseMineSite(Vector3 point) => IsFree(point, 5.2f);
         internal bool CanScatter(Vector3 point) => IsFree(point, 3.65f);
 
-        internal void PlaceGifts(SnowVolume snow)
+        internal void PlaceGifts(SnowVolume snow, Vector3 start, bool far)
         {
             if (mines != null)
                 foreach (Transform cave in mines.Caves)
@@ -188,8 +219,8 @@ namespace Snowball
                 if (location.Root == null || location.Kind == SiteKind.Building)
                     continue;
                 Transform site = location.Kind == SiteKind.PrizeGift
-                    ? Reserve(prizeGiftSites, 3.5f, ref lastPrize)
-                    : Reserve(decoyGiftSites, 3.5f, ref lastDecoy);
+                    ? Reserve(prizeGiftSites, 3.5f, ref lastPrize, farFrom: far ? start : null)
+                    : Reserve(decoyGiftSites, 3.5f, ref lastDecoy, farFrom: far ? start : null);
                 if (site == null)
                     continue;
                 location.Place(snow, new Pose(site.position, site.rotation), jitter: false);
@@ -244,7 +275,69 @@ namespace Snowball
             return sites;
         }
 
-        private Transform Reserve(Transform group, float spacing, ref int previous, Predicate<Transform> allowed = null)
+        internal List<Transform> ExtraSnowmanSites(Transform primary, int count, Vector3 start)
+        {
+            var chosen = new List<Transform>(count);
+            var candidates = new List<Transform>();
+            if (snowmanSites == null)
+                return chosen;
+            foreach (Transform site in snowmanSites)
+                if (site != primary && Vector3.Distance(site.position, start) > 4f && IsFree(site.position, 2.4f))
+                    candidates.Add(site);
+
+            while (chosen.Count < count && candidates.Count > 0)
+            {
+                int index = UnityEngine.Random.Range(0, candidates.Count);
+                Transform site = candidates[index];
+                candidates.RemoveAt(index);
+                if ((primary == null || Vector3.Distance(site.position, primary.position) > 2.4f) &&
+                    !chosen.Exists(other => Vector3.Distance(other.position, site.position) < 2.4f))
+                    chosen.Add(site);
+            }
+            for (int i = 0; chosen.Count < count && i < snowmanSites.childCount; i++)
+            {
+                Transform site = snowmanSites.GetChild(i);
+                if (site != primary && !chosen.Contains(site))
+                    chosen.Add(site);
+            }
+            return chosen;
+        }
+
+        internal bool TryShelterStart(SnowVolume snow, Vector3 hubFeet, List<Vector3> route, out Pose spawn)
+        {
+            var buildings = new List<Location>();
+            foreach (Location site in locations)
+                if (site.Kind == SiteKind.Building && site.Root != null && site.Root.gameObject.activeInHierarchy)
+                    buildings.Add(site);
+
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                int next = UnityEngine.Random.Range(i, buildings.Count);
+                (buildings[i], buildings[next]) = (buildings[next], buildings[i]);
+                foreach (Vector3 center in buildings[i].ShelterCenters())
+                {
+                    foreach (RaycastHit hit in Physics.RaycastAll(center + Vector3.up * .6f, Vector3.down, 3.8f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        if (hit.normal.y < .65f || hit.rigidbody != null)
+                            continue;
+                        Vector3 feet = hit.point + Vector3.up * .06f;
+                        Vector3 waist = feet + Vector3.up * .85f;
+                        if (!buildings[i].ContainsPoint(waist) || snow.Sample(waist) < .32f ||
+                            !snow.TryStarterPassage(hubFeet, feet, route))
+                            continue;
+                        snow.CarveStarterPassage(route);
+                        Vector3 direction = Vector3.ProjectOnPlane(route[^2] - feet, Vector3.up);
+                        spawn = new Pose(feet, Quaternion.LookRotation(direction.normalized));
+                        return true;
+                    }
+                }
+            }
+            spawn = default;
+            return false;
+        }
+
+        private Transform Reserve(Transform group, float spacing, ref int previous, Predicate<Transform> allowed = null, Vector3? farFrom = null)
         {
             int count = group != null ? group.childCount : 0;
             if (count == 0)
@@ -255,7 +348,12 @@ namespace Snowball
                     open.Add(i);
 
             if (open.Count != 0)
-                previous = open[UnityEngine.Random.Range(0, open.Count)];
+            {
+                if (farFrom is Vector3 from)
+                    open.Sort((a, b) => (group.GetChild(b).position - from).sqrMagnitude.CompareTo((group.GetChild(a).position - from).sqrMagnitude));
+                int options = farFrom.HasValue ? Mathf.CeilToInt(open.Count * .40f) : open.Count;
+                previous = open[UnityEngine.Random.Range(0, options)];
+            }
             else if (previous < 0 || !Fits(group.GetChild(previous)))
                 return null;
 

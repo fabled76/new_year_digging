@@ -20,6 +20,7 @@ namespace Snowball
 
         internal Vector4 ScreenParameters => new(pixelSize, colorReduction, colorLevels, ditherStrength);
         internal int DitherPixelSize => ditherPixelSize;
+        internal bool EffectEnabled { get => effectEnabled; set => effectEnabled = value; }
 
         private void OnEnable() => Active.Add(this);
 

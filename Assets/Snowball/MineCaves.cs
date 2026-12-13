@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Snowball
@@ -12,7 +13,22 @@ namespace Snowball
 
         internal Transform CartToy => cartToy;
         internal Transform CartSocket => cartSocket;
-        internal System.Collections.Generic.IReadOnlyList<Transform> Caves => caves;
+        internal IReadOnlyList<Transform> Caves => caves;
+        internal int ActiveCount => System.Array.FindAll(caves, IsActive).Length;
+
+        internal void Visit(Vector3 center, HashSet<Transform> visited)
+        {
+            foreach (Transform cave in caves)
+            {
+                if (!IsActive(cave) || visited.Contains(cave))
+                    continue;
+                Vector3 local = cave.InverseTransformPoint(center);
+                if (Mathf.Abs(local.x) < 1f && local.y > .25f && local.y < 2.25f && Mathf.Abs(local.z) < 1.65f)
+                    visited.Add(cave);
+            }
+        }
+
+        private static bool IsActive(Transform cave) => cave != null && cave.gameObject.activeInHierarchy;
 
         internal void Place(SnowVolume snow, System.Predicate<Vector3> allowed)
         {
