@@ -1,0 +1,6 @@
+Auxiliary Bus	ID	Name			Wwise Object Path	Notes
+	787104409	Aux_Music_TapeMono			\Default Work Unit\Main Audio Bus\Music\Aux_Music_TapeMono	
+
+Effect plug-ins	ID	Name	Type				Notes
+	93429098	TapeMono_EQ	Wwise Parametric EQ			
+

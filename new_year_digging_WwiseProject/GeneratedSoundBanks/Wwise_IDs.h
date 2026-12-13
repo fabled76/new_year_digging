@@ -19,22 +19,36 @@ namespace AK
         static const AkUniqueID PLAY_BOXRED_OPEN = 3660791017U;
         static const AkUniqueID PLAY_BUCKET_FALL = 2945729896U;
         static const AkUniqueID PLAY_BUCKET_WEAR = 1796783538U;
+        static const AkUniqueID PLAY_CHANDELIER_FALL = 2051685337U;
         static const AkUniqueID PLAY_CLOCK_CHIME = 1921150573U;
         static const AkUniqueID PLAY_CLOCK_TICK_LOOP = 299954533U;
         static const AkUniqueID PLAY_DIG = 3092915530U;
         static const AkUniqueID PLAY_FOOTSTEP = 1602358412U;
+        static const AkUniqueID PLAY_GARLAND_BULB_OFF = 387005581U;
+        static const AkUniqueID PLAY_GARLAND_BULB_ON = 1372737089U;
+        static const AkUniqueID PLAY_ICE_BREAK = 147749391U;
         static const AkUniqueID PLAY_JACK_SPRING = 562484161U;
         static const AkUniqueID PLAY_LAMP_HUM_LOOP = 714285952U;
         static const AkUniqueID PLAY_MIMIC_CHOMP = 2055967775U;
+        static const AkUniqueID PLAY_MUSIC_GAMEPLAY = 1182046178U;
+        static const AkUniqueID PLAY_NEW_YEAR_SOUND = 791989208U;
+        static const AkUniqueID PLAY_NUT_ALERT = 919624688U;
         static const AkUniqueID PLAY_NUT_ATTACK = 1041534554U;
         static const AkUniqueID PLAY_NUT_BITE = 1810978760U;
         static const AkUniqueID PLAY_NUT_GRAB = 2381486560U;
         static const AkUniqueID PLAY_NUT_STEP = 2703355808U;
         static const AkUniqueID PLAY_NUT_WINDUP = 2337749807U;
         static const AkUniqueID PLAY_ORNAMENT_BREAK = 2263324342U;
+        static const AkUniqueID PLAY_ORNAMENT_DROP = 4275135186U;
         static const AkUniqueID PLAY_ORNAMENT_HANG = 689566305U;
+        static const AkUniqueID PLAY_ORNAMENT_PICKUP = 1170319685U;
         static const AkUniqueID PLAY_PLAYER_EATEN = 4064288851U;
+        static const AkUniqueID PLAY_PLAYER_JUMP = 562256996U;
+        static const AkUniqueID PLAY_PLAYER_LAND = 4249207015U;
+        static const AkUniqueID PLAY_QUOTA_COMPLETE = 2831838336U;
         static const AkUniqueID PLAY_SHOVEL_DROP = 3592491365U;
+        static const AkUniqueID PLAY_SHOVEL_PICKUP = 70508234U;
+        static const AkUniqueID PLAY_SNOW_STORM = 571309689U;
         static const AkUniqueID PLAY_SNOWBALL_HIT = 2029215870U;
         static const AkUniqueID PLAY_SNOWMAN_HEAD_LAND = 2409926442U;
         static const AkUniqueID PLAY_SNOWMAN_HIT = 1451646219U;
@@ -43,6 +57,7 @@ namespace AK
         static const AkUniqueID PLAY_SNOWMAN_ROLL_LOOP = 3810135322U;
         static const AkUniqueID PLAY_SNOWMAN_THROW = 4004748556U;
         static const AkUniqueID PLAY_STAR_PLACE = 2871160454U;
+        static const AkUniqueID PLAY_STINGER_WIN = 470132223U;
         static const AkUniqueID PLAY_STOVE_FIRE_LOOP = 3309178425U;
         static const AkUniqueID PLAY_TREE_ENRAGE = 425682707U;
         static const AkUniqueID PLAY_TREE_SNORE = 1783641766U;
@@ -50,6 +65,8 @@ namespace AK
         static const AkUniqueID STOP_AMB_SNOW_LOOP = 643520423U;
         static const AkUniqueID STOP_CLOCK_TICK_LOOP = 4001623559U;
         static const AkUniqueID STOP_LAMP_HUM_LOOP = 3789804482U;
+        static const AkUniqueID STOP_MUSIC_GAMEPLAY = 1597068008U;
+        static const AkUniqueID STOP_SNOW_STORM = 772862527U;
         static const AkUniqueID STOP_SNOWMAN_ROLL_LOOP = 169920800U;
         static const AkUniqueID STOP_STOVE_FIRE_LOOP = 2173301327U;
         static const AkUniqueID STOP_TREE_SNORE = 122267476U;
@@ -70,6 +87,11 @@ namespace AK
 
     } // namespace SWITCHES
 
+    namespace GAME_PARAMETERS
+    {
+        static const AkUniqueID MUSIC_CORRUPTION = 4086708778U;
+    } // namespace GAME_PARAMETERS
+
     namespace BANKS
     {
         static const AkUniqueID INIT = 1355168291U;
@@ -79,7 +101,15 @@ namespace AK
     namespace BUSSES
     {
         static const AkUniqueID MAIN_AUDIO_BUS = 2246998526U;
+        static const AkUniqueID MUSIC = 3991942870U;
+        static const AkUniqueID MUSIC_BASE = 1361677454U;
+        static const AkUniqueID MUSIC_MELODY = 1424066621U;
     } // namespace BUSSES
+
+    namespace AUX_BUSSES
+    {
+        static const AkUniqueID AUX_MUSIC_TAPEMONO = 787104409U;
+    } // namespace AUX_BUSSES
 
     namespace AUDIO_DEVICES
     {

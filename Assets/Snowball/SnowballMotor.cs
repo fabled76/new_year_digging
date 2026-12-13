@@ -18,6 +18,8 @@ namespace Snowball
 
         internal bool IsCrouching { get; private set; }
         internal bool IsGrounded => controller.isGrounded;
+        internal bool Jumped { get; private set; }
+        internal bool Landed { get; private set; }
         internal float ViewDrop => standingHeight - controller.height;
 
         private void Awake()
@@ -70,12 +72,15 @@ namespace Snowball
         internal void Step(Vector3 direction, bool jump, float delta)
         {
             float gravity = Physics.gravity.y;
+            bool wasGrounded = controller.isGrounded;
+            Jumped = wasGrounded && jump && !IsCrouching;
             if (controller.isGrounded)
                 verticalSpeed = jump && !IsCrouching ? Mathf.Sqrt(-2f * gravity * jumpHeight) : -2f;
 
             verticalSpeed += gravity * delta;
             float moveSpeed = IsCrouching ? speed * .42f : speed;
             CollisionFlags contacts = controller.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * delta);
+            Landed = !wasGrounded && controller.isGrounded && verticalSpeed < -3.5f;
             if ((contacts & CollisionFlags.Above) != 0 && verticalSpeed > 0f)
                 verticalSpeed = 0f;
         }

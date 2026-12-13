@@ -11,6 +11,9 @@ namespace Snowball
         private const uint SurfaceSwitch = 1834394558;
         private const uint SnowSurface = 787898836;
         private const uint FloorSurface = 1088209313;
+        private const uint MusicCorruption = 4086708778;
+        private const float MusicFirstDelay = 4f;
+        private const float MusicGapMin = 25f, MusicGapMax = 70f;
 
         [SerializeField] private Camera listener;
         [SerializeField] private Transform stove;
@@ -21,9 +24,14 @@ namespace Snowball
         private uint ambienceId;
         private uint stoveId;
         private uint clockId;
+        private GameObject musicEmitter, cutsceneEmitter;
+        private uint musicId;
+        private bool musicWanted, musicPlaying, musicRestarting;
+        private float nextMusicTime, musicCorruption, debugCorruption = -1f;
         private const string LanternGroup = "Lanterns between dig sites";
         private readonly List<uint> lampIds = new();
-        private enum Channel { Effects, QuietEffects, Ambience }
+        // Cutscene ignores the gameplay mute, so the intro storm is heard while the game itself is silent.
+        private enum Channel { Effects, QuietEffects, Ambience, Cutscene }
         private readonly Dictionary<GameObject, Channel> emitters = new();
         private readonly List<GameObject> deadEmitters = new();
         private static float masterVolume = 1f, effectsVolume = 1f, ambienceVolume = 1f, gameplayVolume = 1f;
@@ -66,6 +74,10 @@ namespace Snowball
                 var ambience = new GameObject("Snow Ambience Emitter");
                 ambience.transform.SetParent(listener.transform, false);
                 ambienceId = Play(SoundCue.SnowAmbience, ambience);
+                cutsceneEmitter = new GameObject("Cutscene Emitter");
+                cutsceneEmitter.transform.SetParent(listener.transform, false);
+                musicEmitter = new GameObject("Music Emitter");
+                musicEmitter.transform.SetParent(listener.transform, false);
             }
             stoveId = Play(SoundCue.StoveFire, stove != null ? stove.gameObject : null);
             clockId = Play(SoundCue.ClockTick, clock != null ? clock.gameObject : null);
@@ -74,6 +86,7 @@ namespace Snowball
                 foreach (Transform group in lanterns.transform)
                     foreach (Transform lantern in group)
                         lampIds.Add(Play(SoundCue.LampHum, lantern.gameObject));
+            StartMusic();
         }
 
         internal static uint Play(SoundCue cue, GameObject target)
@@ -82,8 +95,28 @@ namespace Snowball
                 return 0;
 
             TrackEmitter(target, cue is SoundCue.SnowAmbience or SoundCue.StoveFire or SoundCue.ClockTick or SoundCue.LampHum
+                    or SoundCue.MusicGameplay or SoundCue.MusicGameplayStop
                 ? Channel.Ambience : Channel.Effects);
             return AkUnitySoundEngine.PostEvent((uint)cue, target);
+        }
+
+        internal static uint PlayQuiet(SoundCue cue, GameObject target)
+        {
+            if (!Ready || target == null || !target.activeInHierarchy)
+                return 0;
+
+            TrackEmitter(target, Channel.QuietEffects);
+            return AkUnitySoundEngine.PostEvent((uint)cue, target);
+        }
+
+        // 2D sound that plays even while gameplay audio is muted (intro).
+        internal static uint PlayCutscene(SoundCue cue)
+        {
+            if (!Ready || active.cutsceneEmitter == null)
+                return 0;
+
+            TrackEmitter(active.cutsceneEmitter, Channel.Cutscene);
+            return AkUnitySoundEngine.PostEvent((uint)cue, active.cutsceneEmitter);
         }
 
         internal static uint PlayQuietDig(GameObject target)
@@ -115,6 +148,98 @@ namespace Snowball
             TrackEmitter(target, Channel.Effects);
             AkUnitySoundEngine.SetSwitch(SurfaceSwitch, snow ? SnowSurface : FloorSurface, target);
             AkUnitySoundEngine.PostEvent((uint)SoundCue.Footstep, target);
+        }
+
+        // Sound with a Surface switch (Snow / Floor): landings, dropped ornaments.
+        internal static void PlaySurface(SoundCue cue, GameObject target, bool snow)
+        {
+            if (!Ready || target == null || !target.activeInHierarchy)
+                return;
+
+            TrackEmitter(target, Channel.Effects);
+            AkUnitySoundEngine.SetSwitch(SurfaceSwitch, snow ? SnowSurface : FloorSurface, target);
+            AkUnitySoundEngine.PostEvent((uint)cue, target);
+        }
+
+        internal static void PlaySurfaceAt(SoundCue cue, Vector3 position, bool snow)
+        {
+            if (!Ready)
+                return;
+
+            var source = new GameObject(cue.ToString());
+            source.transform.SetParent(active.transform);
+            source.transform.position = position;
+            PlaySurface(cue, source, snow);
+            Destroy(source, 5f);
+        }
+
+        // Music: one 32-bar pass, then a random pause, then again. Music_Corruption (0..100) wears the "tape" out.
+        // Called at the start of every night: the loop starts again from the top after a short breath.
+        internal static void StartMusic()
+        {
+            if (active == null)
+                return;
+            active.musicWanted = true;
+            active.nextMusicTime = Time.time + MusicFirstDelay;
+            if (Ready && active.musicPlaying && active.musicEmitter != null)
+            {
+                active.musicRestarting = true;
+                AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicGameplayStop, active.musicEmitter);
+            }
+        }
+
+        internal static void StopMusic()
+        {
+            if (active == null)
+                return;
+            active.musicWanted = false;
+            if (Ready && active.musicPlaying && active.musicEmitter != null)
+                AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicGameplayStop, active.musicEmitter);
+        }
+
+        internal static void SetMusicCorruption(float value)
+        {
+            if (active == null)
+                return;
+            active.musicCorruption = Mathf.Clamp(value, 0f, 100f);
+            if (Ready)
+                AkUnitySoundEngine.SetRTPCValue(MusicCorruption,
+                    active.debugCorruption >= 0f ? active.debugCorruption : active.musicCorruption);
+        }
+
+        private void Update()
+        {
+#if UNITY_EDITOR
+            // F9 in the editor: force Music_Corruption 0 -> 50 -> 100 -> back to game time, to audition the tape wear.
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.f9Key.wasPressedThisFrame)
+            {
+                debugCorruption = debugCorruption < 0f ? 0f : debugCorruption < 100f ? debugCorruption + 50f : -1f;
+                Debug.Log(debugCorruption < 0f ? "[GameAudio] Music_Corruption follows the clock" :
+                    $"[GameAudio] Music_Corruption forced to {debugCorruption}");
+                SetMusicCorruption(musicCorruption);
+                if (musicWanted && !musicPlaying)
+                    nextMusicTime = Time.time;
+            }
+#endif
+            if (!Ready || !musicWanted || musicPlaying || musicEmitter == null || Time.time < nextMusicTime)
+                return;
+
+            TrackEmitter(musicEmitter, Channel.Ambience);
+            musicId = AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicGameplay, musicEmitter,
+                (uint)AkCallbackType.AK_EndOfEvent, OnMusicEnded, null);
+            musicPlaying = musicId != 0;
+            if (!musicPlaying)
+                nextMusicTime = Time.time + 5f;
+        }
+
+        private void OnMusicEnded(object cookie, AkCallbackType type, AkCallbackInfo info)
+        {
+            musicPlaying = false;
+            musicId = 0;
+            if (!musicRestarting)
+                nextMusicTime = Time.time + Random.Range(MusicGapMin, MusicGapMax);
+            musicRestarting = false;
         }
 
         internal static void Stop(uint playingId)
@@ -161,11 +286,11 @@ namespace Snowball
 
         private static void ApplyVolume(GameObject target, Channel channel)
         {
-            float channelVolume = channel == Channel.Ambience ? ambienceVolume : effectsVolume;
+            float channelVolume = channel is Channel.Ambience or Channel.Cutscene ? ambienceVolume : effectsVolume;
             if (channel == Channel.QuietEffects)
                 channelVolume *= .4f;
             AkUnitySoundEngine.SetGameObjectOutputBusVolume(AkUnitySoundEngine.GetAkGameObjectID(target),
-                ulong.MaxValue, masterVolume * gameplayVolume * channelVolume);
+                ulong.MaxValue, masterVolume * (channel == Channel.Cutscene ? 1f : gameplayVolume) * channelVolume);
         }
 
         private static void EnsureEmitter(GameObject target)
@@ -185,6 +310,7 @@ namespace Snowball
                 Stop(ambienceId);
                 Stop(stoveId);
                 Stop(clockId);
+                Stop(musicId);
                 foreach (uint lampId in lampIds)
                     Stop(lampId);
                 AkBankManager.UnloadBank(Bank);

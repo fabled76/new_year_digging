@@ -339,6 +339,8 @@ namespace Snowball
             caveInFlurry.Clear();
             Remaining = NightDuration;
             result = Result.Running;
+            GameAudio.SetMusicCorruption(0f);
+            GameAudio.StartMusic();
             roundEntrance = controller.bounds.center;
             System.Array.Clear(slots, 0, slots.Length);
             ActiveSlot = ShovelSlot;
@@ -490,6 +492,7 @@ namespace Snowball
             if (snow.InsideGlobe(playerBounds.center, 0f))
                 Statistics.Explore(layout, controller.transform.position, playerBounds.center);
             Remaining = Mathf.Max(0f, Remaining - delta);
+            GameAudio.SetMusicCorruption(100f * (1f - Remaining / NightDuration));
             if (Remaining == 0f)
             {
                 FinishNight(Result.Midnight);
@@ -572,6 +575,8 @@ namespace Snowball
                 treeVoice = 0;
                 currentStage = -1;
                 Victory.Begin();
+                GameAudio.StopMusic();
+                GameAudio.Play(SoundCue.StingerWin, player.gameObject);
             }
             else if (result == Result.Midnight)
             {
@@ -579,6 +584,7 @@ namespace Snowball
                 if (Modifier == NightModifier.Freeze)
                     snow.FreezeRemainingSnow(1f);
                 Finale.Begin();
+                GameAudio.StopMusic();
             }
             foreach (Snowman enemy in snowmen)
                 enemy.StopBall();
@@ -657,6 +663,7 @@ namespace Snowball
                 theftTarget ??= toy;
                 Pose drop = ImpactDropPose(toy.CollisionBox, false, i * 2);
                 toy.Drop(drop.position, drop.rotation);
+                PlayOrnamentDrop(drop.position);
                 slots[i] = null;
                 Physics.SyncTransforms();
             }
@@ -696,6 +703,7 @@ namespace Snowball
                 return;
             Transform item = stolenToy.Item;
             stolenToy.Drop(item.position, item.rotation);
+            PlayOrnamentDrop(item.position);
             stolenToy = null;
         }
 
@@ -712,11 +720,27 @@ namespace Snowball
             if (held != null)
             {
                 held.Drop(drop.position, drop.rotation);
+                PlayOrnamentDrop(drop.position);
                 slots[ActiveSlot] = null;
                 return;
             }
 
             DropShovel(drop);
+        }
+
+        private void PlayOrnamentDrop(Vector3 position)
+        {
+            bool onSnow = false;
+            float nearest = float.PositiveInfinity;
+            foreach (RaycastHit hit in Physics.RaycastAll(position + Vector3.up * .3f, Vector3.down, 2.5f,
+                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.attachedRigidbody != null || hit.collider == controller || hit.distance >= nearest)
+                    continue;
+                nearest = hit.distance;
+                onSnow = snow.OwnsCollider(hit.collider);
+            }
+            GameAudio.PlaySurfaceAt(SoundCue.OrnamentDrop, position, onSnow);
         }
 
         private void DropShovel(Pose drop)
@@ -848,7 +872,10 @@ namespace Snowball
                 toy.Hang();
                 GameAudio.Play(toy.Name == "RED STAR" ? SoundCue.StarPlace : SoundCue.OrnamentHang, toy.Socket.gameObject);
                 slots[slot] = null;
+                bool quotaWasMet = QuotaMet;
                 OrnamentPoints += toy.Points;
+                if (!quotaWasMet && QuotaMet)
+                    GameAudio.Play(SoundCue.QuotaComplete, player.gameObject);
                 if (ActiveSlot == slot)
                     SelectSlot(ShovelSlot);
                 return;
@@ -856,6 +883,7 @@ namespace Snowball
             if (!HasShovel && CanReach(droppedShovel.worldCenterOfMass, .43f, droppedShovel.transform, shovelCollisionBox))
             {
                 droppedShovel.gameObject.SetActive(false);
+                GameAudio.Play(SoundCue.ShovelPickup, player.gameObject);
                 SelectSlot(ShovelSlot);
                 return;
             }
@@ -893,6 +921,7 @@ namespace Snowball
             if (pickedUp == theftTarget)
                 theftTarget = null;
             pickedUp.Store(player, ActiveSlot == free);
+            GameAudio.Play(SoundCue.OrnamentPickup, player.gameObject);
             pickedUp.Room?.TakeKeepsake();
         }
 

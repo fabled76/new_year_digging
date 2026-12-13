@@ -148,6 +148,7 @@ namespace Snowball
                     ShowStock(false);
                     break;
                 case Interaction.Retrieve:
+                    GameAudio.PlayAt(SoundCue.GarlandBulbOff, bulbs[^1].Light.transform.position);
                     Object.Destroy(bulbs[^1].Light.gameObject);
                     cableLength = Mathf.Max(0f, cableLength - bulbs[^1].CableLength);
                     bulbs.RemoveAt(bulbs.Count - 1);
@@ -170,6 +171,7 @@ namespace Snowball
             var (light, glass) = MakeLight(candidate, from, bulbs.Count, $"Garland bulb {bulbs.Count + 1}");
             float segmentLength = Vector3.Distance(from, light.transform.position);
             bulbs.Add((light, glass, segmentLength));
+            GameAudio.PlayAt(SoundCue.GarlandBulbOn, light.transform.position);
             cableLength += segmentLength;
             carrying = Remaining > 0;
             HidePreview();
