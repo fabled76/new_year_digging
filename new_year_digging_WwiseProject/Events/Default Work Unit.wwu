@@ -656,6 +656,62 @@
 						</Action>
 					</ChildrenList>
 				</Event>
+				<Event Name="Play_Music_Chase" ID="{D1D2531A-09C4-4410-B575-53460A70203F}">
+					<ChildrenList>
+						<Action Name="" ID="{0307F133-3CF6-447B-888F-60C04B87A5C8}" ShortID="850106785">
+							<PropertyList>
+								<Property Name="Delay" Type="Real64" Value="0.65"/>
+								<Property Name="FadeTime" Type="Real64" Value="0.5"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Music_Chase" ID="{3F20A365-2BE1-41FE-B11B-B71AD59032C3}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Music_Chase" ID="{58FFB204-FC4B-4E16-9618-2A35B4B1EA31}">
+					<ChildrenList>
+						<Action Name="" ID="{3EF1B7FD-FB1C-44CD-B839-1C99B471B5D6}" ShortID="460455771">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+								<Property Name="FadeTime" Type="Real64" Value="2.5"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Music_Chase" ID="{3F20A365-2BE1-41FE-B11B-B71AD59032C3}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Play_UI_Note" ID="{FC6871DC-A8C0-42D9-AB82-C5CBE4CEC26E}">
+					<ChildrenList>
+						<Action Name="" ID="{52C71B71-2732-4BB0-951E-40B0F37F9245}" ShortID="181851613">
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="UI_Note" ID="{4B22012F-C9BA-43E0-96CA-89574C499FCF}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
+				<Event Name="Stop_Music_Gameplay_Slow" ID="{76AF5645-60EE-4B13-A0A7-5ADDCFCB4D36}">
+					<ChildrenList>
+						<Action Name="" ID="{3C28CE6A-8F8B-4F37-B032-B98D08A81282}" ShortID="1032780177">
+							<PropertyList>
+								<Property Name="ActionType" Type="int16" Value="2"/>
+								<Property Name="FadeTime" Type="Real64" Value="4"/>
+							</PropertyList>
+							<ReferenceList>
+								<Reference Name="Target">
+									<ObjectRef Name="Music_Gameplay_Loop" ID="{E218A907-E407-43D6-A9AC-29041836A3B3}" WorkUnitID="{4AB8ADCA-6ACA-4CC9-BEAA-9B74C62458EF}"/>
+								</Reference>
+							</ReferenceList>
+						</Action>
+					</ChildrenList>
+				</Event>
 			</ChildrenList>
 		</WorkUnit>
 	</Events>

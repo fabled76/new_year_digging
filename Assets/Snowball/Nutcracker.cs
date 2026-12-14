@@ -120,6 +120,8 @@ namespace Snowball
 
         internal Transform Lure => lure;
         internal bool IsAwake => body != null && body.enabled && state != State.Buried;
+        // Same condition the statistics count as a chase: the eyes glow while it hunts the player.
+        internal bool IsChasing => IsAwake && state != State.Stunned && sightGrace > 0f;
 
         private void Awake()
         {

@@ -30,6 +30,7 @@ namespace AK
         static const AkUniqueID PLAY_JACK_SPRING = 562484161U;
         static const AkUniqueID PLAY_LAMP_HUM_LOOP = 714285952U;
         static const AkUniqueID PLAY_MIMIC_CHOMP = 2055967775U;
+        static const AkUniqueID PLAY_MUSIC_CHASE = 742679528U;
         static const AkUniqueID PLAY_MUSIC_GAMEPLAY = 1182046178U;
         static const AkUniqueID PLAY_NEW_YEAR_SOUND = 791989208U;
         static const AkUniqueID PLAY_NUT_ALERT = 919624688U;
@@ -62,10 +63,13 @@ namespace AK
         static const AkUniqueID PLAY_TREE_ENRAGE = 425682707U;
         static const AkUniqueID PLAY_TREE_SNORE = 1783641766U;
         static const AkUniqueID PLAY_TREE_WAKEUP = 3388316766U;
+        static const AkUniqueID PLAY_UI_NOTE = 1143711511U;
         static const AkUniqueID STOP_AMB_SNOW_LOOP = 643520423U;
         static const AkUniqueID STOP_CLOCK_TICK_LOOP = 4001623559U;
         static const AkUniqueID STOP_LAMP_HUM_LOOP = 3789804482U;
+        static const AkUniqueID STOP_MUSIC_CHASE = 2242407582U;
         static const AkUniqueID STOP_MUSIC_GAMEPLAY = 1597068008U;
+        static const AkUniqueID STOP_MUSIC_GAMEPLAY_SLOW = 1516292232U;
         static const AkUniqueID STOP_SNOW_STORM = 772862527U;
         static const AkUniqueID STOP_SNOWMAN_ROLL_LOOP = 169920800U;
         static const AkUniqueID STOP_STOVE_FIRE_LOOP = 2173301327U;
@@ -103,6 +107,7 @@ namespace AK
         static const AkUniqueID MAIN_AUDIO_BUS = 2246998526U;
         static const AkUniqueID MUSIC = 3991942870U;
         static const AkUniqueID MUSIC_BASE = 1361677454U;
+        static const AkUniqueID MUSIC_CHASE_BUS = 3283389646U;
         static const AkUniqueID MUSIC_MELODY = 1424066621U;
     } // namespace BUSSES
 

@@ -14,6 +14,8 @@ namespace Snowball
         private const uint MusicCorruption = 4086708778;
         private const float MusicFirstDelay = 4f;
         private const float MusicGapMin = 25f, MusicGapMax = 70f;
+        private const float ChaseMinTime = 4f; // chase music plays at least this long, so short glimpses don't flicker it
+        private const float MusicAfterChaseMin = 8f, MusicAfterChaseMax = 16f;
 
         [SerializeField] private Camera listener;
         [SerializeField] private Transform stove;
@@ -24,14 +26,17 @@ namespace Snowball
         private uint ambienceId;
         private uint stoveId;
         private uint clockId;
-        private GameObject musicEmitter, cutsceneEmitter;
+        private GameObject musicEmitter, cutsceneEmitter, uiEmitter, uiHoverEmitter;
         private uint musicId;
-        private bool musicWanted, musicPlaying, musicRestarting;
+        private bool musicWanted, musicPlaying, musicRestarting, chasing;
+        private float chaseSince;
+        private bool debugChase;
         private float nextMusicTime, musicCorruption, debugCorruption = -1f;
         private const string LanternGroup = "Lanterns between dig sites";
         private readonly List<uint> lampIds = new();
         // Cutscene ignores the gameplay mute, so the intro storm is heard while the game itself is silent.
-        private enum Channel { Effects, QuietEffects, Ambience, Cutscene }
+        // Cutscene and Ui ignore the gameplay mute (the menu mutes gameplay while it is open).
+        private enum Channel { Effects, QuietEffects, Ambience, Cutscene, Ui, UiQuiet }
         private readonly Dictionary<GameObject, Channel> emitters = new();
         private readonly List<GameObject> deadEmitters = new();
         private static float masterVolume = 1f, effectsVolume = 1f, ambienceVolume = 1f, gameplayVolume = 1f;
@@ -74,6 +79,10 @@ namespace Snowball
                 var ambience = new GameObject("Snow Ambience Emitter");
                 ambience.transform.SetParent(listener.transform, false);
                 ambienceId = Play(SoundCue.SnowAmbience, ambience);
+                uiEmitter = new GameObject("UI Emitter");
+                uiEmitter.transform.SetParent(listener.transform, false);
+                uiHoverEmitter = new GameObject("UI Hover Emitter");
+                uiHoverEmitter.transform.SetParent(listener.transform, false);
                 cutsceneEmitter = new GameObject("Cutscene Emitter");
                 cutsceneEmitter.transform.SetParent(listener.transform, false);
                 musicEmitter = new GameObject("Music Emitter");
@@ -107,6 +116,18 @@ namespace Snowball
 
             TrackEmitter(target, Channel.QuietEffects);
             return AkUnitySoundEngine.PostEvent((uint)cue, target);
+        }
+
+        // Menu note (UI_01..05 at random): full level on a press, quieter on hover.
+        internal static void PlayUi(bool hover)
+        {
+            if (!Ready)
+                return;
+            GameObject emitter = hover ? active.uiHoverEmitter : active.uiEmitter;
+            if (emitter == null)
+                return;
+            TrackEmitter(emitter, hover ? Channel.UiQuiet : Channel.Ui);
+            AkUnitySoundEngine.PostEvent((uint)SoundCue.UiNote, emitter);
         }
 
         // 2D sound that plays even while gameplay audio is muted (intro).
@@ -179,6 +200,7 @@ namespace Snowball
         {
             if (active == null)
                 return;
+            EndChase();
             active.musicWanted = true;
             active.nextMusicTime = Time.time + MusicFirstDelay;
             if (Ready && active.musicPlaying && active.musicEmitter != null)
@@ -193,8 +215,50 @@ namespace Snowball
             if (active == null)
                 return;
             active.musicWanted = false;
+            EndChase();
             if (Ready && active.musicPlaying && active.musicEmitter != null)
                 AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicGameplayStop, active.musicEmitter);
+        }
+
+        // Called every tick with whether the nutcracker is hunting the player.
+        // Start: the night theme fades out (2 s) and Music_Chase fades in (0.5 s).
+        // End: Music_Chase fades out (2.5 s) and the night theme comes back after a short pause.
+        internal static void SetChase(bool on)
+        {
+            if (active == null)
+                return;
+            on |= active.debugChase;
+            if (on == active.chasing)
+                return;
+            if (on)
+            {
+                if (!Ready || !active.musicWanted || active.musicEmitter == null)
+                    return;
+                active.chasing = true;
+                active.chaseSince = Time.time;
+                if (active.musicPlaying)
+                {
+                    active.musicRestarting = true;
+                    // 4 s fade so the night theme dissolves under the chase instead of cutting off.
+                    AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicGameplayStopSlow, active.musicEmitter);
+                }
+                TrackEmitter(active.musicEmitter, Channel.Ambience);
+                AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicChase, active.musicEmitter);
+                return;
+            }
+            if (Time.time - active.chaseSince < ChaseMinTime)
+                return;
+            EndChase();
+            active.nextMusicTime = Time.time + Random.Range(MusicAfterChaseMin, MusicAfterChaseMax);
+        }
+
+        private static void EndChase()
+        {
+            if (active == null || !active.chasing)
+                return;
+            active.chasing = false;
+            if (Ready && active.musicEmitter != null)
+                AkUnitySoundEngine.PostEvent((uint)SoundCue.MusicChaseStop, active.musicEmitter);
         }
 
         internal static void SetMusicCorruption(float value)
@@ -221,8 +285,17 @@ namespace Snowball
                 if (musicWanted && !musicPlaying)
                     nextMusicTime = Time.time;
             }
+            // F10 in the editor: force the chase music on/off without being spotted by the nutcracker.
+            if (keyboard != null && keyboard.f10Key.wasPressedThisFrame)
+            {
+                debugChase = !debugChase;
+                if (!debugChase)
+                    chaseSince = -ChaseMinTime;
+                Debug.Log(debugChase ? "[GameAudio] Chase music forced ON" : "[GameAudio] Chase music follows the nutcracker");
+                SetChase(false);
+            }
 #endif
-            if (!Ready || !musicWanted || musicPlaying || musicEmitter == null || Time.time < nextMusicTime)
+            if (!Ready || !musicWanted || musicPlaying || chasing || musicEmitter == null || Time.time < nextMusicTime)
                 return;
 
             TrackEmitter(musicEmitter, Channel.Ambience);
@@ -287,10 +360,10 @@ namespace Snowball
         private static void ApplyVolume(GameObject target, Channel channel)
         {
             float channelVolume = channel is Channel.Ambience or Channel.Cutscene ? ambienceVolume : effectsVolume;
-            if (channel == Channel.QuietEffects)
+            if (channel is Channel.QuietEffects or Channel.UiQuiet)
                 channelVolume *= .4f;
             AkUnitySoundEngine.SetGameObjectOutputBusVolume(AkUnitySoundEngine.GetAkGameObjectID(target),
-                ulong.MaxValue, masterVolume * (channel == Channel.Cutscene ? 1f : gameplayVolume) * channelVolume);
+                ulong.MaxValue, masterVolume * (channel is Channel.Cutscene or Channel.Ui or Channel.UiQuiet ? 1f : gameplayVolume) * channelVolume);
         }
 
         private static void EnsureEmitter(GameObject target)

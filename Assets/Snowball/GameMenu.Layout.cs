@@ -194,6 +194,7 @@ namespace Snowball
             slider.value = current;
             var value = Label(format(current), row, 14, Accent);
             AnchorRight(value.rectTransform, new Vector2(62f, 32f), -4f);
+            AddHoverNote(sliderRoot.gameObject);
             slider.onValueChanged.AddListener(newValue =>
             {
                 change(newValue);
@@ -266,8 +267,19 @@ namespace Snowball
                 pressedColor = new Color32(129, 63, 54, 255), disabledColor = Edge,
                 colorMultiplier = 1f, fadeDuration = .08f
             };
-            button.onClick.AddListener(() => action());
+            button.onClick.AddListener(() =>
+            {
+                GameAudio.PlayUi(false);
+                action();
+            });
+            AddHoverNote(button.gameObject);
             return button;
+        }
+
+        // A quiet note when the mouse moves onto a control.
+        private static void AddHoverNote(GameObject target)
+        {
+            target.AddComponent<UiHoverNote>();
         }
 
         private TMP_Text Label(string text, Transform parent, float size, Color color,

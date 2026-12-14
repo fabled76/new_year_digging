@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{5C75237B-E50E-4B7D-BEC0-C0CA92F2A8BD}",
     "Language": "SFX",
-    "Hash": "{63CACB62-547C-5C74-54C8-98928C1CE3A6}",
+    "Hash": "{02A969E9-E37D-EC64-F74D-6D0CAFA6A7BF}",
     "ObjectPath": "\\SoundBanks\\Default Work Unit\\Main",
     "ShortName": "Main",
     "Path": "Main.bnk",
@@ -136,6 +136,14 @@
       "CachePath": "2A/{2A69D8BE-6A04-D4A9-61C2-B55CAE48958F}.wem"
      },
      {
+      "Id": "161850851",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Run_01.wav",
+      "CachePath": "57/{5701A0BF-7D53-7D75-111C-3163F794753A}.wem"
+     },
+     {
       "Id": "171312008",
       "Language": "SFX",
       "Streaming": "false",
@@ -238,6 +246,14 @@
       "Location": "Memory",
       "ShortName": "Garland_Bulb_Off_01.wav",
       "CachePath": "F9/{F9C760BC-A44C-044B-857D-7EE3E674C1E5}.wem"
+     },
+     {
+      "Id": "268634630",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_05.wav",
+      "CachePath": "E8/{E89EE3B7-572A-8FAF-E8BD-92B1EA6C3DD5}.wem"
      },
      {
       "Id": "269764221",
@@ -536,6 +552,14 @@
       "CachePath": "D9/{D9EFAAB7-3173-8585-2EA4-8887262ED2E9}.wem"
      },
      {
+      "Id": "600328731",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_01.wav",
+      "CachePath": "A6/{A6382C29-A547-ED17-D305-9B4C985F9A0C}.wem"
+     },
+     {
       "Id": "603465559",
       "Language": "SFX",
       "Streaming": "false",
@@ -592,6 +616,14 @@
       "CachePath": "11/{1178EAEF-4BED-EA8A-13B8-3FA966A5FB4F}.wem"
      },
      {
+      "Id": "644232285",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_04.wav",
+      "CachePath": "2E/{2ED35998-45EC-01FC-0FDD-8B7E0C5028C4}.wem"
+     },
+     {
       "Id": "653793660",
       "Language": "SFX",
       "Streaming": "false",
@@ -606,6 +638,14 @@
       "Location": "Memory",
       "ShortName": "Nutcracker\\Nut_Grab_02.wav",
       "CachePath": "61/{6191AB92-3EB2-CDF4-AA90-CBCCAB662952}.wem"
+     },
+     {
+      "Id": "660525407",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_03.wav",
+      "CachePath": "0D/{0DABE5C4-FF8E-04AC-A7F5-CFE2F882EBA1}.wem"
      },
      {
       "Id": "662039175",
@@ -838,6 +878,14 @@
       "Location": "Memory",
       "ShortName": "Snowman_Head_Land_01.wav",
       "CachePath": "EF/{EF762BD4-93D0-0F31-8534-7FD2D58E4B06}.wem"
+     },
+     {
+      "Id": "928295605",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_02.wav",
+      "CachePath": "DF/{DF0D3562-CF67-FA78-3CBB-0ECAEF1252F5}.wem"
      },
      {
       "Id": "933921863",
@@ -1277,6 +1325,19 @@
       "MediaRefs": [
        {
         "Id": "857903453"
+       }
+      ]
+     },
+     {
+      "Id": "742679528",
+      "Name": "Play_Music_Chase",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Music_Chase",
+      "GUID": "{D1D2531A-09C4-4410-B575-53460A70203F}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "161850851"
        }
       ]
      },
@@ -1977,6 +2038,33 @@
       ]
      },
      {
+      "Id": "1143711511",
+      "Name": "Play_UI_Note",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_UI_Note",
+      "GUID": "{FC6871DC-A8C0-42D9-AB82-C5CBE4CEC26E}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "4.402146",
+      "DurationMax": "5.8612084",
+      "MediaRefs": [
+       {
+        "Id": "268634630"
+       },
+       {
+        "Id": "600328731"
+       },
+       {
+        "Id": "644232285"
+       },
+       {
+        "Id": "660525407"
+       },
+       {
+        "Id": "928295605"
+       }
+      ]
+     },
+     {
       "Id": "643520423",
       "Name": "Stop_Amb_Snow_Loop",
       "ObjectPath": "\\Events\\Default Work Unit\\Stop_Amb_Snow_Loop",
@@ -2010,10 +2098,32 @@
       "DurationMax": "0"
      },
      {
+      "Id": "2242407582",
+      "Name": "Stop_Music_Chase",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Chase",
+      "GUID": "{58FFB204-FC4B-4E16-9618-2A35B4B1EA31}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
       "Id": "1597068008",
       "Name": "Stop_Music_Gameplay",
       "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Gameplay",
       "GUID": "{26D9228C-D67E-4315-95BF-9249E812A25E}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "1516292232",
+      "Name": "Stop_Music_Gameplay_Slow",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Gameplay_Slow",
+      "GUID": "{76AF5645-60EE-4B13-A0A7-5ADDCFCB4D36}",
       "MaxAttenuation": "0",
       "MaxAttenuationType": "Finite",
       "DurationType": "OneShot",
@@ -2089,6 +2199,6 @@
     ]
    }
   ],
-  "FileHash": "{ACF879BA-44EE-FD61-6D28-E59630E8FAE3}"
+  "FileHash": "{43352498-EC65-47D0-4B1A-3C8F80B6536A}"
  }
 }
