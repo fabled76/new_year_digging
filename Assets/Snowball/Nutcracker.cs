@@ -78,6 +78,7 @@ namespace Snowball
         private float timeInView;
         private Vector3 lastSeenPosition;
         private Vector3 previousDig, heardFeet, scanHeading, lastSeenHeading;
+        private float nextAlertSound;
         private float digWindow, investigationTravel, investigationScan;
         private bool Investigating => investigationTravel > 0f || investigationScan > 0f;
         private Vector3 steeringHeading;
@@ -119,6 +120,8 @@ namespace Snowball
 
         internal Transform Lure => lure;
         internal bool IsAwake => body != null && body.enabled && state != State.Buried;
+        // Same condition the statistics count as a chase: the eyes glow while it hunts the player.
+        internal bool IsChasing => IsAwake && state != State.Stunned && sightGrace > 0f;
 
         private void Awake()
         {
@@ -267,6 +270,11 @@ namespace Snowball
 
         private void InvestigateAt(Vector3 feet)
         {
+            if (!Investigating && Time.time >= nextAlertSound)
+            {
+                nextAlertSound = Time.time + 4f;
+                GameAudio.Play(SoundCue.NutAlert, gameObject);
+            }
             if (!Investigating)
             {
                 patrol.Interrupt();

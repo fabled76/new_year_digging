@@ -14,6 +14,7 @@ namespace Snowball
         [SerializeField] private AudioClip chime;
         [SerializeField] private AudioClip fall;
 
+        private const float NewYearRepeat = 14f; // New_Year_Sound is 10.8 s, ~3 s pause between passes
         private const float FallSeconds = .82f;
         private const float OpenSeconds = .64f;
         private Vector3 chandelierHome;
@@ -25,6 +26,7 @@ namespace Snowball
         private bool triggered;
         private bool impacted;
         private bool exitOpen;
+        private uint newYearSound;
 
         internal bool Triggered => triggered;
         internal bool ExitOpen => exitOpen;
@@ -46,6 +48,8 @@ namespace Snowball
             elapsed = 0f;
             toastDelay = .9f;
             toast.Stop();
+            GameAudio.Stop(newYearSound);
+            newYearSound = 0;
             effects.Stop();
             chandelier.SetLocalPositionAndRotation(chandelierHome, chandelierRotation);
             shutter.localPosition = shutterHome;
@@ -61,6 +65,8 @@ namespace Snowball
 
             triggered = true;
             toast.Stop();
+            GameAudio.Stop(newYearSound);
+            newYearSound = 0;
             effects.PlayOneShot(chime, GameAudio.UnityEffects);
         }
 
@@ -73,8 +79,11 @@ namespace Snowball
                 toastDelay -= delta;
                 if (toastDelay <= 0f)
                 {
-                    toast.Play();
-                    toastDelay = 6.4f;
+                    // Wwise New_Year_Sound replaces the generated toast; the old clip only plays if Wwise is not ready.
+                    newYearSound = GameAudio.Play(SoundCue.NewYearSound, toast.gameObject);
+                    if (newYearSound == 0)
+                        toast.Play();
+                    toastDelay = newYearSound != 0 ? NewYearRepeat : 6.4f;
                 }
                 return;
             }
@@ -93,7 +102,7 @@ namespace Snowball
             {
                 impacted = true;
                 chandelierLight.intensity = lightIntensity * .26f;
-                effects.PlayOneShot(fall, GameAudio.UnityEffects);
+                GameAudio.PlayAt(SoundCue.ChandelierFall, chandelier.position);
             }
 
             float open = Mathf.SmoothStep(0f, 1f, (elapsed - FallSeconds) / OpenSeconds);

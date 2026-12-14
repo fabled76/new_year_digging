@@ -1,5 +1,22 @@
+Game Parameter	ID	Name			Wwise Object Path	Notes
+	4086708778	Music_Corruption			\Default Work Unit\Music_Corruption	
+
 Audio Bus	ID	Name			Wwise Object Path	Notes
+	1361677454	Music_Base			\Default Work Unit\Main Audio Bus\Music\Music_Base	
+	1424066621	Music_Melody			\Default Work Unit\Main Audio Bus\Music\Music_Melody	
 	2246998526	Main Audio Bus			\Default Work Unit\Main Audio Bus	
+	3283389646	Music_Chase_Bus			\Default Work Unit\Main Audio Bus\Music_Chase_Bus	
+	3991942870	Music			\Default Work Unit\Main Audio Bus\Music	
+
+Auxiliary Bus	ID	Name			Wwise Object Path	Notes
+	787104409	Aux_Music_TapeMono			\Default Work Unit\Main Audio Bus\Music\Aux_Music_TapeMono	
+
+Effect plug-ins	ID	Name	Type				Notes
+	74574125	Melody_Wow	Wwise Flanger			
+	93429098	TapeMono_EQ	Wwise Parametric EQ			
+	175475705	Melody_Flutter	Wwise Flanger			
+	544665641	Base_Wow	Wwise Flanger			
+	907855930	Melody_TapeSat	Wwise Guitar Distortion			
 
 Audio Devices	ID	Name	Type				Notes
 	2317455096	No_Output	No Output			

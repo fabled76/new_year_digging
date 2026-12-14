@@ -192,6 +192,8 @@ namespace Snowball
                     ShowStock(false);
                     break;
                 case Interaction.Retrieve:
+                    // One click sound at the bulb that was grabbed, not one per removed bulb.
+                    GameAudio.PlayAt(SoundCue.GarlandBulbOff, aimedChain[aimedBulb].Light.transform.position);
                     bool owned = aimedChain == bulbs;
                     bool room = aimedChain == roomBulbs;
                     if (room)
@@ -236,6 +238,7 @@ namespace Snowball
             Bulb bulb = MakeLight(candidate, CableStart, bulbs.Count, $"Garland bulb {bulbs.Count + 1}");
             bulbs.Add(bulb);
             cableLength += bulb.CableLength;
+            GameAudio.PlayAt(SoundCue.GarlandBulbOn, bulb.Light.transform.position);
             carrying = Remaining > 0;
             HidePreview();
             return cableLength;

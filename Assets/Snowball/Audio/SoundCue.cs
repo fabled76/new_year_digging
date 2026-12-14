@@ -36,6 +36,27 @@ namespace Snowball
         SnowmanRoll = 3810135322,
         BucketFall = 2945729896,
         BucketWear = 1796783538,
-        LampHum = 714285952
+        LampHum = 714285952,
+        ShovelPickup = 70508234,
+        PlayerJump = 562256996,
+        PlayerLand = 4249207015,
+        OrnamentPickup = 1170319685,
+        OrnamentDrop = 4275135186,
+        NutAlert = 919624688,
+        GarlandBulbOn = 1372737089,
+        GarlandBulbOff = 387005581,
+        QuotaComplete = 2831838336,
+        StingerWin = 470132223,
+        MusicGameplay = 1182046178,
+        MusicGameplayStop = 1597068008,
+        IceBreak = 147749391,
+        SnowStorm = 571309689,
+        SnowStormStop = 772862527,
+        ChandelierFall = 2051685337,
+        NewYearSound = 791989208,
+        MusicChase = 742679528,
+        MusicChaseStop = 2242407582,
+        MusicGameplayStopSlow = 1516292232,
+        UiNote = 1143711511
     }
 }

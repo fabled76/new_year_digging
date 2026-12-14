@@ -1,29 +1,48 @@
 Event	ID	Name			Wwise Object Path	Notes
+	70508234	Play_Shovel_Pickup			\Default Work Unit\Play_Shovel_Pickup	
 	122267476	Stop_Tree_Snore			\Default Work Unit\Stop_Tree_Snore	
+	147749391	Play_Ice_Break			\Default Work Unit\Play_Ice_Break	
 	169920800	Stop_Snowman_Roll_Loop			\Default Work Unit\Stop_Snowman_Roll_Loop	
 	299954533	Play_Clock_Tick_Loop			\Default Work Unit\Play_Clock_Tick_Loop	
+	387005581	Play_Garland_Bulb_Off			\Default Work Unit\Play_Garland_Bulb_Off	
 	425682707	Play_Tree_Enrage			\Default Work Unit\Play_Tree_Enrage	
+	470132223	Play_Stinger_Win			\Default Work Unit\Play_Stinger_Win	
+	562256996	Play_Player_Jump			\Default Work Unit\Play_Player_Jump	
 	562484161	Play_Jack_Spring			\Default Work Unit\Play_Jack_Spring	
+	571309689	Play_Snow_Storm			\Default Work Unit\Play_Snow_Storm	
 	643520423	Stop_Amb_Snow_Loop			\Default Work Unit\Stop_Amb_Snow_Loop	
 	689566305	Play_Ornament_Hang			\Default Work Unit\Play_Ornament_Hang	
 	714285952	Play_Lamp_Hum_Loop			\Default Work Unit\Play_Lamp_Hum_Loop	
+	742679528	Play_Music_Chase			\Default Work Unit\Play_Music_Chase	
+	772862527	Stop_Snow_Storm			\Default Work Unit\Stop_Snow_Storm	
+	791989208	Play_New_Year_Sound			\Default Work Unit\Play_New_Year_Sound	
+	919624688	Play_Nut_Alert			\Default Work Unit\Play_Nut_Alert	
 	1041534554	Play_Nut_Attack			\Default Work Unit\Play_Nut_Attack	
 	1125901817	Play_Snowman_Rebuild			\Default Work Unit\Play_Snowman_Rebuild	
+	1143711511	Play_UI_Note			\Default Work Unit\Play_UI_Note	
+	1170319685	Play_Ornament_Pickup			\Default Work Unit\Play_Ornament_Pickup	
+	1182046178	Play_Music_Gameplay			\Default Work Unit\Play_Music_Gameplay	
+	1372737089	Play_Garland_Bulb_On			\Default Work Unit\Play_Garland_Bulb_On	
 	1451646219	Play_Snowman_Hit			\Default Work Unit\Play_Snowman_Hit	
+	1516292232	Stop_Music_Gameplay_Slow			\Default Work Unit\Stop_Music_Gameplay_Slow	
+	1597068008	Stop_Music_Gameplay			\Default Work Unit\Stop_Music_Gameplay	
 	1602358412	Play_Footstep			\Default Work Unit\Play_Footstep	
 	1783641766	Play_Tree_Snore			\Default Work Unit\Play_Tree_Snore	
 	1796783538	Play_Bucket_Wear			\Default Work Unit\Play_Bucket_Wear	
 	1810978760	Play_Nut_Bite			\Default Work Unit\Play_Nut_Bite	
 	1921150573	Play_Clock_Chime			\Default Work Unit\Play_Clock_Chime	
 	2029215870	Play_Snowball_Hit			\Default Work Unit\Play_Snowball_Hit	
+	2051685337	Play_Chandelier_Fall			\Default Work Unit\Play_Chandelier_Fall	
 	2055967775	Play_Mimic_Chomp			\Default Work Unit\Play_Mimic_Chomp	
 	2173301327	Stop_Stove_Fire_Loop			\Default Work Unit\Stop_Stove_Fire_Loop	
+	2242407582	Stop_Music_Chase			\Default Work Unit\Stop_Music_Chase	
 	2263324342	Play_Ornament_Break			\Default Work Unit\Play_Ornament_Break	
 	2337749807	Play_Nut_Windup			\Default Work Unit\Play_Nut_Windup	
 	2338331593	Play_Box_Pop			\Default Work Unit\Play_Box_Pop	
 	2381486560	Play_Nut_Grab			\Default Work Unit\Play_Nut_Grab	
 	2409926442	Play_Snowman_Head_Land			\Default Work Unit\Play_Snowman_Head_Land	
 	2703355808	Play_Nut_Step			\Default Work Unit\Play_Nut_Step	
+	2831838336	Play_Quota_Complete			\Default Work Unit\Play_Quota_Complete	
 	2871160454	Play_Star_Place			\Default Work Unit\Play_Star_Place	
 	2945729896	Play_Bucket_Fall			\Default Work Unit\Play_Bucket_Fall	
 	3092915530	Play_Dig			\Default Work Unit\Play_Dig	
@@ -39,6 +58,8 @@ Event	ID	Name			Wwise Object Path	Notes
 	4001623559	Stop_Clock_Tick_Loop			\Default Work Unit\Stop_Clock_Tick_Loop	
 	4004748556	Play_Snowman_Throw			\Default Work Unit\Play_Snowman_Throw	
 	4064288851	Play_Player_Eaten			\Default Work Unit\Play_Player_Eaten	
+	4249207015	Play_Player_Land			\Default Work Unit\Play_Player_Land	
+	4275135186	Play_Ornament_Drop			\Default Work Unit\Play_Ornament_Drop	
 
 Switch Group	ID	Name			Wwise Object Path	Notes
 	1834394558	Surface			\Default Work Unit\Surface	
@@ -51,8 +72,10 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	12498226	Tree_WakeUp	.cache\69\{691563C3-706A-FFD9-E4DD-72CD9F40FC5B}.wem		\Containers\Default Work Unit\Tree\Tree_WakeUp		566348
 	23865559	Footstep_Floor_04	.cache\B6\{B6AC27B8-EAC1-7157-1D1A-D7B596C436F8}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Floor\Footstep_Floor_04		130486
 	26601105	Dig_04	.cache\92\{927990E3-B738-603B-02BD-6484F95C9405}.wem		\Containers\Default Work Unit\Player\Dig\Dig_04		94418
+	49724314	Player_Jump_Snow_02	.cache\7F\{7FB1DDAF-DAC9-8DED-47CB-257D3D99472B}.wem		\Containers\Default Work Unit\Player\Player_Jump\Player_Jump_Snow_02		140678
 	67048686	Ornament_Hang_05	.cache\FA\{FA3644F9-56BF-9AF4-8388-4AB1883EFF6F}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Hang\Ornament_Hang_05		230620
 	73709094	Nut_Attack_02	.cache\5D\{5D2847D3-2F4D-E303-1C13-A75FD5EB3DF7}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Attack\Nut_Attack_02		95238
+	81644883	Player_Jump_Snow_01	.cache\9D\{9DB6DCA3-8444-2FB4-6F1B-D981686BC1F3}.wem		\Containers\Default Work Unit\Player\Player_Jump\Player_Jump_Snow_01		125406
 	86151999	Lamp_Hum_Loop	.cache\F2\{F21A143B-D07B-4290-79E7-430880FB0323}.wem		\Containers\Default Work Unit\Ambience\Lamp_Hum_Loop		669790
 	90423821	Box_Vanish_02	.cache\40\{40B6616D-980F-856D-5DE4-77F7B228B99D}.wem		\Containers\Default Work Unit\Boxes\Box_Vanish\Box_Vanish_02		129902
 	108683650	Footstep_Snow_01	.cache\3D\{3D336BA3-73CC-0166-0C88-0BE75FF0BD79}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Snow\Footstep_Snow_01		101860
@@ -61,18 +84,24 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	115762900	Bucket_Fall_01	.cache\74\{749E1D7B-C300-24C0-D843-708B3B471850}.wem		\Containers\Default Work Unit\Snowman\Bucket_Fall\Bucket_Fall_01		278334
 	129560877	Shovel_Drop_02	.cache\64\{64E0A6C3-DF68-0DC0-A904-994C1A59123D}.wem		\Containers\Default Work Unit\Player\Shovel_Drop\Shovel_Drop_02		68416
 	154782475	Nut_Windup_01	.cache\2A\{2A69D8BE-6A04-D4A9-61C2-B55CAE48958F}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Windup\Nut_Windup_01		126000
+	161850851	Run_01	.cache\57\{5701A0BF-7D53-7D75-111C-3163F794753A}.wem		\Containers\Default Work Unit\Music_Chase\Music_Chase_Seg\Run_01		12289112
 	171312008	Bucket_Wear_02	.cache\36\{36E65970-B88E-CC74-AF79-496A7871E69D}.wem		\Containers\Default Work Unit\Snowman\Bucket_Wear\Bucket_Wear_02		292294
 	172422511	Footstep_Floor_01	.cache\C1\{C1D8AC71-08E8-E7BB-0001-96996C473DBA}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Floor\Footstep_Floor_01		128386
 	173078523	Footstep_Floor_02	.cache\A6\{A6D4B389-2FFE-DAC2-6AA9-52D6E4B0C035}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Floor\Footstep_Floor_02		126974
 	184397606	Clock_Chime	.cache\00\{007859BD-4EF1-6AA3-A126-9015EFAA4D3C}.wem		\Containers\Default Work Unit\Ambience\Clock_Chime		1435224
 	185498381	Bucket_Fall_02	.cache\9E\{9EAA2C7F-8FDA-7F1C-8541-AE0C641CBA03}.wem		\Containers\Default Work Unit\Snowman\Bucket_Fall\Bucket_Fall_02		257466
+	185956093	Ornament_Pickup_01	.cache\FB\{FB3BBE78-8DD5-7A26-DFB7-33F4BD01AE91}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Pickup\Ornament_Pickup_01		234310
 	204399319	Snowman_Throw_02	.cache\24\{245F36F6-B317-D619-9790-3596AAEE03A4}.wem		\Containers\Default Work Unit\Snowman\Snowman_Throw\Snowman_Throw_02		82882
 	218902467	Snowman_Roll_Loop	.cache\58\{58366632-61EB-5327-BA3B-264421CDE5EA}.wem		\Containers\Default Work Unit\Snowman\Snowman_Roll_Loop		795526
 	227796037	Nut_Attack_03	.cache\9B\{9BF6B2E3-CF5C-FC11-FEC7-8D45AF3561CB}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Attack\Nut_Attack_03		83686
 	228814161	Nut_Attack_01	.cache\42\{42CA8EAB-DF18-4F72-4376-F30735058C5A}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Attack\Nut_Attack_01		97628
 	232709382	Snowball_Hit_04	.cache\5F\{5F6AA2B2-316C-F54D-6D17-99962900A9AE}.wem		\Containers\Default Work Unit\Snowman\Snowball_Hit\Snowball_Hit_04		91152
+	236704312	Player_Land_Floor_01	.cache\74\{74C597A1-01D6-A9E3-23AE-73B4301FC784}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Floor\Player_Land_Floor_01		68154
+	243279009	Garland_Bulb_Off	.cache\F9\{F9C760BC-A44C-044B-857D-7EE3E674C1E5}.wem		\Containers\Default Work Unit\Ornaments\Garland_Bulb_Off		149506
+	268634630	UI_05	.cache\E8\{E89EE3B7-572A-8FAF-E8BD-92B1EA6C3DD5}.wem		\Containers\Default Work Unit\UI\UI_Note\UI_05		1125448
 	269764221	Nut_Grab_03	.cache\EC\{EC44ACA4-BFD1-8E34-ACDE-63F46FCF8316}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Grab\Nut_Grab_03		85536
 	272950559	BoxRed_Open	.cache\37\{37DB1B8F-0719-3E06-D0E6-00A79EBEB329}.wem		\Containers\Default Work Unit\Boxes\BoxRed_Open		197376
+	284515041	Ornament_Drop_Floor_02	.cache\87\{87E5702D-3ADF-AC8A-8C3F-255CEBB5F4D4}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Floor\Ornament_Drop_Floor_02		89522
 	296106254	Bucket_Wear_01	.cache\B0\{B0CA7101-878A-8BDC-45E0-189256207DB7}.wem		\Containers\Default Work Unit\Snowman\Bucket_Wear\Bucket_Wear_01		309510
 	303085802	Footstep_Floor_05	.cache\D3\{D3E71452-DA1D-4096-142C-C7244AA4622D}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Floor\Footstep_Floor_05		141804
 	303818198	Snowman_Rebuild	.cache\CA\{CABCEBC4-66C4-F2A6-4DB9-F6DB5D4651A7}.wem		\Containers\Default Work Unit\Snowman\Snowman_Rebuild		73930
@@ -82,49 +111,79 @@ In Memory Audio	ID	Name	Audio source file		Wwise Object Path	Notes	Data Size
 	329069030	Ornament_Break_03	.cache\7C\{7C1282F5-9622-80DD-3C1F-CF0FAD6CF2F3}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Break\Ornament_Break_03		65570
 	347358649	Tree_Sleep_02	.cache\06\{0681654D-8063-4922-4005-9A69C670465A}.wem		\Containers\Default Work Unit\Tree\Tree_Snore\Tree_Sleep_02		247020
 	361918525	Dig_01	.cache\9C\{9CF66E36-9385-41E3-DEFD-A9CC013822BE}.wem		\Containers\Default Work Unit\Player\Dig\Dig_01		90628
+	378961608	Chandelier_Fall	.cache\00\{00504480-31AD-00E9-AD76-CCD4F10AEB9A}.wem		\Containers\Default Work Unit\Ambience\Chandelier_Fall		200926
+	389892331	Player_Land_Floor_02	.cache\DF\{DF29CDDE-CF21-3E2C-B8F8-A383F595CF44}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Floor\Player_Land_Floor_02		72140
+	392942007	Garland_Bulb_On	.cache\05\{056F75A4-9708-4C07-F07D-9B398614E229}.wem		\Containers\Default Work Unit\Ornaments\Garland_Bulb_On		156248
 	403823492	Tree_Sleep_04	.cache\00\{0018E9F3-AA58-6C07-B6B2-000969C21D37}.wem		\Containers\Default Work Unit\Tree\Tree_Snore\Tree_Sleep_04		223802
 	418506077	Dig_05	.cache\57\{5758B63B-0EFA-4FD1-95A7-A59E8000F00F}.wem		\Containers\Default Work Unit\Player\Dig\Dig_05		93214
 	419220707	Nut_Bite	.cache\74\{741BAA06-15BF-3084-E81E-5E7D223AE3B7}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Bite		237120
+	421424001	Player_Land_Snow_02	.cache\76\{7663541F-3E74-BF93-96BF-61E0AF84CDB5}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Snow\Player_Land_Snow_02		77084
 	430530833	Shovel_Drop_03	.cache\54\{54900EF9-7A1E-97AA-AFD9-0322DC166789}.wem		\Containers\Default Work Unit\Player\Shovel_Drop\Shovel_Drop_03		63572
 	433999677	Nut_Windup_02	.cache\A2\{A267BE20-8C4E-0225-0251-E32DE0A86973}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Windup\Nut_Windup_02		128278
+	459860040	Quota_Complete	.cache\40\{4086C20B-9199-98D9-882B-F52CBBF2514C}.wem		\Containers\Default Work Unit\Ambience\Quota_Complete		916140
 	467240735	Player_Eaten_01	.cache\19\{1945060B-B7A3-27A3-D838-C6BE7022218E}.wem		\Containers\Default Work Unit\Player\Player_Eaten\Player_Eaten_01		1328892
+	523919454	Ice_Break_03	.cache\CD\{CDF3397F-208D-F516-BE6E-6538F8DFB5FA}.wem		\Containers\Default Work Unit\Player\Ice_Break\Ice_Break_03		61400
 	526549108	Snowman_Laugh_01	.cache\1C\{1C284187-7D1F-5763-DDA4-66346E2CA897}.wem		\Containers\Default Work Unit\Snowman\Snowman_Laugh\Snowman_Laugh_01		158350
 	528107583	Footstep_Snow_04	.cache\CD\{CD5DE49B-CF57-2DEB-A7F1-536EA1E9A42B}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Snow\Footstep_Snow_04		149232
 	534710380	Nut_Step_03	.cache\AD\{AD0A2649-3B8F-8AD8-BBFD-754B3CAD070E}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Step\Nut_Step_03		38976
 	534960084	Snowman_Throw_03	.cache\94\{94DA1D8C-A4BB-A22D-1BF3-5E56089AF64D}.wem		\Containers\Default Work Unit\Snowman\Snowman_Throw\Snowman_Throw_03		66890
+	541792938	Nut_Alert_01	.cache\E6\{E6C6EFF9-1AA6-E9EE-48D5-A9FD22DA8C5E}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Alert\Nut_Alert_01		1458192
 	542795372	Nut_Grab_01	.cache\F3\{F3E81F6D-303B-E1E2-ACA7-24F581FEBE8F}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Grab\Nut_Grab_01		106176
 	551141394	Player_Eaten_02	.cache\92\{92515FFA-D8B4-7655-928A-0B2FC75F5430}.wem		\Containers\Default Work Unit\Player\Player_Eaten\Player_Eaten_02		963188
+	576606705	Ornament_Drop_Snow_03	.cache\07\{07D830B1-159F-1578-CB1F-C81C03B42547}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Snow\Ornament_Drop_Snow_03		31774
 	584439195	Star_Place	.cache\06\{06A22B6E-7328-31DD-A5DF-7C9C1A54EB14}.wem		\Containers\Default Work Unit\Ornaments\Star_Place		644552
 	588496097	Snowball_Hit_03	.cache\AC\{ACDA186B-960D-386E-94C0-CE9A8016E9EC}.wem		\Containers\Default Work Unit\Snowman\Snowball_Hit\Snowball_Hit_03		107926
+	588580199	Player_Land_Floor_03	.cache\2A\{2A03E3E3-F288-954F-69BD-09695213960C}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Floor\Player_Land_Floor_03		66312
 	591380424	Nut_Step_01	.cache\9A\{9A327E48-6F0D-B2C2-2292-09E5B943E1F2}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Step\Nut_Step_01		39936
 	599336677	Jack_Spring	.cache\D9\{D9EFAAB7-3173-8585-2EA4-8887262ED2E9}.wem		\Containers\Default Work Unit\Boxes\Jack_Spring		252288
+	600328731	UI_01	.cache\A6\{A6382C29-A547-ED17-D305-9B4C985F9A0C}.wem		\Containers\Default Work Unit\UI\UI_Note\UI_01		845308
 	603465559	Snowman_Hit_03	.cache\EF\{EFBD4E21-70C9-2C75-2C2F-3C16371AE8C8}.wem		\Containers\Default Work Unit\Snowman\Snowman_Hit\Snowman_Hit_03		151102
 	617814776	Ornament_Hang_04	.cache\FD\{FD4EED17-67C4-D2CF-3493-6406A10042A4}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Hang\Ornament_Hang_04		201916
 	619938366	Box_Vanish_01	.cache\F9\{F966ED19-A761-3373-6F98-C7F653CA2EEF}.wem		\Containers\Default Work Unit\Boxes\Box_Vanish\Box_Vanish_01		138602
+	623175601	Ice_Break_01	.cache\38\{3873F837-B539-A039-D36E-2ADC307E18D1}.wem		\Containers\Default Work Unit\Player\Ice_Break\Ice_Break_01		70654
 	623293982	Ornament_Break_02	.cache\11\{11F0A395-5C61-248A-58DA-D49501F662C0}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Break\Ornament_Break_02		88848
 	628136161	Nut_Step_05	.cache\CC\{CC83DF1A-D82B-8735-CFA3-8C90B2094DDF}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Step\Nut_Step_05		44640
+	630419637	Ornament_Drop_Floor_01	.cache\11\{1178EAEF-4BED-EA8A-13B8-3FA966A5FB4F}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Floor\Ornament_Drop_Floor_01		104228
+	644232285	UI_04	.cache\2E\{2ED35998-45EC-01FC-0FDD-8B7E0C5028C4}.wem		\Containers\Default Work Unit\UI\UI_Note\UI_04		911228
 	653793660	Footstep_Snow_05	.cache\EC\{ECC962A8-71C8-0152-D2D3-4823CCF433A1}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Snow\Footstep_Snow_05		163254
 	656568850	Nut_Grab_02	.cache\61\{6191AB92-3EB2-CDF4-AA90-CBCCAB662952}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Grab\Nut_Grab_02		109824
+	660525407	UI_03	.cache\0D\{0DABE5C4-FF8E-04AC-A7F5-CFE2F882EBA1}.wem		\Containers\Default Work Unit\UI\UI_Note\UI_03		939840
 	662039175	Nut_Step_02	.cache\10\{103603F0-20A1-2B1A-6080-287ECDBDD04B}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Step\Nut_Step_02		35040
 	671435895	Clock_Tick_Loop	.cache\2E\{2EC47B55-E668-3407-791A-5EB59F6D0979}.wem		\Containers\Default Work Unit\Ornaments\Clock_Tick_Loop		3073696
+	687263876	Track_Base	.cache\9B\{9B0DC773-B0D8-0AD2-F9C8-C8B6212D84D0}.wem		\Containers\Default Work Unit\Music_Gameplay_Loop\Music_Gameplay_Seg\Track_Base		11818896
 	688923236	Stove_Fire_Loop	.cache\51\{517F3CE6-77B8-2BBA-8EBB-3904D0717DFE}.wem		\Containers\Default Work Unit\Stove\Stove_Fire_Loop		5790780
 	695025977	Footstep_Snow_03	.cache\D1\{D19D9A22-1EA7-6048-588C-4334AD816E1A}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Snow\Footstep_Snow_03		125898
+	709086050	Stinger_Win	.cache\36\{36FFD2EA-5859-3513-6A15-F10CEA9CEA72}.wem		\Containers\Default Work Unit\Player\Stinger_Win		705128
 	718362433	Footstep_Snow_02	.cache\54\{541DCD84-1DAF-1FE1-0BA5-BF48FC1C083C}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Snow\Footstep_Snow_02		69190
+	731123624	Snow_Storm	.cache\1F\{1FE4A8AD-4E33-87CE-3376-5DA423193071}.wem		\Containers\Default Work Unit\Ambience\Snow_Storm		1337372
 	743816496	Tree_Enrage	.cache\41\{410ADBBE-AE24-B6EC-FDFF-90E4B2E67596}.wem		\Containers\Default Work Unit\Tree\Tree_Enrage		532292
 	750164005	Snowman_Hit_01	.cache\82\{8265ED2F-9DA2-2DDF-CFCC-37407B5D501B}.wem		\Containers\Default Work Unit\Snowman\Snowman_Hit\Snowman_Hit_01		143510
+	757705409	Player_Land_Snow_03	.cache\8E\{8EA193E4-2E1C-47A2-197A-BA19C3E99E75}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Snow\Player_Land_Snow_03		82622
+	757721134	Track_Melody	.cache\05\{05A0116C-AAEF-5097-16D2-3CBF8575FEAA}.wem		\Containers\Default Work Unit\Music_Gameplay_Loop\Music_Gameplay_Seg\Track_Melody		11818896
+	758304927	Player_Land_Snow_01	.cache\40\{400757E4-AE06-81B4-59B8-78A85AACFACF}.wem		\Containers\Default Work Unit\Player\Player_Land\Player_Land_Snow\Player_Land_Snow_01		77538
 	763974727	Snowman_Throw_01	.cache\B6\{B6882B74-0F01-2B6F-CF95-13F0F1A0EE34}.wem		\Containers\Default Work Unit\Snowman\Snowman_Throw\Snowman_Throw_01		73638
 	782135994	Box_Pop	.cache\8A\{8A7C0B33-5133-7657-97CC-1CF2A61690A4}.wem		\Containers\Default Work Unit\Boxes\Box_Pop		297408
+	787634726	Ice_Break_02	.cache\EE\{EEE52265-7CF7-B062-C905-4BA5541F168C}.wem		\Containers\Default Work Unit\Player\Ice_Break\Ice_Break_02		94428
+	804368504	Ornament_Drop_Snow_01	.cache\8F\{8F2C7D7C-991D-753D-7590-A6E869BD2E3F}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Snow\Ornament_Drop_Snow_01		34640
+	808405082	Player_Jump_Snow_03	.cache\51\{5104DA4B-FFAA-8E6C-C97C-1B183A284C5C}.wem		\Containers\Default Work Unit\Player\Player_Jump\Player_Jump_Snow_03		129588
 	812399739	Snowman_Laugh_02	.cache\BD\{BD4D61D5-842A-83F8-4CC2-5307190C8871}.wem		\Containers\Default Work Unit\Snowman\Snowman_Laugh\Snowman_Laugh_02		207352
 	815519186	Amb_Snow_Loop	.cache\86\{863F1300-886D-3B07-EC6B-9E5710382F4E}.wem		\Containers\Default Work Unit\Ambience\Amb_Snow_Loop		13151012
 	817716679	Tree_Sleep_01	.cache\FD\{FD5D0343-0850-0959-3CFA-DDBBAD63EC3E}.wem		\Containers\Default Work Unit\Tree\Tree_Snore\Tree_Sleep_01		224730
+	832077599	Ornament_Drop_Snow_02	.cache\2A\{2A4C9FEF-FF27-00EC-BEBC-9BE2F2C5F659}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Snow\Ornament_Drop_Snow_02		44578
 	848730802	Tree_Sleep_05	.cache\C6\{C6F22C5B-A5BE-EC41-0952-380E1D9FB0BF}.wem		\Containers\Default Work Unit\Tree\Tree_Snore\Tree_Sleep_05		222582
 	857903453	Mimic_Chomp	.cache\4E\{4EEF6A15-398B-3172-7FC4-4BBDD2736CC5}.wem		\Containers\Default Work Unit\Boxes\Mimic_Chomp		289044
+	880982374	Ornament_Pickup_03	.cache\C6\{C6BF76FE-3988-C854-BB13-212E831E7F95}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Pickup\Ornament_Pickup_03		58716
 	885562684	Ornament_Hang_01	.cache\C7\{C70168F3-4204-7F2E-2DC8-EE79B04928C1}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Hang\Ornament_Hang_01		161072
+	898508117	Shovel_Pickup	.cache\63\{634FA580-CF7F-5A1B-3C90-0F4A1010CB75}.wem		\Containers\Default Work Unit\Player\Shovel_Pickup		92352
 	900916100	Footstep_Floor_03	.cache\7C\{7C2BE8B1-663C-ABC1-FE96-F6AC833C746C}.wem		\Containers\Default Work Unit\Player\Footstep\Footstep_Floor\Footstep_Floor_03		132030
 	904273811	Snowman_Head_Land	.cache\EF\{EF762BD4-93D0-0F31-8534-7FD2D58E4B06}.wem		\Containers\Default Work Unit\Snowman\Snowman_Head_Land		123778
+	928295605	UI_02	.cache\DF\{DF0D3562-CF67-FA78-3CBB-0ECAEF1252F5}.wem		\Containers\Default Work Unit\UI\UI_Note\UI_02		856052
 	933921863	Tree_Sleep_03	.cache\B0\{B02E6411-FFBD-80CF-B601-0A67EC484605}.wem		\Containers\Default Work Unit\Tree\Tree_Snore\Tree_Sleep_03		197392
 	955982941	Ornament_Hang_03	.cache\0D\{0D499D22-3FA2-6629-529F-B23A4AD341AF}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Hang\Ornament_Hang_03		248356
 	957449754	Snowball_Hit_02	.cache\82\{82D3E9F5-0360-B1B3-AE5E-07BD04F95448}.wem		\Containers\Default Work Unit\Snowman\Snowball_Hit\Snowball_Hit_02		106632
+	989403643	Ornament_Drop_Floor_03	.cache\1B\{1BF57914-5845-08AF-F53E-7A0491DED1E2}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Drop\Ornament_Drop_Floor\Ornament_Drop_Floor_03		93488
+	999977470	Ornament_Pickup_02	.cache\62\{625B1FA1-ACC1-6F22-7164-40463D882E46}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Pickup\Ornament_Pickup_02		192162
+	1001033477	New_Year_Sound	.cache\36\{36AB02B3-8745-46A7-D44F-26D081BF9BF6}.wem		\Containers\Default Work Unit\Ambience\New_Year_Sound		2074680
 	1001219636	Nut_Step_04	.cache\0B\{0B5D1A68-FD7B-DC78-253B-13138251D29C}.wem		\Containers\Default Work Unit\Nutcracker\Nut_Step\Nut_Step_04		45696
 	1004489975	Ornament_Break_01	.cache\AD\{AD18E95F-5CCF-057E-7345-A4925F948EAB}.wem		\Containers\Default Work Unit\Ornaments\Ornament_Break\Ornament_Break_01		72390
 	1022286535	Dig_02	.cache\51\{51D92559-A113-8F15-681B-7C87249248A1}.wem		\Containers\Default Work Unit\Player\Dig\Dig_02		95488

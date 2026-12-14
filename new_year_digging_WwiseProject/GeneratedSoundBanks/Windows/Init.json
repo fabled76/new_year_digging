@@ -10,11 +10,53 @@
     "Type": "User",
     "GUID": "{701ECBBD-9C7B-4030-8CDB-749EE5D1C7B9}",
     "Language": "SFX",
-    "Hash": "{64379113-8533-8E92-3659-201C1CD96E68}",
+    "Hash": "{BA52075A-D5E6-2FB6-4262-0E18E64C7787}",
     "ObjectPath": "Init",
     "ShortName": "Init",
     "Path": "Init.bnk",
     "Plugins": {
+     "Custom": [
+      {
+       "Id": "74574125",
+       "Name": "Melody_Wow",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Melody\\[0 - Flanger]\\Melody_Wow",
+       "GUID": "{088F4EED-B2A8-4E6B-A4BB-B6602A19530D}",
+       "LibName": "Wwise Flanger",
+       "LibId": "8192003"
+      },
+      {
+       "Id": "93429098",
+       "Name": "TapeMono_EQ",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono\\[0 - Parametric EQ]\\TapeMono_EQ",
+       "GUID": "{A68D1A8A-1E14-4561-8E83-0F66D66B7C86}",
+       "LibName": "Wwise Parametric EQ",
+       "LibId": "6881283"
+      },
+      {
+       "Id": "175475705",
+       "Name": "Melody_Flutter",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Melody\\[1 - Flanger]\\Melody_Flutter",
+       "GUID": "{5D66B487-A7E2-42CD-8DE9-52DD4FF3D1E7}",
+       "LibName": "Wwise Flanger",
+       "LibId": "8192003"
+      },
+      {
+       "Id": "544665641",
+       "Name": "Base_Wow",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Base\\[0 - Flanger]\\Base_Wow",
+       "GUID": "{5A5D4373-552F-47CA-BDD6-8AC6DA114A09}",
+       "LibName": "Wwise Flanger",
+       "LibId": "8192003"
+      },
+      {
+       "Id": "907855930",
+       "Name": "Melody_TapeSat",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Melody\\[2 - Guitar Distortion]\\Melody_TapeSat",
+       "GUID": "{0EF562FC-BF25-4D81-84BA-A7F9DF7E8C49}",
+       "LibName": "Wwise Guitar Distortion",
+       "LibId": "8257539"
+      }
+     ],
      "AudioDevices": [
       {
        "Id": "2317455096",
@@ -36,11 +78,102 @@
     },
     "Busses": [
      {
+      "Id": "1361677454",
+      "Name": "Music_Base",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Base",
+      "GUID": "{ACB92D17-FC8E-47D4-B276-2764831ADBFA}",
+      "MaxAttenuationType": "Infinite",
+      "PluginRefs": {
+       "Custom": [
+        {
+         "Id": "544665641"
+        }
+       ]
+      },
+      "AuxBusRefs": [
+       {
+        "Id": "787104409",
+        "Name": "Aux_Music_TapeMono",
+        "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono",
+        "GUID": "{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}"
+       }
+      ]
+     },
+     {
+      "Id": "1424066621",
+      "Name": "Music_Melody",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Music_Melody",
+      "GUID": "{E6965A0F-28F8-4CD5-AAF3-CC79A71D9539}",
+      "MaxAttenuationType": "Infinite",
+      "PluginRefs": {
+       "Custom": [
+        {
+         "Id": "74574125"
+        },
+        {
+         "Id": "175475705"
+        },
+        {
+         "Id": "907855930"
+        }
+       ]
+      },
+      "AuxBusRefs": [
+       {
+        "Id": "787104409",
+        "Name": "Aux_Music_TapeMono",
+        "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono",
+        "GUID": "{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}"
+       }
+      ]
+     },
+     {
       "Id": "2246998526",
       "Name": "Main Audio Bus",
       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus",
       "GUID": "{1514A4D8-1DA6-412A-A17E-75CA0C2149F3}",
       "MaxAttenuationType": "Infinite"
+     },
+     {
+      "Id": "3283389646",
+      "Name": "Music_Chase_Bus",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music_Chase_Bus",
+      "GUID": "{4A48A62B-EDE8-4CD6-AA1B-E1AC1C61703B}",
+      "MaxAttenuationType": "Infinite"
+     },
+     {
+      "Id": "3991942870",
+      "Name": "Music",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music",
+      "GUID": "{8D3C1182-776C-40CD-95B1-892C3672E3CC}",
+      "MaxAttenuationType": "Infinite"
+     }
+    ],
+    "AuxBusses": [
+     {
+      "Id": "787104409",
+      "Name": "Aux_Music_TapeMono",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono",
+      "GUID": "{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}",
+      "MaxAttenuationType": "Infinite",
+      "PluginRefs": {
+       "Custom": [
+        {
+         "Id": "93429098"
+        }
+       ]
+      }
+     }
+    ],
+    "GameParameters": [
+     {
+      "Id": "4086708778",
+      "Name": "Music_Corruption",
+      "ObjectPath": "\\Game Parameters\\Default Work Unit\\Music_Corruption",
+      "GUID": "{68DADD1E-E248-4D5B-AF6E-9E237C9C3703}",
+      "Min": "0",
+      "Max": "100",
+      "DefaultValue": "0"
      }
     ],
     "SwitchGroups": [
@@ -67,6 +200,6 @@
     ]
    }
   ],
-  "FileHash": "{4FAE8ABC-0F37-FFF9-934A-90431ECDF839}"
+  "FileHash": "{04DB1F38-84A6-87A1-054B-72984971BBD9}"
  }
 }
