@@ -98,6 +98,7 @@ namespace Snowball
                 RevealSelection();
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame)
                 return BlocksGameplay;
+            GameAudio.PlayUi(false);
             switch (page)
             {
                 case Page.Game: Show(Page.Pause); break;

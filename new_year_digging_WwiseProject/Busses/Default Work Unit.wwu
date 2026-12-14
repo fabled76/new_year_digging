@@ -525,6 +525,7 @@
 								</ObjectList>
 							</ObjectLists>
 						</Bus>
+						<Bus Name="Music_Chase_Bus" ID="{4A48A62B-EDE8-4CD6-AA1B-E1AC1C61703B}"/>
 					</ChildrenList>
 				</Bus>
 			</ChildrenList>

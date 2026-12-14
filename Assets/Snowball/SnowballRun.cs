@@ -528,6 +528,7 @@ namespace Snowball
                         if (item.Gift == gift)
                             item.Reveal(snow);
             nutcracker?.Tick(snow, controller.bounds, this, delta);
+            GameAudio.SetChase(nutcracker != null && nutcracker.IsChasing);
         }
 
         private void TickSnowman(Snowman enemy, float delta)

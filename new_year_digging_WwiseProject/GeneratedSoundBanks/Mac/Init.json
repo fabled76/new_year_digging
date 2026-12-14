@@ -10,7 +10,7 @@
     "Type": "User",
     "GUID": "{701ECBBD-9C7B-4030-8CDB-749EE5D1C7B9}",
     "Language": "SFX",
-    "Hash": "{8953DB0F-75F1-487D-6468-06C4A2E7F14F}",
+    "Hash": "{A5BD21F5-089C-20B4-2D7F-3E3AADDE80A9}",
     "ObjectPath": "Init",
     "ShortName": "Init",
     "Path": "Init.bnk",
@@ -135,6 +135,13 @@
       "MaxAttenuationType": "Infinite"
      },
      {
+      "Id": "3283389646",
+      "Name": "Music_Chase_Bus",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music_Chase_Bus",
+      "GUID": "{4A48A62B-EDE8-4CD6-AA1B-E1AC1C61703B}",
+      "MaxAttenuationType": "Infinite"
+     },
+     {
       "Id": "3991942870",
       "Name": "Music",
       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music",
@@ -193,6 +200,6 @@
     ]
    }
   ],
-  "FileHash": "{891D96DB-51FA-3366-AEF8-1CB40F0EF325}"
+  "FileHash": "{5EF81B9F-2E5B-6C9B-AD91-EFC97887FCF0}"
  }
 }

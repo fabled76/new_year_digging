@@ -53,6 +53,10 @@ namespace Snowball
         SnowStorm = 571309689,
         SnowStormStop = 772862527,
         ChandelierFall = 2051685337,
-        NewYearSound = 791989208
+        NewYearSound = 791989208,
+        MusicChase = 742679528,
+        MusicChaseStop = 2242407582,
+        MusicGameplayStopSlow = 1516292232,
+        UiNote = 1143711511
     }
 }

@@ -5,6 +5,7 @@ Audio Bus	ID	Name			Wwise Object Path	Notes
 	1361677454	Music_Base			\Default Work Unit\Main Audio Bus\Music\Music_Base	
 	1424066621	Music_Melody			\Default Work Unit\Main Audio Bus\Music\Music_Melody	
 	2246998526	Main Audio Bus			\Default Work Unit\Main Audio Bus	
+	3283389646	Music_Chase_Bus			\Default Work Unit\Main Audio Bus\Music_Chase_Bus	
 	3991942870	Music			\Default Work Unit\Main Audio Bus\Music	
 
 Auxiliary Bus	ID	Name			Wwise Object Path	Notes
