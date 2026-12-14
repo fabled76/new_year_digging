@@ -242,6 +242,7 @@ namespace Snowball
         private readonly BoxCollider shovelCollisionBox;
         private readonly RaycastHit[] dropSightHits = new RaycastHit[16];
         private readonly Animator treeAnimator;
+        private readonly Collider[] treeColliders;
         internal readonly MidnightAttack Finale;
         internal readonly VictoryScene Victory;
         private readonly CaveInFlurry caveInFlurry;
@@ -311,6 +312,7 @@ namespace Snowball
             this.controller = controller;
             this.ornamentSocket = ornamentSocket;
             this.treeAnimator = treeAnimator;
+            treeColliders = treeAnimator.GetComponentsInChildren<Collider>();
             Finale = new MidnightAttack(view, treeAnimator, snow);
             Victory = new VictoryScene(view, treeAnimator, snow);
             caveInFlurry = new CaveInFlurry(view);
@@ -1072,7 +1074,22 @@ namespace Snowball
             return best;
         }
 
-        private bool CanReachTree() => CanReach(TreeTarget, .65f, treeAnimator.transform);
+        private bool CanReachTree()
+        {
+            Transform tree = treeAnimator.transform;
+            Ray aim = new(player.position, player.forward);
+            foreach (Collider collider in treeColliders)
+            {
+                if (!collider.enabled || collider.isTrigger || !collider.gameObject.activeInHierarchy)
+                    continue;
+
+                if (collider.Raycast(aim, out RaycastHit hit, InteractReach)
+                    && HasReachPath(aim.direction, hit.distance, tree))
+                    return true;
+            }
+
+            return CanReach(TreeTarget, .65f, tree);
+        }
 
         private bool CanReach(Vector3 target, float aimRadius, Transform targetObject, BoxCollider targetBox = null)
         {
