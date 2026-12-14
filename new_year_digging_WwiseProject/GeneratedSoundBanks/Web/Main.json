@@ -1,0 +1,2204 @@
+{
+ "SoundBanksInfo": {
+  "Platform": "Web",
+  "BasePlatform": "Web",
+  "SchemaVersion": "16",
+  "SoundBankVersion": "176",
+  "SoundBanks": [
+   {
+    "Id": "3161908922",
+    "Type": "User",
+    "GUID": "{5C75237B-E50E-4B7D-BEC0-C0CA92F2A8BD}",
+    "Language": "SFX",
+    "Hash": "{DBB2B95E-D018-6F7E-D753-81ADEE0B186C}",
+    "ObjectPath": "\\SoundBanks\\Default Work Unit\\Main",
+    "ShortName": "Main",
+    "Path": "Main.bnk",
+    "Media": [
+     {
+      "Id": "12498226",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_WakeUp.wav",
+      "CachePath": "69/{691563C3-706A-FFD9-E4DD-72CD9F40FC5B}.wem"
+     },
+     {
+      "Id": "23865559",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Floor_04.wav",
+      "CachePath": "B6/{B6AC27B8-EAC1-7157-1D1A-D7B596C436F8}.wem"
+     },
+     {
+      "Id": "26601105",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Dig_04.wav",
+      "CachePath": "92/{927990E3-B738-603B-02BD-6484F95C9405}.wem"
+     },
+     {
+      "Id": "49724314",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Jump_Snow_02.wav",
+      "CachePath": "7F/{7FB1DDAF-DAC9-8DED-47CB-257D3D99472B}.wem"
+     },
+     {
+      "Id": "67048686",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_05.wav",
+      "CachePath": "FA/{FA3644F9-56BF-9AF4-8388-4AB1883EFF6F}.wem"
+     },
+     {
+      "Id": "73709094",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Attack_02.wav",
+      "CachePath": "5D/{5D2847D3-2F4D-E303-1C13-A75FD5EB3DF7}.wem"
+     },
+     {
+      "Id": "81644883",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Jump_Snow_01.wav",
+      "CachePath": "9D/{9DB6DCA3-8444-2FB4-6F1B-D981686BC1F3}.wem"
+     },
+     {
+      "Id": "86151999",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Lamp_Hum_Loop_01.wav",
+      "CachePath": "F2/{F21A143B-D07B-4290-79E7-430880FB0323}.wem"
+     },
+     {
+      "Id": "90423821",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Box_Vanish_02.wav",
+      "CachePath": "40/{40B6616D-980F-856D-5DE4-77F7B228B99D}.wem"
+     },
+     {
+      "Id": "108683650",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_01.wav",
+      "CachePath": "3D/{3D336BA3-73CC-0166-0C88-0BE75FF0BD79}.wem"
+     },
+     {
+      "Id": "114115680",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_02.wav",
+      "CachePath": "2A/{2A22AE8B-795E-710C-25DF-A0BECB6B63A0}.wem"
+     },
+     {
+      "Id": "115627667",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowball_Hit_01.wav",
+      "CachePath": "A1/{A103C94E-7211-E68B-1368-BE99669ED5B4}.wem"
+     },
+     {
+      "Id": "115762900",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Fall_01.wav",
+      "CachePath": "74/{749E1D7B-C300-24C0-D843-708B3B471850}.wem"
+     },
+     {
+      "Id": "129560877",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Shovel_Drop_02.wav",
+      "CachePath": "64/{64E0A6C3-DF68-0DC0-A904-994C1A59123D}.wem"
+     },
+     {
+      "Id": "154782475",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Windup_01.wav",
+      "CachePath": "2A/{2A69D8BE-6A04-D4A9-61C2-B55CAE48958F}.wem"
+     },
+     {
+      "Id": "161850851",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Run_01.wav",
+      "CachePath": "57/{5701A0BF-7D53-7D75-111C-3163F794753A}.wem"
+     },
+     {
+      "Id": "171312008",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Wear_02.wav",
+      "CachePath": "36/{36E65970-B88E-CC74-AF79-496A7871E69D}.wem"
+     },
+     {
+      "Id": "172422511",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Floor_01.wav",
+      "CachePath": "C1/{C1D8AC71-08E8-E7BB-0001-96996C473DBA}.wem"
+     },
+     {
+      "Id": "173078523",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Floor_02.wav",
+      "CachePath": "A6/{A6D4B389-2FFE-DAC2-6AA9-52D6E4B0C035}.wem"
+     },
+     {
+      "Id": "184397606",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ambience\\Clock_Chime.wav",
+      "CachePath": "00/{007859BD-4EF1-6AA3-A126-9015EFAA4D3C}.wem"
+     },
+     {
+      "Id": "185498381",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Fall_02.wav",
+      "CachePath": "9E/{9EAA2C7F-8FDA-7F1C-8541-AE0C641CBA03}.wem"
+     },
+     {
+      "Id": "185956093",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Pickup_01.wav",
+      "CachePath": "FB/{FB3BBE78-8DD5-7A26-DFB7-33F4BD01AE91}.wem"
+     },
+     {
+      "Id": "204399319",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowman_Throw_02.wav",
+      "CachePath": "24/{245F36F6-B317-D619-9790-3596AAEE03A4}.wem"
+     },
+     {
+      "Id": "218902467",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Roll_Loop_01.wav",
+      "CachePath": "58/{58366632-61EB-5327-BA3B-264421CDE5EA}.wem"
+     },
+     {
+      "Id": "227796037",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Attack_03.wav",
+      "CachePath": "9B/{9BF6B2E3-CF5C-FC11-FEC7-8D45AF3561CB}.wem"
+     },
+     {
+      "Id": "228814161",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Attack_01.wav",
+      "CachePath": "42/{42CA8EAB-DF18-4F72-4376-F30735058C5A}.wem"
+     },
+     {
+      "Id": "232709382",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowball_Hit_04.wav",
+      "CachePath": "5F/{5F6AA2B2-316C-F54D-6D17-99962900A9AE}.wem"
+     },
+     {
+      "Id": "236704312",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Floor_01.wav",
+      "CachePath": "74/{74C597A1-01D6-A9E3-23AE-73B4301FC784}.wem"
+     },
+     {
+      "Id": "243279009",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Garland_Bulb_Off_01.wav",
+      "CachePath": "F9/{F9C760BC-A44C-044B-857D-7EE3E674C1E5}.wem"
+     },
+     {
+      "Id": "268634630",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_05.wav",
+      "CachePath": "E8/{E89EE3B7-572A-8FAF-E8BD-92B1EA6C3DD5}.wem"
+     },
+     {
+      "Id": "269764221",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Grab_03.wav",
+      "CachePath": "EC/{EC44ACA4-BFD1-8E34-ACDE-63F46FCF8316}.wem"
+     },
+     {
+      "Id": "272950559",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Box_Wall_Land.wav",
+      "CachePath": "37/{37DB1B8F-0719-3E06-D0E6-00A79EBEB329}.wem"
+     },
+     {
+      "Id": "284515041",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Floor_02.wav",
+      "CachePath": "87/{87E5702D-3ADF-AC8A-8C3F-255CEBB5F4D4}.wem"
+     },
+     {
+      "Id": "296106254",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Bucket_Wear_01.wav",
+      "CachePath": "B0/{B0CA7101-878A-8BDC-45E0-189256207DB7}.wem"
+     },
+     {
+      "Id": "303085802",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Floor_05.wav",
+      "CachePath": "D3/{D3E71452-DA1D-4096-142C-C7244AA4622D}.wem"
+     },
+     {
+      "Id": "303818198",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Rebuild_01.wav",
+      "CachePath": "CA/{CABCEBC4-66C4-F2A6-4DB9-F6DB5D4651A7}.wem"
+     },
+     {
+      "Id": "311283325",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Dig_03.wav",
+      "CachePath": "4B/{4BA598A3-9664-F2FF-3D6A-4D173CA60A79}.wem"
+     },
+     {
+      "Id": "318784995",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_02.wav",
+      "CachePath": "77/{774EB9A3-B88C-4D35-4E33-580605282692}.wem"
+     },
+     {
+      "Id": "323022734",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_06.wav",
+      "CachePath": "83/{836EE94A-7989-08D1-AC90-E42F5ECD6B6E}.wem"
+     },
+     {
+      "Id": "329069030",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Break_03.wav",
+      "CachePath": "7C/{7C1282F5-9622-80DD-3C1F-CF0FAD6CF2F3}.wem"
+     },
+     {
+      "Id": "347358649",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Sleep_02.wav",
+      "CachePath": "06/{0681654D-8063-4922-4005-9A69C670465A}.wem"
+     },
+     {
+      "Id": "361918525",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Dig_01.wav",
+      "CachePath": "9C/{9CF66E36-9385-41E3-DEFD-A9CC013822BE}.wem"
+     },
+     {
+      "Id": "378961608",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Candle_Fall_01.wav",
+      "CachePath": "00/{00504480-31AD-00E9-AD76-CCD4F10AEB9A}.wem"
+     },
+     {
+      "Id": "389892331",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Floor_02.wav",
+      "CachePath": "DF/{DF29CDDE-CF21-3E2C-B8F8-A383F595CF44}.wem"
+     },
+     {
+      "Id": "392942007",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Garland_Bulb_On_01.wav",
+      "CachePath": "05/{056F75A4-9708-4C07-F07D-9B398614E229}.wem"
+     },
+     {
+      "Id": "403823492",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Sleep_04.wav",
+      "CachePath": "00/{0018E9F3-AA58-6C07-B6B2-000969C21D37}.wem"
+     },
+     {
+      "Id": "418506077",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Dig_05.wav",
+      "CachePath": "57/{5758B63B-0EFA-4FD1-95A7-A59E8000F00F}.wem"
+     },
+     {
+      "Id": "419220707",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Bite_01.wav",
+      "CachePath": "74/{741BAA06-15BF-3084-E81E-5E7D223AE3B7}.wem"
+     },
+     {
+      "Id": "421424001",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Snow_02.wav",
+      "CachePath": "76/{7663541F-3E74-BF93-96BF-61E0AF84CDB5}.wem"
+     },
+     {
+      "Id": "430530833",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Shovel_Drop_03.wav",
+      "CachePath": "54/{54900EF9-7A1E-97AA-AFD9-0322DC166789}.wem"
+     },
+     {
+      "Id": "433999677",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Windup_02.wav",
+      "CachePath": "A2/{A267BE20-8C4E-0225-0251-E32DE0A86973}.wem"
+     },
+     {
+      "Id": "459860040",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Quota_Complete_01.wav",
+      "CachePath": "40/{4086C20B-9199-98D9-882B-F52CBBF2514C}.wem"
+     },
+     {
+      "Id": "467240735",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Player_Eaten_01.wav",
+      "CachePath": "19/{1945060B-B7A3-27A3-D838-C6BE7022218E}.wem"
+     },
+     {
+      "Id": "523919454",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ice_Break_03.wav",
+      "CachePath": "CD/{CDF3397F-208D-F516-BE6E-6538F8DFB5FA}.wem"
+     },
+     {
+      "Id": "526549108",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowman_Laugh_01.wav",
+      "CachePath": "1C/{1C284187-7D1F-5763-DDA4-66346E2CA897}.wem"
+     },
+     {
+      "Id": "528107583",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_04.wav",
+      "CachePath": "CD/{CD5DE49B-CF57-2DEB-A7F1-536EA1E9A42B}.wem"
+     },
+     {
+      "Id": "534710380",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Step_03.wav",
+      "CachePath": "AD/{AD0A2649-3B8F-8AD8-BBFD-754B3CAD070E}.wem"
+     },
+     {
+      "Id": "534960084",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowman_Throw_03.wav",
+      "CachePath": "94/{94DA1D8C-A4BB-A22D-1BF3-5E56089AF64D}.wem"
+     },
+     {
+      "Id": "541792938",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nut_Alert_01.wav",
+      "CachePath": "E6/{E6C6EFF9-1AA6-E9EE-48D5-A9FD22DA8C5E}.wem"
+     },
+     {
+      "Id": "542795372",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Grab_01.wav",
+      "CachePath": "F3/{F3E81F6D-303B-E1E2-ACA7-24F581FEBE8F}.wem"
+     },
+     {
+      "Id": "551141394",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Player_Eaten_02.wav",
+      "CachePath": "92/{92515FFA-D8B4-7655-928A-0B2FC75F5430}.wem"
+     },
+     {
+      "Id": "576606705",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Snow_03.wav",
+      "CachePath": "07/{07D830B1-159F-1578-CB1F-C81C03B42547}.wem"
+     },
+     {
+      "Id": "584439195",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Star_Place.wav",
+      "CachePath": "06/{06A22B6E-7328-31DD-A5DF-7C9C1A54EB14}.wem"
+     },
+     {
+      "Id": "588496097",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowball_Hit_03.wav",
+      "CachePath": "AC/{ACDA186B-960D-386E-94C0-CE9A8016E9EC}.wem"
+     },
+     {
+      "Id": "588580199",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Floor_03.wav",
+      "CachePath": "2A/{2A03E3E3-F288-954F-69BD-09695213960C}.wem"
+     },
+     {
+      "Id": "591380424",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Step_01.wav",
+      "CachePath": "9A/{9A327E48-6F0D-B2C2-2292-09E5B943E1F2}.wem"
+     },
+     {
+      "Id": "599336677",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Jack_Spring.wav",
+      "CachePath": "D9/{D9EFAAB7-3173-8585-2EA4-8887262ED2E9}.wem"
+     },
+     {
+      "Id": "600328731",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_01.wav",
+      "CachePath": "A6/{A6382C29-A547-ED17-D305-9B4C985F9A0C}.wem"
+     },
+     {
+      "Id": "603465559",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_03.wav",
+      "CachePath": "EF/{EFBD4E21-70C9-2C75-2C2F-3C16371AE8C8}.wem"
+     },
+     {
+      "Id": "617814776",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_04.wav",
+      "CachePath": "FD/{FD4EED17-67C4-D2CF-3493-6406A10042A4}.wem"
+     },
+     {
+      "Id": "619938366",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Box_Vanish_01.wav",
+      "CachePath": "F9/{F966ED19-A761-3373-6F98-C7F653CA2EEF}.wem"
+     },
+     {
+      "Id": "623175601",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ice_Break_01.wav",
+      "CachePath": "38/{3873F837-B539-A039-D36E-2ADC307E18D1}.wem"
+     },
+     {
+      "Id": "623293982",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Break_02.wav",
+      "CachePath": "11/{11F0A395-5C61-248A-58DA-D49501F662C0}.wem"
+     },
+     {
+      "Id": "628136161",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Step_05.wav",
+      "CachePath": "CC/{CC83DF1A-D82B-8735-CFA3-8C90B2094DDF}.wem"
+     },
+     {
+      "Id": "630419637",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Floor_01.wav",
+      "CachePath": "11/{1178EAEF-4BED-EA8A-13B8-3FA966A5FB4F}.wem"
+     },
+     {
+      "Id": "644232285",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_04.wav",
+      "CachePath": "2E/{2ED35998-45EC-01FC-0FDD-8B7E0C5028C4}.wem"
+     },
+     {
+      "Id": "653793660",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_05.wav",
+      "CachePath": "EC/{ECC962A8-71C8-0152-D2D3-4823CCF433A1}.wem"
+     },
+     {
+      "Id": "656568850",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Grab_02.wav",
+      "CachePath": "61/{6191AB92-3EB2-CDF4-AA90-CBCCAB662952}.wem"
+     },
+     {
+      "Id": "660525407",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_03.wav",
+      "CachePath": "0D/{0DABE5C4-FF8E-04AC-A7F5-CFE2F882EBA1}.wem"
+     },
+     {
+      "Id": "662039175",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Step_02.wav",
+      "CachePath": "10/{103603F0-20A1-2B1A-6080-287ECDBDD04B}.wem"
+     },
+     {
+      "Id": "671435895",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Clock_Tick_Loop_01.wav",
+      "CachePath": "2E/{2EC47B55-E668-3407-791A-5EB59F6D0979}.wem"
+     },
+     {
+      "Id": "687263876",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Music\\Music Lead.wav",
+      "CachePath": "9B/{9B0DC773-B0D8-0AD2-F9C8-C8B6212D84D0}.wem"
+     },
+     {
+      "Id": "688923236",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Stove\\Stove_Fire_Loop_01.wav",
+      "CachePath": "51/{517F3CE6-77B8-2BBA-8EBB-3904D0717DFE}.wem"
+     },
+     {
+      "Id": "695025977",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_03.wav",
+      "CachePath": "D1/{D19D9A22-1EA7-6048-588C-4334AD816E1A}.wem"
+     },
+     {
+      "Id": "709086050",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Stinger_Win.wav",
+      "CachePath": "36/{36FFD2EA-5859-3513-6A15-F10CEA9CEA72}.wem"
+     },
+     {
+      "Id": "718362433",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Snow_02.wav",
+      "CachePath": "54/{541DCD84-1DAF-1FE1-0BA5-BF48FC1C083C}.wem"
+     },
+     {
+      "Id": "731123624",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snow_Storm_01.wav",
+      "CachePath": "1F/{1FE4A8AD-4E33-87CE-3376-5DA423193071}.wem"
+     },
+     {
+      "Id": "743816496",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Enrage.wav",
+      "CachePath": "41/{410ADBBE-AE24-B6EC-FDFF-90E4B2E67596}.wem"
+     },
+     {
+      "Id": "750164005",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Hit_01.wav",
+      "CachePath": "82/{8265ED2F-9DA2-2DDF-CFCC-37407B5D501B}.wem"
+     },
+     {
+      "Id": "757705409",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Snow_03.wav",
+      "CachePath": "8E/{8EA193E4-2E1C-47A2-197A-BA19C3E99E75}.wem"
+     },
+     {
+      "Id": "757721134",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Music\\Music Melody.wav",
+      "CachePath": "05/{05A0116C-AAEF-5097-16D2-3CBF8575FEAA}.wem"
+     },
+     {
+      "Id": "758304927",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Land_Snow_01.wav",
+      "CachePath": "40/{400757E4-AE06-81B4-59B8-78A85AACFACF}.wem"
+     },
+     {
+      "Id": "763974727",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowman_Throw_01.wav",
+      "CachePath": "B6/{B6882B74-0F01-2B6F-CF95-13F0F1A0EE34}.wem"
+     },
+     {
+      "Id": "782135994",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Box_Pop.wav",
+      "CachePath": "8A/{8A7C0B33-5133-7657-97CC-1CF2A61690A4}.wem"
+     },
+     {
+      "Id": "787634726",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ice_Break_02.wav",
+      "CachePath": "EE/{EEE52265-7CF7-B062-C905-4BA5541F168C}.wem"
+     },
+     {
+      "Id": "804368504",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Snow_01.wav",
+      "CachePath": "8F/{8F2C7D7C-991D-753D-7590-A6E869BD2E3F}.wem"
+     },
+     {
+      "Id": "808405082",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player_Jump_Snow_03.wav",
+      "CachePath": "51/{5104DA4B-FFAA-8E6C-C97C-1B183A284C5C}.wem"
+     },
+     {
+      "Id": "812399739",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowman_Laugh_02.wav",
+      "CachePath": "BD/{BD4D61D5-842A-83F8-4CC2-5307190C8871}.wem"
+     },
+     {
+      "Id": "815519186",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ambience\\Amb_Snow_Loop_01.wav",
+      "CachePath": "86/{863F1300-886D-3B07-EC6B-9E5710382F4E}.wem"
+     },
+     {
+      "Id": "817716679",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Sleep_01.wav",
+      "CachePath": "FD/{FD5D0343-0850-0959-3CFA-DDBBAD63EC3E}.wem"
+     },
+     {
+      "Id": "832077599",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Snow_02.wav",
+      "CachePath": "2A/{2A4C9FEF-FF27-00EC-BEBC-9BE2F2C5F659}.wem"
+     },
+     {
+      "Id": "848730802",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Sleep_05.wav",
+      "CachePath": "C6/{C6F22C5B-A5BE-EC41-0952-380E1D9FB0BF}.wem"
+     },
+     {
+      "Id": "857903453",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Boxes\\Mimic_Chomp.wav",
+      "CachePath": "4E/{4EEF6A15-398B-3172-7FC4-4BBDD2736CC5}.wem"
+     },
+     {
+      "Id": "880982374",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Pickup_03.wav",
+      "CachePath": "C6/{C6BF76FE-3988-C854-BB13-212E831E7F95}.wem"
+     },
+     {
+      "Id": "885562684",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_01.wav",
+      "CachePath": "C7/{C70168F3-4204-7F2E-2DC8-EE79B04928C1}.wem"
+     },
+     {
+      "Id": "898508117",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Shovel_Pickup_01.wav",
+      "CachePath": "63/{634FA580-CF7F-5A1B-3C90-0F4A1010CB75}.wem"
+     },
+     {
+      "Id": "900916100",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Footstep_Floor_03.wav",
+      "CachePath": "7C/{7C2BE8B1-663C-ABC1-FE96-F6AC833C746C}.wem"
+     },
+     {
+      "Id": "904273811",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman_Head_Land_01.wav",
+      "CachePath": "EF/{EF762BD4-93D0-0F31-8534-7FD2D58E4B06}.wem"
+     },
+     {
+      "Id": "928295605",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "UI_02.wav",
+      "CachePath": "DF/{DF0D3562-CF67-FA78-3CBB-0ECAEF1252F5}.wem"
+     },
+     {
+      "Id": "933921863",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Tree\\Tree_Sleep_03.wav",
+      "CachePath": "B0/{B02E6411-FFBD-80CF-B601-0A67EC484605}.wem"
+     },
+     {
+      "Id": "955982941",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_03.wav",
+      "CachePath": "0D/{0D499D22-3FA2-6629-529F-B23A4AD341AF}.wem"
+     },
+     {
+      "Id": "957449754",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Snowman\\Snowball_Hit_02.wav",
+      "CachePath": "82/{82D3E9F5-0360-B1B3-AE5E-07BD04F95448}.wem"
+     },
+     {
+      "Id": "989403643",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Drop_Floor_03.wav",
+      "CachePath": "1B/{1BF57914-5845-08AF-F53E-7A0491DED1E2}.wem"
+     },
+     {
+      "Id": "999977470",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornament_Pickup_02.wav",
+      "CachePath": "62/{625B1FA1-ACC1-6F22-7164-40463D882E46}.wem"
+     },
+     {
+      "Id": "1001033477",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "New_Year_Sound.wav",
+      "CachePath": "36/{36AB02B3-8745-46A7-D44F-26D081BF9BF6}.wem"
+     },
+     {
+      "Id": "1001219636",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Nutcracker\\Nut_Step_04.wav",
+      "CachePath": "0B/{0B5D1A68-FD7B-DC78-253B-13138251D29C}.wem"
+     },
+     {
+      "Id": "1004489975",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Break_01.wav",
+      "CachePath": "AD/{AD18E95F-5CCF-057E-7345-A4925F948EAB}.wem"
+     },
+     {
+      "Id": "1022286535",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Dig_02.wav",
+      "CachePath": "51/{51D92559-A113-8F15-681B-7C87249248A1}.wem"
+     },
+     {
+      "Id": "1034762869",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Ornaments\\Ornament_Hang_06.wav",
+      "CachePath": "27/{27C02007-7EA1-AAD8-5E01-17F62BC2F44F}.wem"
+     },
+     {
+      "Id": "1054364593",
+      "Language": "SFX",
+      "Streaming": "false",
+      "Location": "Memory",
+      "ShortName": "Player\\Shovel_Drop_01.wav",
+      "CachePath": "19/{196C7B06-147F-C6FF-BCE0-1FBA7C62E9E5}.wem"
+     }
+    ],
+    "Events": [
+     {
+      "Id": "3602950281",
+      "Name": "Play_Amb_Snow_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Amb_Snow_Loop",
+      "GUID": "{05F1E420-A88A-4143-9837-4B7A29682018}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "815519186"
+       }
+      ]
+     },
+     {
+      "Id": "2338331593",
+      "Name": "Play_Box_Pop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Box_Pop",
+      "GUID": "{022ED5E5-31E0-4B68-87FF-0CE8929064E5}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "3.097",
+      "DurationMax": "3.097",
+      "MediaRefs": [
+       {
+        "Id": "782135994"
+       }
+      ]
+     },
+     {
+      "Id": "3185801513",
+      "Name": "Play_Box_Vanish",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Box_Vanish",
+      "GUID": "{C2C79C8E-C989-4561-9B9B-44CAD9913FC8}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.3521458",
+      "DurationMax": "1.4427708",
+      "MediaRefs": [
+       {
+        "Id": "90423821"
+       },
+       {
+        "Id": "619938366"
+       }
+      ]
+     },
+     {
+      "Id": "3660791017",
+      "Name": "Play_BoxRed_Open",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_BoxRed_Open",
+      "GUID": "{F39364F7-9F6D-4506-A9AB-515E1D433693}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.055",
+      "DurationMax": "2.055",
+      "MediaRefs": [
+       {
+        "Id": "272950559"
+       }
+      ]
+     },
+     {
+      "Id": "2945729896",
+      "Name": "Play_Bucket_Fall",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Bucket_Fall",
+      "GUID": "{2D2DB374-5D31-41D0-83DC-1B9A9D7048AB}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.6809375",
+      "DurationMax": "2.8983126",
+      "MediaRefs": [
+       {
+        "Id": "115762900"
+       },
+       {
+        "Id": "185498381"
+       }
+      ]
+     },
+     {
+      "Id": "1796783538",
+      "Name": "Play_Bucket_Wear",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Bucket_Wear",
+      "GUID": "{78AD8CA4-1103-4E2B-844E-04B7C9E3445C}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "3.043729",
+      "DurationMax": "3.2230625",
+      "MediaRefs": [
+       {
+        "Id": "171312008"
+       },
+       {
+        "Id": "296106254"
+       }
+      ]
+     },
+     {
+      "Id": "2051685337",
+      "Name": "Play_Chandelier_Fall",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Chandelier_Fall",
+      "GUID": "{BF8D391E-1383-4E11-9F13-29E49CCEE05B}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.0919793",
+      "DurationMax": "2.0919793",
+      "MediaRefs": [
+       {
+        "Id": "378961608"
+       }
+      ]
+     },
+     {
+      "Id": "1921150573",
+      "Name": "Play_Clock_Chime",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Clock_Chime",
+      "GUID": "{1630D514-EA2F-439D-8C7A-88675BEC368E}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "7.474625",
+      "DurationMax": "7.474625",
+      "MediaRefs": [
+       {
+        "Id": "184397606"
+       }
+      ]
+     },
+     {
+      "Id": "299954533",
+      "Name": "Play_Clock_Tick_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Clock_Tick_Loop",
+      "GUID": "{B2EA164E-A4A3-4D54-AF28-ACEB10B0FD6B}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "671435895"
+       }
+      ]
+     },
+     {
+      "Id": "3092915530",
+      "Name": "Play_Dig",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Dig",
+      "GUID": "{D6E25B59-B70C-498D-A1FB-B423BF441384}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.9430417",
+      "DurationMax": "0.99366665",
+      "MediaRefs": [
+       {
+        "Id": "26601105"
+       },
+       {
+        "Id": "311283325"
+       },
+       {
+        "Id": "361918525"
+       },
+       {
+        "Id": "418506077"
+       },
+       {
+        "Id": "1022286535"
+       }
+      ]
+     },
+     {
+      "Id": "1602358412",
+      "Name": "Play_Footstep",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Footstep",
+      "GUID": "{1C9AEDDA-AEE6-4BF9-8720-3AF2AF86CEA8}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.7197292",
+      "DurationMax": "1.6995625",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "787898836",
+         "GUID": "{C004DE07-B963-47D4-8A37-D8FAD614A3DC}",
+         "Default": "true"
+        },
+        "MediaRefs": [
+         {
+          "Id": "108683650"
+         },
+         {
+          "Id": "323022734"
+         },
+         {
+          "Id": "528107583"
+         },
+         {
+          "Id": "653793660"
+         },
+         {
+          "Id": "695025977"
+         },
+         {
+          "Id": "718362433"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "1088209313",
+         "GUID": "{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "23865559"
+         },
+         {
+          "Id": "172422511"
+         },
+         {
+          "Id": "173078523"
+         },
+         {
+          "Id": "303085802"
+         },
+         {
+          "Id": "900916100"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "387005581",
+      "Name": "Play_Garland_Bulb_Off",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Garland_Bulb_Off",
+      "GUID": "{A750DC91-C5A8-4B97-B622-1AA01520F5A4}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "OneShot",
+      "DurationMin": "1.5563542",
+      "DurationMax": "1.5563542",
+      "MediaRefs": [
+       {
+        "Id": "243279009"
+       }
+      ]
+     },
+     {
+      "Id": "1372737089",
+      "Name": "Play_Garland_Bulb_On",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Garland_Bulb_On",
+      "GUID": "{6A795DF4-4A4E-42C9-8167-DE704191C3BB}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "OneShot",
+      "DurationMin": "1.6265833",
+      "DurationMax": "1.6265833",
+      "MediaRefs": [
+       {
+        "Id": "392942007"
+       }
+      ]
+     },
+     {
+      "Id": "147749391",
+      "Name": "Play_Ice_Break",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Ice_Break",
+      "GUID": "{FD3B0A90-D810-4ED7-8636-F775A15AAE0E}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "OneShot",
+      "DurationMin": "0.63858336",
+      "DurationMax": "0.982625",
+      "MediaRefs": [
+       {
+        "Id": "523919454"
+       },
+       {
+        "Id": "623175601"
+       },
+       {
+        "Id": "787634726"
+       }
+      ]
+     },
+     {
+      "Id": "562484161",
+      "Name": "Play_Jack_Spring",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Jack_Spring",
+      "GUID": "{5FE034E6-6BAE-457B-A52E-68822949B3AC}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.627",
+      "DurationMax": "2.627",
+      "MediaRefs": [
+       {
+        "Id": "599336677"
+       }
+      ]
+     },
+     {
+      "Id": "714285952",
+      "Name": "Play_Lamp_Hum_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Lamp_Hum_Loop",
+      "GUID": "{F60ECD5A-089F-4183-ACA2-BE459A61408E}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "86151999"
+       }
+      ]
+     },
+     {
+      "Id": "2055967775",
+      "Name": "Play_Mimic_Chomp",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Mimic_Chomp",
+      "GUID": "{9C4BA574-BBC3-4637-AC6A-2F30F142F638}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "3.009875",
+      "DurationMax": "3.009875",
+      "MediaRefs": [
+       {
+        "Id": "857903453"
+       }
+      ]
+     },
+     {
+      "Id": "742679528",
+      "Name": "Play_Music_Chase",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Music_Chase",
+      "GUID": "{D1D2531A-09C4-4410-B575-53460A70203F}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "161850851"
+       }
+      ]
+     },
+     {
+      "Id": "1182046178",
+      "Name": "Play_Music_Gameplay",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Music_Gameplay",
+      "GUID": "{66822AC3-48C6-4661-A74F-7D7A83358510}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "67",
+      "DurationMax": "67",
+      "MediaRefs": [
+       {
+        "Id": "687263876"
+       },
+       {
+        "Id": "757721134"
+       }
+      ]
+     },
+     {
+      "Id": "791989208",
+      "Name": "Play_New_Year_Sound",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_New_Year_Sound",
+      "GUID": "{7D83D823-20FF-4B20-8386-E2587911C76F}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "10.805125",
+      "DurationMax": "10.805125",
+      "MediaRefs": [
+       {
+        "Id": "1001033477"
+       }
+      ]
+     },
+     {
+      "Id": "919624688",
+      "Name": "Play_Nut_Alert",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Alert",
+      "GUID": "{1CF9BDE2-3097-4974-8077-805B569BF701}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "7.59425",
+      "DurationMax": "7.59425",
+      "MediaRefs": [
+       {
+        "Id": "541792938"
+       }
+      ]
+     },
+     {
+      "Id": "1041534554",
+      "Name": "Play_Nut_Attack",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Attack",
+      "GUID": "{6A8F7367-59BB-41C4-AE8A-A06C9651DAD5}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.87072915",
+      "DurationMax": "1.0159583",
+      "MediaRefs": [
+       {
+        "Id": "73709094"
+       },
+       {
+        "Id": "227796037"
+       },
+       {
+        "Id": "228814161"
+       }
+      ]
+     },
+     {
+      "Id": "1810978760",
+      "Name": "Play_Nut_Bite",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Bite",
+      "GUID": "{4EE761B5-C65F-4D0A-9294-BC35D963C965}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.469",
+      "DurationMax": "2.469",
+      "MediaRefs": [
+       {
+        "Id": "419220707"
+       }
+      ]
+     },
+     {
+      "Id": "2381486560",
+      "Name": "Play_Nut_Grab",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Grab",
+      "GUID": "{361A8886-C12A-435E-BCFD-62C5DDA061C5}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.89",
+      "DurationMax": "1.143",
+      "MediaRefs": [
+       {
+        "Id": "269764221"
+       },
+       {
+        "Id": "542795372"
+       },
+       {
+        "Id": "656568850"
+       }
+      ]
+     },
+     {
+      "Id": "2703355808",
+      "Name": "Play_Nut_Step",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Step",
+      "GUID": "{E561DB29-4208-4C22-8F2D-3187AAEC0C7D}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.364",
+      "DurationMax": "0.475",
+      "MediaRefs": [
+       {
+        "Id": "534710380"
+       },
+       {
+        "Id": "591380424"
+       },
+       {
+        "Id": "628136161"
+       },
+       {
+        "Id": "662039175"
+       },
+       {
+        "Id": "1001219636"
+       }
+      ]
+     },
+     {
+      "Id": "2337749807",
+      "Name": "Play_Nut_Windup",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Nut_Windup",
+      "GUID": "{2D7BFD98-67E0-4E88-B5A9-BEE20D600238}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.5115",
+      "DurationMax": "2.5352292",
+      "MediaRefs": [
+       {
+        "Id": "154782475"
+       },
+       {
+        "Id": "433999677"
+       }
+      ]
+     },
+     {
+      "Id": "2263324342",
+      "Name": "Play_Ornament_Break",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Break",
+      "GUID": "{E4F3F7CE-D505-44A8-88FF-7B39789A5EC1}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.68202084",
+      "DurationMax": "0.9245",
+      "MediaRefs": [
+       {
+        "Id": "329069030"
+       },
+       {
+        "Id": "623293982"
+       },
+       {
+        "Id": "1004489975"
+       }
+      ]
+     },
+     {
+      "Id": "4275135186",
+      "Name": "Play_Ornament_Drop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Drop",
+      "GUID": "{D0665321-2351-4442-B827-8A6ADE097578}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "OneShot",
+      "DurationMin": "0.32997918",
+      "DurationMax": "1.0847083",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "787898836",
+         "GUID": "{C004DE07-B963-47D4-8A37-D8FAD614A3DC}",
+         "Default": "true"
+        },
+        "MediaRefs": [
+         {
+          "Id": "576606705"
+         },
+         {
+          "Id": "804368504"
+         },
+         {
+          "Id": "832077599"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "1088209313",
+         "GUID": "{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "284515041"
+         },
+         {
+          "Id": "630419637"
+         },
+         {
+          "Id": "989403643"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "689566305",
+      "Name": "Play_Ornament_Hang",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Hang",
+      "GUID": "{CB6F14A8-B08C-40C1-B28C-77E8D3E1D010}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.8384167",
+      "DurationMax": "1.2930208",
+      "MediaRefs": [
+       {
+        "Id": "67048686"
+       },
+       {
+        "Id": "114115680"
+       },
+       {
+        "Id": "617814776"
+       },
+       {
+        "Id": "885562684"
+       },
+       {
+        "Id": "955982941"
+       },
+       {
+        "Id": "1034762869"
+       }
+      ]
+     },
+     {
+      "Id": "1170319685",
+      "Name": "Play_Ornament_Pickup",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Ornament_Pickup",
+      "GUID": "{E29C3C8A-A1C5-4035-AB88-350B41A437D3}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.610625",
+      "DurationMax": "2.4397292",
+      "MediaRefs": [
+       {
+        "Id": "185956093"
+       },
+       {
+        "Id": "880982374"
+       },
+       {
+        "Id": "999977470"
+       }
+      ]
+     },
+     {
+      "Id": "4064288851",
+      "Name": "Play_Player_Eaten",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Player_Eaten",
+      "GUID": "{84C9A1DE-1CD3-46C2-B391-F69F57815004}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "5.016104",
+      "DurationMax": "6.9208126",
+      "MediaRefs": [
+       {
+        "Id": "467240735"
+       },
+       {
+        "Id": "551141394"
+       }
+      ]
+     },
+     {
+      "Id": "562256996",
+      "Name": "Play_Player_Jump",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Player_Jump",
+      "GUID": "{09B0406E-8824-4975-8DB7-26E6D992BB5E}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "1.3053125",
+      "DurationMax": "1.4643959",
+      "MediaRefs": [
+       {
+        "Id": "49724314"
+       },
+       {
+        "Id": "81644883"
+       },
+       {
+        "Id": "808405082"
+       }
+      ]
+     },
+     {
+      "Id": "4249207015",
+      "Name": "Play_Player_Land",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Player_Land",
+      "GUID": "{7F335C48-CF6B-44C6-8847-89963B83B49C}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.68975",
+      "DurationMax": "0.85964584",
+      "SwitchContainers": [
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "787898836",
+         "GUID": "{C004DE07-B963-47D4-8A37-D8FAD614A3DC}",
+         "Default": "true"
+        },
+        "MediaRefs": [
+         {
+          "Id": "421424001"
+         },
+         {
+          "Id": "757705409"
+         },
+         {
+          "Id": "758304927"
+         }
+        ]
+       },
+       {
+        "SwitchValue": {
+         "GroupType": "Switch",
+         "GroupId": "1834394558",
+         "Id": "1088209313",
+         "GUID": "{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"
+        },
+        "MediaRefs": [
+         {
+          "Id": "236704312"
+         },
+         {
+          "Id": "389892331"
+         },
+         {
+          "Id": "588580199"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "Id": "2831838336",
+      "Name": "Play_Quota_Complete",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Quota_Complete",
+      "GUID": "{FDCD8019-AFFF-40B3-9BE2-D3F81C944584}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "4.7710624",
+      "DurationMax": "4.7710624",
+      "MediaRefs": [
+       {
+        "Id": "459860040"
+       }
+      ]
+     },
+     {
+      "Id": "3592491365",
+      "Name": "Play_Shovel_Drop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Shovel_Drop",
+      "GUID": "{42C1D278-F751-4003-8E58-76EE9967BABF}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.5753958",
+      "DurationMax": "0.71166664",
+      "MediaRefs": [
+       {
+        "Id": "129560877"
+       },
+       {
+        "Id": "430530833"
+       },
+       {
+        "Id": "1054364593"
+       }
+      ]
+     },
+     {
+      "Id": "70508234",
+      "Name": "Play_Shovel_Pickup",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Shovel_Pickup",
+      "GUID": "{BF72B20B-2F47-4659-9A48-F66086FBC8FA}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "0.961",
+      "DurationMax": "0.961",
+      "MediaRefs": [
+       {
+        "Id": "898508117"
+       }
+      ]
+     },
+     {
+      "Id": "571309689",
+      "Name": "Play_Snow_Storm",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snow_Storm",
+      "GUID": "{B8544F31-29C8-4100-8485-8FA2B6DB71E4}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "731123624"
+       }
+      ]
+     },
+     {
+      "Id": "2029215870",
+      "Name": "Play_Snowball_Hit",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowball_Hit",
+      "GUID": "{1BD0F7B2-80A3-4BDB-96AF-48B3D7B0DE3C}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.9485",
+      "DurationMax": "1.1964166",
+      "MediaRefs": [
+       {
+        "Id": "115627667"
+       },
+       {
+        "Id": "232709382"
+       },
+       {
+        "Id": "588496097"
+       },
+       {
+        "Id": "957449754"
+       }
+      ]
+     },
+     {
+      "Id": "2409926442",
+      "Name": "Play_Snowman_Head_Land",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Head_Land",
+      "GUID": "{3E82DC30-60EB-449B-BDDB-CCD850B800A9}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.2883542",
+      "DurationMax": "1.2883542",
+      "MediaRefs": [
+       {
+        "Id": "904273811"
+       }
+      ]
+     },
+     {
+      "Id": "1451646219",
+      "Name": "Play_Snowman_Hit",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Hit",
+      "GUID": "{8E024AF1-481B-4273-92B5-8A7D7FBE036A}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.4938959",
+      "DurationMax": "1.6616875",
+      "MediaRefs": [
+       {
+        "Id": "318784995"
+       },
+       {
+        "Id": "603465559"
+       },
+       {
+        "Id": "750164005"
+       }
+      ]
+     },
+     {
+      "Id": "3519358695",
+      "Name": "Play_Snowman_Laugh",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Laugh",
+      "GUID": "{AB9F92F1-B3F0-435B-BC25-3B043BC05FD5}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "1.6484792",
+      "DurationMax": "2.1589167",
+      "MediaRefs": [
+       {
+        "Id": "526549108"
+       },
+       {
+        "Id": "812399739"
+       }
+      ]
+     },
+     {
+      "Id": "1125901817",
+      "Name": "Play_Snowman_Rebuild",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Rebuild",
+      "GUID": "{380924F9-25DD-4478-A988-5B7F9AAC03AB}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.7691042",
+      "DurationMax": "0.7691042",
+      "MediaRefs": [
+       {
+        "Id": "303818198"
+       }
+      ]
+     },
+     {
+      "Id": "3810135322",
+      "Name": "Play_Snowman_Roll_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Roll_Loop",
+      "GUID": "{88A0C227-CB98-4CC4-9644-4BE1773243B7}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "218902467"
+       }
+      ]
+     },
+     {
+      "Id": "4004748556",
+      "Name": "Play_Snowman_Throw",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Snowman_Throw",
+      "GUID": "{373875A8-CE9A-4955-92D0-DC94820BD734}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "0.69577086",
+      "DurationMax": "0.86235416",
+      "MediaRefs": [
+       {
+        "Id": "204399319"
+       },
+       {
+        "Id": "534960084"
+       },
+       {
+        "Id": "763974727"
+       }
+      ]
+     },
+     {
+      "Id": "2871160454",
+      "Name": "Play_Star_Place",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Star_Place",
+      "GUID": "{FD3602CE-8CF8-442B-900C-4540D8B6B51D}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "3.3565416",
+      "DurationMax": "3.3565416",
+      "MediaRefs": [
+       {
+        "Id": "584439195"
+       }
+      ]
+     },
+     {
+      "Id": "470132223",
+      "Name": "Play_Stinger_Win",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Stinger_Win",
+      "GUID": "{F0EC5686-730D-41D9-8891-D625CD697F56}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "3.6720417",
+      "DurationMax": "3.6720417",
+      "MediaRefs": [
+       {
+        "Id": "709086050"
+       }
+      ]
+     },
+     {
+      "Id": "3309178425",
+      "Name": "Play_Stove_Fire_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Stove_Fire_Loop",
+      "GUID": "{9D9F1A77-4A82-4E05-BB81-074D097FBF4A}",
+      "MaxAttenuation": "6",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "6",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "688923236"
+       }
+      ]
+     },
+     {
+      "Id": "425682707",
+      "Name": "Play_Tree_Enrage",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_Enrage",
+      "GUID": "{6A184805-D6E8-4D44-862F-03C410755472}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.7718542",
+      "DurationMax": "2.7718542",
+      "MediaRefs": [
+       {
+        "Id": "743816496"
+       }
+      ]
+     },
+     {
+      "Id": "1783641766",
+      "Name": "Play_Tree_Snore",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_Snore",
+      "GUID": "{8E90FFED-1EF0-4A76-B012-F8C30334A85A}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "Infinite",
+      "MediaRefs": [
+       {
+        "Id": "347358649"
+       },
+       {
+        "Id": "403823492"
+       },
+       {
+        "Id": "817716679"
+       },
+       {
+        "Id": "848730802"
+       },
+       {
+        "Id": "933921863"
+       }
+      ]
+     },
+     {
+      "Id": "3388316766",
+      "Name": "Play_Tree_WakeUp",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_Tree_WakeUp",
+      "GUID": "{7F197E07-A0CB-421C-8B1E-508A580C75E9}",
+      "MaxAttenuation": "12",
+      "MaxAttenuationType": "Finite",
+      "MaxFiniteAttenuation": "12",
+      "DurationType": "OneShot",
+      "DurationMin": "2.9492292",
+      "DurationMax": "2.9492292",
+      "MediaRefs": [
+       {
+        "Id": "12498226"
+       }
+      ]
+     },
+     {
+      "Id": "1143711511",
+      "Name": "Play_UI_Note",
+      "ObjectPath": "\\Events\\Default Work Unit\\Play_UI_Note",
+      "GUID": "{FC6871DC-A8C0-42D9-AB82-C5CBE4CEC26E}",
+      "MaxAttenuationType": "Infinite",
+      "DurationType": "OneShot",
+      "DurationMin": "4.402146",
+      "DurationMax": "5.8612084",
+      "MediaRefs": [
+       {
+        "Id": "268634630"
+       },
+       {
+        "Id": "600328731"
+       },
+       {
+        "Id": "644232285"
+       },
+       {
+        "Id": "660525407"
+       },
+       {
+        "Id": "928295605"
+       }
+      ]
+     },
+     {
+      "Id": "643520423",
+      "Name": "Stop_Amb_Snow_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Amb_Snow_Loop",
+      "GUID": "{2EDEFA5D-95A7-4A8E-ADB9-787C83A18ADB}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "4001623559",
+      "Name": "Stop_Clock_Tick_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Clock_Tick_Loop",
+      "GUID": "{DE66CCB7-E01B-437C-99B1-09683499ECAA}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "3789804482",
+      "Name": "Stop_Lamp_Hum_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Lamp_Hum_Loop",
+      "GUID": "{9FE172A0-9EAB-4636-AB41-AAEF7AB30835}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "2242407582",
+      "Name": "Stop_Music_Chase",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Chase",
+      "GUID": "{58FFB204-FC4B-4E16-9618-2A35B4B1EA31}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "1597068008",
+      "Name": "Stop_Music_Gameplay",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Gameplay",
+      "GUID": "{26D9228C-D67E-4315-95BF-9249E812A25E}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "1516292232",
+      "Name": "Stop_Music_Gameplay_Slow",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Music_Gameplay_Slow",
+      "GUID": "{76AF5645-60EE-4B13-A0A7-5ADDCFCB4D36}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "772862527",
+      "Name": "Stop_Snow_Storm",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Snow_Storm",
+      "GUID": "{FE577EBE-725D-4D7E-8FD7-B45BB5F9D4DA}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "169920800",
+      "Name": "Stop_Snowman_Roll_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Snowman_Roll_Loop",
+      "GUID": "{4C0D6334-7800-4695-8846-7F4A62A8279D}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "2173301327",
+      "Name": "Stop_Stove_Fire_Loop",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Stove_Fire_Loop",
+      "GUID": "{F0EB1C59-7CD7-412A-83DB-2547D12B8D93}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     },
+     {
+      "Id": "122267476",
+      "Name": "Stop_Tree_Snore",
+      "ObjectPath": "\\Events\\Default Work Unit\\Stop_Tree_Snore",
+      "GUID": "{57A27AA7-D700-4A41-BCD6-2056B9093BEB}",
+      "MaxAttenuation": "0",
+      "MaxAttenuationType": "Finite",
+      "DurationType": "OneShot",
+      "DurationMin": "0",
+      "DurationMax": "0"
+     }
+    ],
+    "SwitchGroups": [
+     {
+      "Id": "1834394558",
+      "Name": "Surface",
+      "ObjectPath": "\\Switches\\Default Work Unit\\Surface",
+      "GUID": "{C6934265-E97E-4603-A1EE-73A0968D6363}",
+      "Switches": [
+       {
+        "Id": "787898836",
+        "Name": "Snow",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Surface\\Snow",
+        "GUID": "{C004DE07-B963-47D4-8A37-D8FAD614A3DC}"
+       },
+       {
+        "Id": "1088209313",
+        "Name": "Floor",
+        "ObjectPath": "\\Switches\\Default Work Unit\\Surface\\Floor",
+        "GUID": "{15AFD50F-C96E-4A49-AC5D-B35E3DA4A32F}"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "FileHash": "{FF04095C-C8AD-669E-8916-516AC06C2FC3}"
+ }
+}

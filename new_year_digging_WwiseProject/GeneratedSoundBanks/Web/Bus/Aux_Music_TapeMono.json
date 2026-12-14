@@ -1,0 +1,49 @@
+{
+ "SoundBanksInfo": {
+  "Platform": "Web",
+  "BasePlatform": "Web",
+  "SchemaVersion": "16",
+  "SoundBankVersion": "176",
+  "SoundBanks": [
+   {
+    "Id": "787104409",
+    "Type": "Bus",
+    "GUID": "{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}",
+    "Language": "SFX",
+    "Hash": "{8206FDD5-272C-757A-0224-AF168A352066}",
+    "ObjectPath": "Aux_Music_TapeMono",
+    "ShortName": "Aux_Music_TapeMono",
+    "Path": "Bus/Aux_Music_TapeMono.bnk",
+    "Plugins": {
+     "Custom": [
+      {
+       "Id": "93429098",
+       "Name": "TapeMono_EQ",
+       "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono\\[0 - Parametric EQ]\\TapeMono_EQ",
+       "GUID": "{A68D1A8A-1E14-4561-8E83-0F66D66B7C86}",
+       "LibName": "Wwise Parametric EQ",
+       "LibId": "6881283"
+      }
+     ]
+    },
+    "AuxBusses": [
+     {
+      "Id": "787104409",
+      "Name": "Aux_Music_TapeMono",
+      "ObjectPath": "\\Busses\\Default Work Unit\\Main Audio Bus\\Music\\Aux_Music_TapeMono",
+      "GUID": "{2D3F0DFA-279D-4B03-B2A3-A57E463D1479}",
+      "MaxAttenuationType": "Infinite",
+      "PluginRefs": {
+       "Custom": [
+        {
+         "Id": "93429098"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "FileHash": "{70139017-04A3-E5FF-2224-65C02F128013}"
+ }
+}

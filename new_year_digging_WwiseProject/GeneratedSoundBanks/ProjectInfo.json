@@ -15,6 +15,13 @@
     "Path": "Mac"
    },
    {
+    "Name": "Web",
+    "GUID": "{639AD233-0000-0000-0000-000000000000}",
+    "BasePlatform": "Web",
+    "BasePlatformGUID": "{639AD233-23F2-4C0F-9127-79F44C15E1DA}",
+    "Path": "Web"
+   },
+   {
     "Name": "Windows",
     "GUID": "{6E0CB257-0000-0000-0000-000000000000}",
     "BasePlatform": "Windows",
@@ -31,6 +38,6 @@
     "UseAsStandIn": "true"
    }
   ],
-  "FileHash": "{92750B53-D42B-156E-06DE-4EDB7904CDD3}"
+  "FileHash": "{BB3FDAFA-FFF2-17CB-3EBF-A57929CF4397}"
  }
 }

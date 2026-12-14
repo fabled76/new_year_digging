@@ -1,0 +1,26 @@
+{
+	"Version": 1,
+	"Namespaces": [
+		{
+			"Name": "Emscripten",
+			"DisplayName": "Web",
+			"Doc": "Runtime options specific to the Web platform.",
+			"ConditionalMacro": "AK_EMSCRIPTEN",
+			"KeyStart": 4352,
+			"NumOptions": 1,
+			"Visibility": "Default",
+			"Options": [
+				{
+					"Name": "AudioWorkletProcessorUrl",
+					"DisplayName": "Audio Worklet Processor Url",
+					"Visibility": "Default",
+					"Type": "String",
+					"MaxLength": 255,
+					"Doc": "URL of the Audio Worklet processor script. Maximum 255 characters.",
+					"DefaultValue": "WwiseAudioWorklet.processor.js",
+					"Key": 4352
+				}
+			]
+		}
+	]
+}

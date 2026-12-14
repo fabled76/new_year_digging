@@ -3399,7 +3399,6 @@
 									<PropertyList>
 										<Property Name="IsFolder" Type="bool" Value="True"/>
 									</PropertyList>
-									<ReferenceList/>
 									<ChildrenList>
 										<Transition Name="Transition" ID="{48DBF37B-446E-46D9-802E-022A8CFF7494}"/>
 									</ChildrenList>
@@ -3432,7 +3431,6 @@
 													<PropertyList>
 														<Property Name="IsFolder" Type="bool" Value="True"/>
 													</PropertyList>
-													<ReferenceList/>
 												</Transition>
 											</Custom>
 										</Reference>
